@@ -24,6 +24,11 @@ flowchart LR
   ak4 --> t11
   ak9[AK-9] --> t13[T1-13 Sichere Darstellung]
   ak9 --> t14[T1-14 Aktualitätsordnung]
+  ak8 --> t14
+  ak4 --> t15[T1-15 Skriptdownload]
+  ak6 --> t15
+  ak8 --> t15
+  ak9 --> t16[T1-16 Warteschlange]
 ```
 
 # T1 · Testfälle
@@ -107,9 +112,9 @@ in der Erfolgsmeldung mit dem Aufruf und der API-Antwort übereinstimmen.
 ## T1-10 · Artefaktauswahl
 
 - **Ziel** — Nur das Artefakt des richtigen Laufs und Versuchs lesen.
-- **Vorbedingung** — Der auslösende Lauf enthält mehrere Versuche mit verschiedenen Artefakt-IDs.
-- **Schritte** — Einen eindeutigen gültigen Treffer, fehlende, abgelaufene und doppelte Treffer sowie API-Fehler bei Liste und Download simulieren.
-- **Erwartung** — Nur der eindeutige gültige Treffer führt über die Liste der Run-ID und den ZIP-Download seiner ID zum Schreiben. Sonst Fehlerstatus und bereinigte Meldung ohne Schreibversuch.
+- **Vorbedingung** — Der auslösende Lauf enthält mehrere Versuche mit verschiedenen Artefakt-IDs. GitHub liefert UTC-Zeitstempel mit Z für `workflow_run.run_started_at` und `artifact.created_at`.
+- **Schritte** — Einen eindeutigen gültigen Treffer, fehlende, abgelaufene und doppelte Treffer sowie API-Fehler bei Liste und Download simulieren. Artefakt mit richtigem Namen jeweils eine Sekunde vor, genau bei und eine Sekunde nach Beginn des Versuchs bereitstellen. Zusätzlich fehlende und ungültige Zeitstempel prüfen.
+- **Erwartung** — Nur der eindeutige gültige Treffer mit `created_at >= run_started_at` führt über die Liste der Run-ID und den ZIP-Download seiner ID zum Schreiben. Sonst Fehlerstatus und bereinigte Meldung ohne Schreibversuch. Bei verfrühtem Artefakt oder ungültigen Zeitdaten kein Download.
 
 ## T1-11 · ZIP und Text
 
@@ -123,7 +128,7 @@ in der Erfolgsmeldung mit dem Aufruf und der API-Antwort übereinstimmen.
 - **Ziel** — Erfolg nachvollziehen und fremde Ausgaben unterdrücken.
 - **Vorbedingung** — Jeder API-Zugriff erhält voneinander unabhängige Testwerte in Antwort und stderr.
 - **Schritte** — T1-02, T1-04, T1-06, T1-07 und die API-Fehler aus T1-09 und T1-10 mit diesen Daten ausführen und beide Ausgabekanäle sowie die JSON-Nutzlast prüfen.
-- **Erwartung** — Erfolge nennen Methode, PR und Kommentar-ID. Weder Rohdaten, fremde Meldungen, Kommentartext noch Token erscheinen in der Ausgabe. Im Schreibaufruf steht nur der vorgesehene Kommentar im JSON-Feld `body`.
+- **Erwartung** — Erfolgreiche Schreibvorgänge nennen Methode, PR und Kommentar-ID. Weder Rohdaten, fremde Meldungen, Kommentartext noch Token erscheinen in der Ausgabe. Im Schreibaufruf steht nur der vorgesehene Kommentar im JSON-Feld `body`.
 
 ## T1-13 · Sichere Darstellung
 
@@ -135,6 +140,20 @@ in der Erfolgsmeldung mit dem Aufruf und der API-Antwort übereinstimmen.
 ## T1-14 · Aktualitätsordnung
 
 - **Ziel** — Ein verspäteter Lauf darf kein neueres Dossier ersetzen.
-- **Vorbedingung** — Derselbe Head-SHA, laufende Version (11, 2). Der vorhandene Kommentar enthält nacheinander keine Version, (10, 9), (11, 1), (11, 3) oder (12, 1).
-- **Schritte** — Jeden Fall separat ausführen und API-Aufrufe prüfen.
-- **Erwartung** — Alte und unversionierte Kommentare werden per PATCH aktualisiert. Bei höherem vorhandenem Tupel endet der Lauf erfolgreich ohne Schreibversuch.
+- **Vorbedingung** — Derselbe Head-SHA, laufende Version (11, 2). Der vorhandene Kommentar enthält nacheinander keine Version, (9, 9), (10, 9), (11, 1), (11, 3), (11, 10) oder (12, 1).
+- **Schritte** — Jeden Fall separat ausführen und API-Aufrufe prüfen. Zusätzlich mit `<!-- factory-run` beginnende zweite Zeilen mit unvollständiger Syntax, nichtnumerischen, negativen oder Nullwerten für beide Komponenten prüfen.
+- **Erwartung** — Alte und unversionierte Kommentare werden per PATCH aktualisiert. Der Vergleich erfolgt numerisch. Bei höherem vorhandenem Tupel endet der Lauf erfolgreich ohne Schreibversuch mit bereinigter Meldung „neuere Version“ ohne Erfolgsmeldung für POST oder PATCH. Bei beschädigter Versionszeile Fehlerstatus, verständliche bereinigte Meldung und kein Schreibversuch.
+
+## T1-15 · Skriptdownload
+
+- **Ziel** — Nur einen erfolgreich geladenen Publisher starten.
+- **Vorbedingung** — Tatsächlicher Shell-Schritt aus dem Publisher-Workflow. Isolierte Umgebung mit GITHUB_SHA, GITHUB_REPOSITORY, Test-Token, RUNNER_TEMP und ausschließlich lokalen Test-Dummies für gh und python3 im PATH.
+- **Schritte** — Erfolg und zwei Downloadfehler mit jeweils unterschiedlichen Werten in stdout und stderr simulieren. Aufrufe und beide Ausgabekanäle erfassen.
+- **Erwartung** — Nur GET des Skripts vom festgelegten Commit. Nur bei Erfolg startet python3 mit -I und der Datei in RUNNER_TEMP. Bei beiden Fehlern identische bereinigte Fehlermeldung, Fehlerstatus, kein Interpreterstart und kein Schreibversuch. Weder fremde Testwerte noch Token im Log.
+
+## T1-16 · Warteschlange
+
+- **Ziel** — Ein verspäteter Lauf verdrängt keine neuere wartende Veröffentlichung.
+- **Vorbedingung** — Drei Läufe für denselben PR und SHA. Lauf 10 läuft, 12 wartet, danach trifft 11 ein.
+- **Schritte** — Concurrency-Gruppe und Warteschlangenstrategie im Workflow prüfen. Die drei Veröffentlichungen in der Reihenfolge 10, 12, 11 gegen denselben simulierten Kommentar ausführen.
+- **Erwartung** — Gruppe je PR mit `queue: max` ohne Abbruch laufender Veröffentlichungen. Lauf 10 legt den Kommentar an, 12 aktualisiert ihn. Lauf 11 überspringt das Schreiben. Die sichtbare Version bleibt 12.

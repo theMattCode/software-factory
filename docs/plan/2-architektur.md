@@ -18,13 +18,19 @@ flowchart LR
     pr[PR-Code] --> text[Dossiertext]
   end
   subgraph trusted [Veröffentlichung ohne PR-Code]
-    select[Auswahl nach Autor und Marker]
+    read[GitHub lesen] --> select[Autor, Marker und Version prüfen]
+    read --> validate[Artefakt und Herkunft prüfen]
+    validate --> format[Inaktiven Text erzeugen]
+    format --> write
+    read --> current[PR-Head erneut prüfen]
+    current -->|aktuell| write
     write[Schreiben im aktuellen PR]
     select -->|null oder ein Treffer| write
     select -->|mehrere Treffer| stop[Fehler ohne Schreibzugriff]
   end
   body -->|nur Daten| select
-  text -->|nur als JSON-Feld| write
+  text -->|als ZIP| validate
+  token -->|GH_TOKEN| read
   token[Job-Token] -->|GH_TOKEN| write
 ```
 
@@ -59,7 +65,7 @@ factory/scripts/publish_dossier.py vom festen GITHUB_SHA des workflow_run-Kontex
 startet er den Interpreter mit -I. Weder Artefakt noch PR legen diesen Pfad fest. Keine Installation oder Caches. Nur Python-Standardbibliothek
 und gh. Nur der Skriptschritt erhält GH_TOKEN, keine weiteren Secrets.
 
-`python3 -I factory/scripts/publish_dossier.py` liest GITHUB_EVENT_PATH und
+`python3 -I "$RUNNER_TEMP/publish_dossier.py"` liest GITHUB_EVENT_PATH und
 GITHUB_REPOSITORY. Quelle prüfen (Pfad .github/workflows/factory.yml, Ereignis
 pull_request, success oder failure, gleiches Head-Repository). Nie PR-Nummer,
 Repository, URL oder Code aus dem Artefakt übernehmen. PR-Nummer aus genau einem
@@ -96,3 +102,16 @@ API-Fehler beim Skriptdownload werden mit einer konstanten Meldung und ohne
 Rohdaten gemeldet. Die vom PR erzeugte ZIP-Datei und Texte gelten immer als
 nicht vertrauenswürdig. Der T1-Schutz gilt für den Veröffentlichungstoken.
 Die bereits bestehenden separaten KI-Review-Jobs sind kein Teil dieser Änderung.
+
+Die Concurrency-Gruppe pro PR verwendet [`queue: max`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#concurrency).
+Bis zu 100 wartende Veröffentlichungen bleiben erhalten. Bei voller Warteschlange
+kann GitHub neue Läufe verwerfen. In diesem Fall ist ein erneuter Lauf nötig.
+Nach Erwerb der Gruppe liest jeder Lauf die Kommentare neu. Bei höherer vorhandener
+Version meldet er „neuere Version“ ohne externe Daten und endet erfolgreich.
+Eine zweite Zeile mit Präfix `<!-- factory-run` muss exakt dem Versionsformat
+entsprechen, beide Zahlen dezimal positiv ohne führende Nullen.
+
+Artefaktnamen sind keine Herkunftsgarantie. Zusätzlich den von GitHub gemeldeten
+Zeitpunkt `created_at` des Artefakts gegen `workflow_run.run_started_at` prüfen.
+Fehlende, ungültige oder vor Versuchsbeginn liegende Zeitangaben führen zum Fehler.
+Auch innerhalb des Zeitfensters bleiben alle Inhalte nicht vertrauenswürdig.

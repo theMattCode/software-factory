@@ -145,9 +145,6 @@ jobs:
     needs: [setup, checks, review]
     if: always() && needs.setup.result == 'success'
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pull-requests: write
     steps:
       - uses: actions/checkout@v4
         with:
@@ -181,13 +178,11 @@ jobs:
           python factory/scripts/dossier.py --results .factory/results --gate .factory/work/gate.json \
             --risk .factory/work/risk.json --base "$BASE_SHA" --head "$HEAD_SHA" \
             --checks-status "$CHECKS" --checks-report .factory/work/checks.md --out .factory/work/dossier.md
-      - name: Dossier als PR-Kommentar
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number }}
-        run: |
-          gh pr comment "$PR" --edit-last --body-file .factory/work/dossier-kommentar.md \
-            || gh pr comment "$PR" --body-file .factory/work/dossier-kommentar.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dossier-comment-${{ github.run_attempt }}
+          path: .factory/work/dossier-kommentar.md
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: always()
         with:

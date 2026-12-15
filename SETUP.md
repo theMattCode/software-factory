@@ -36,7 +36,30 @@ Eine Freigabe zählt nur mit **Approve** und einer Zeile wie:
 Geprüft: Auth-Flow und neue Trust Boundary im Datenflussdiagramm, Testfälle T-3/T-4 gelesen
 ```
 
-## 5. Ablauf im Alltag
+## 5. Dossier-Kommentar auf GitHub aktivieren
+
+Übernimm `.github/workflows/factory.yml`, `.github/workflows/factory-publish.yml`
+und die Factory-Skripte gemeinsam auf den Standardbranch. Erst dann startet
+GitHub den Folgelauf für abgeschlossene `factory`-Läufe. Der Publisher benötigt
+für das automatisch bereitgestellte Job-Token `actions: read`, `contents: read`
+und `pull-requests: write`. Ein zusätzliches Secret ist unnötig.
+
+Öffne zum Prüfen einen internen PR und pushe danach einen weiteren Commit.
+Prüfe in **Actions → factory-publish**, ob auf den ersten POST ein PATCH mit
+derselben Kommentar-ID folgt. Auch bei rotem Gate kann ein Dossier erscheinen.
+Der Kommentar zeigt ungeprüften PR-Text als Codeblock und hat keine Freigabewirkung.
+Das formatierte Dossier und den vollständigen Checkbericht findest du in den
+Artefakten `dossier` und `checks` des ursprünglichen Laufs.
+
+Der Folgelauf hat einen eigenen Status. Bei fehlender eindeutiger PR-Zuordnung,
+Forks, veraltetem Head oder fehlendem Kommentarartefakt bricht er ab.
+Bei mehreren Dossier-Kommentaren von `github-actions[bot]` mit der ersten Zeile
+`<!-- factory-dossier -->` bereinige die Duplikate vor einem erneuten Lauf.
+Ältere Kommentare ohne Marker bleiben erhalten. Pro PR können bis zu 100
+Veröffentlichungen warten. Falls GitHub einen Lauf wegen voller Warteschlange
+verwirft, starte die Veröffentlichung für den aktuellen Stand erneut.
+
+## 6. Ablauf im Alltag
 
 1. **Planung:** Planer-Rolle (Claude: Subagent `planner`, Codex: Skill `planner`) füllt `docs/plan/`. Offene Fragen beantwortest du in `docs/plan/offene-fragen.yaml`.
 2. **Plan-PR:** Ein PR, der nur `docs/` ändert, läuft als Stufe `plan` durch die drei Reviews.

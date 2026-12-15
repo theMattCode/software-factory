@@ -8,7 +8,7 @@ flowchart LR
   count -->|mehrere| fail[Fehler ohne Schreibzugriff]
 ```
 
-Der Auftraggeber hat am 15.12.2026 [T1-F1](../plan/t1/offene-fragen.yaml)
+Der Auftraggeber hat am 15.12.2026 [T1-F1](../plan/offene-fragen.yaml)
 mit Option A entschieden. Nur Kommentare von `github-actions[bot]` mit
 `<!-- factory-dossier -->` als exakter erster Zeile zählen.
 

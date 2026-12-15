@@ -1,16 +1,28 @@
-# Offene Fragen für das Refinement.
-# Der Planer trägt ein, der Mensch entscheidet (Feld "entscheidung"), der Planer übernimmt.
-# status: offen | entschieden | zurückgestellt
-fragen: []
-# Beispiel:
-# - id: F-1
-#   ebene: architektur          # scope | architektur | features | tests | tasks
-#   frage: "Wo werden Sessions gespeichert?"
-#   kritisch: true              # Security, Datenmodell, Schnittstellen: nie annehmen
-#   runde: 1
-#   optionen:
-#     - "A: Redis – schnell, zusätzlicher Dienst (ADR nötig)"
-#     - "B: Datenbank – kein neuer Dienst, mehr Last auf der DB"
-#   status: offen
-#   entscheidung: ""
-#   adr: ""
+fragen:
+  - id: F1
+    ebene: scope
+    frage: Welche Plattform nutzt die Firma?
+    status: entschieden
+    entscheidung: GitHub. GitLab bleibt vorerst außerhalb des Umfangs.
+    adr: docs/adr/0001-github.md
+  - id: T1-F1
+    ebene: architektur
+    frage: Wie wird der Zielkommentar bei kopierten oder mehrfachen Markern ausgewählt?
+    kritisch: true
+    runde: 1
+    optionen:
+      - "Nur github-actions[bot] mit exakter erster Markerzeile, bei mehreren abbrechen. Verhindert uneindeutige Updates, erfordert Bereinigung."
+      - "Gleicher Filter, neuesten Treffer wählen. Läuft weiter, ältere Dossiers können verwirren."
+    status: entschieden
+    entscheidung: "A – Nur github-actions[bot] mit exakter erster Markerzeile zählen. Bei mehreren Treffern ohne Schreiben abbrechen."
+    adr: docs/adr/0002-dossier-kommentar.md
+  - id: T1-F2
+    ebene: architektur
+    frage: Wie trennen wir die Veröffentlichung mit Schreibrecht vom Code des PR?
+    kritisch: true
+    runde: 1
+    optionen:
+      - "A – Separater workflow_run-Workflow vom Standardbranch. Isoliert das Schreibrecht, benötigt einen eigenen Lauf nach der Factory."
+      - "B – Nur das Dossier-Artefakt erzeugen. Kein Schreibrecht nötig, Veröffentlichung und damit T1 bleiben offen."
+    status: offen
+    entscheidung: ""

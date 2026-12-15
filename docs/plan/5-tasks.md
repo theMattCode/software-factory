@@ -1,17 +1,15 @@
 ---
 ebene: 5
-status: entwurf
+status: ready
 ---
-# Ebene 5: Tasks
-
 ```mermaid
 flowchart LR
-  task1[TASK-1 Datenmodell] --> task2[TASK-2 API-Endpunkt]
-  task2 --> task3[TASK-3 UI]
+  marker[Marker ausgeben] --> workflow[Workflow anbinden]
+  publish[Kommentar auswählen und schreiben] --> workflow
 ```
 
-| ID | Beschreibung | Bezug | Abhängig von |
-|---|---|---|---|
-| TASK-1 | | AK-1 | – |
-| TASK-2 | | AK-1, AK-2 | TASK-1 |
-| TASK-3 | | AK-2 | TASK-2 |
+| Aufgabe | Ergebnis | Bezug |
+|---|---|---|
+| Marker | Vollständiges und gekürztes Dossier beginnen mit derselben Markerzeile. | AK-1 |
+| Veröffentlichung | Python-Skript liest alle Seiten und wählt die Schreiboperation aus. | AK-2, AK-3, AK-4, AK-5 |
+| Workflow | Job nutzt das Skript ohne pauschalen Fallback. Tests und actionlint bestehen. | AK-1, AK-2, AK-3, AK-4, AK-5 |

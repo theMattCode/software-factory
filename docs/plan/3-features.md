@@ -8,11 +8,13 @@ sequenceDiagram
   participant API as GitHub
   Job->>API: Kommentare des PR abrufen
   API-->>Job: Alle Seiten
-  Job->>Job: Mehrdeutige oder ältere Veröffentlichung stoppen
+  Job->>Job: Mehrdeutige oder beschädigte Treffer ablehnen
   Job->>API: Offenen internen PR und aktuellen Head prüfen
   API-->>Job: PR-Status und Head
   alt Ungültig oder veraltet
     Job->>Job: Ohne Schreiben stoppen
+  else Vorhandene Version höher
+    Job->>Job: Erfolgreich überspringen
   else Kein Treffer
     Job->>API: Dossier anlegen
   else Eindeutiger Treffer
@@ -33,4 +35,4 @@ Als Reviewer möchte ich das Dossier über einen stabilen Kommentarlink wiederfi
 - **AK-6** Nur der getrennte Workflow vom Standardbranch veröffentlicht. Kein PR-Checkout, kein PR-Code, keine zusätzlichen Secrets, kein Ausführen oder Entpacken fremder Dateien. Der Dossier-Job lädt den Kommentar ohne PR-Schreibrecht hoch.
 - **AK-7** Nur abgeschlossene PR-Läufe der Factory im selben Repository mit genau einem zugeordneten offenen internen PR und aktuellem Head dürfen schreiben. Die Zuordnung stammt aus GitHub. Bei ungültigem Kontext, veraltetem Head oder ungültigem Artefakt Fehlerstatus ohne Schreibversuch. Erfolg und Fehlschlag des Ursprungslaufs sind zulässig.
 - **AK-8** Bei erfolgreichem Schreiben nennen die Logs Methode, PR und Kommentar-ID. Weder Kommentartext noch Token, API-Rohdaten oder fremde Fehlermeldungen gelangen in Logs. Der PR-Kommentar enthält keinen Rohbericht. Der bisherige Auszug bleibt im Dossier. Der Schreib-Token gelangt nicht in Dossier, Kommentar oder Artefakte.
-- **AK-9** Der Publisher versieht die Ausgabe mit Laufversion, Run-ID, Head-SHA und Hinweis auf fehlende Freigabewirkung. Eingebettete Links, Erwähnungen, Statusbehauptungen und Markdown bleiben inaktiver Text. Der fertige Kommentar einschließlich vertrauenswürdigem Rahmen hat höchstens 65.536 Zeichen. Eine ältere Laufnummer oder ein älterer Versuch desselben Laufs überschreibt kein neueres Dossier. Der Schritt überspringt ältere Versionen erfolgreich mit bereinigter Meldung zum Grund.
+- **AK-9** Der Publisher versieht die Ausgabe mit Laufversion, Run-ID, Head-SHA und Hinweis auf fehlende Freigabewirkung. Eingebettete Links, Erwähnungen, Statusbehauptungen und Markdown bleiben inaktiver Text. Der fertige Kommentar einschließlich vertrauenswürdigem Rahmen hat höchstens 65.536 Zeichen. Eine ältere Laufnummer oder ein älterer Versuch desselben Laufs überschreibt kein neueres Dossier. Nur nach erfolgreicher Prüfung von Kontext, Artefakt, Kommentaren und aktuellem PR überspringt der Schritt ältere Versionen erfolgreich mit bereinigter Meldung zum Grund.

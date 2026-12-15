@@ -23,10 +23,13 @@ flowchart LR
     validate --> format[Inaktiven Text erzeugen]
     format --> write
     read --> current[PR-Head erneut prüfen]
-    current -->|aktuell| write
+    current -->|aktuell| compare{Version prüfen}
+    current -->|ungültig| stop
+    compare -->|älterer Eingang| skip[Erfolgreich überspringen]
+    compare -->|zulässig| write
     write[Schreiben im aktuellen PR]
-    select -->|null oder ein Treffer| write
-    select -->|mehrere Treffer| stop[Fehler ohne Schreibzugriff]
+    select -->|null oder ein gültiger Treffer| current
+    select -->|mehrere Treffer oder Versionsfehler| stop[Fehler ohne Schreibzugriff]
   end
   body -->|nur Daten| select
   text -->|als ZIP| validate
@@ -44,7 +47,7 @@ Workflow-Kontext. Schreibvorgänge pro PR werden serialisiert.
 
 Keine Shell-Auswertung von Text, keine Token im Log. Pro Lauf höchstens ein
 Schreibversuch. API-Fehler beenden den Schritt mit einer Fehlermeldung.
-Bei Erfolg protokolliert der Schritt Methode, PR-Nummer und Kommentar-ID ohne Kommentartext oder Zugangsdaten.
+Nach erfolgreichem Schreiben protokolliert der Schritt Methode, PR-Nummer und Kommentar-ID ohne Kommentartext oder Zugangsdaten.
 Der vorhandene Artefakt-Upload mit `always()` bleibt erhalten.
 
 [ADR-0002](../adr/0002-dossier-kommentar.md) legt die Auswahl fest.
@@ -61,7 +64,7 @@ Nur der Publisher benötigt `actions: read`, `contents: read` und `pull-requests
 Kein Checkout und keine Actions im privilegierten Job. Sein einziger statischer
 Shell-Schritt lädt über gh api aus dem aktuellen Repository ausschließlich
 factory/scripts/publish_dossier.py vom festen GITHUB_SHA des workflow_run-Kontexts
-(Standardbranch) über die Contents-API als Rohdatei in RUNNER_TEMP. Nur bei Erfolg
+(Standardbranch) über die Contents-API mit Accept: application/vnd.github.raw+json als Rohdatei in RUNNER_TEMP. Nur bei Erfolg
 startet er den Interpreter mit -I. Weder Artefakt noch PR legen diesen Pfad fest. Keine Installation oder Caches. Nur Python-Standardbibliothek
 und gh. Nur der Skriptschritt erhält GH_TOKEN, keine weiteren Secrets.
 
@@ -112,6 +115,14 @@ Eine zweite Zeile mit Präfix `<!-- factory-run` muss exakt dem Versionsformat
 entsprechen, beide Zahlen dezimal positiv ohne führende Nullen.
 
 Artefaktnamen sind keine Herkunftsgarantie. Zusätzlich den von GitHub gemeldeten
-Zeitpunkt `created_at` des Artefakts gegen `workflow_run.run_started_at` prüfen.
-Fehlende, ungültige oder vor Versuchsbeginn liegende Zeitangaben führen zum Fehler.
+Zeitpunkt `created_at` des Artefakts gegen das geschlossene Intervall von `workflow_run.run_started_at` bis
+`workflow_run.updated_at` aus dem abgeschlossenen Ereignis prüfen. Die obere Grenze
+ist der letzte Aktualisierungszeitpunkt aus diesem Ereignis, kein späterer API-Abruf.
+UTC-Zeitpunkte vergleichen. Fehlende, ungültige, invertierte oder außerhalb
+liegende Zeiten führen vor dem Download zum Fehler. Zeit und Name sind zusätzliche
+Filter, kein kryptografischer Nachweis über den Erzeuger.
 Auch innerhalb des Zeitfensters bleiben alle Inhalte nicht vertrauenswürdig.
+
+Reihenfolge im serialisierten Job: Ereignis, Artefakt, Kommentare einschließlich
+Versionssyntax, abschließender PR-Abruf, dann Versionsvergleich und gegebenenfalls
+Schreibzugriff. Jeder Fehler hat Vorrang vor erfolgreichem Überspringen.

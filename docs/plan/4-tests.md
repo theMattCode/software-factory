@@ -21,6 +21,9 @@ flowchart LR
   ak8[AK-8] --> t12[T1-12 Sichere Protokollierung]
   ak8 --> t8
   ak8 --> t1
+  ak4 --> t11
+  ak9[AK-9] --> t13[T1-13 Sichere Darstellung]
+  ak9 --> t14[T1-14 Aktualitätsordnung]
 ```
 
 # T1 · Testfälle
@@ -38,19 +41,19 @@ Zugangsdaten bleiben. Dazu auch die Testwerte in beiden Ausgaben ausschließen.
 Nach jedem erfolgreichen Schreiben müssen Methode, PR-Nummer und Kommentar-ID
 in der Erfolgsmeldung mit dem Aufruf und der API-Antwort übereinstimmen.
 
-## T1-01 · Marker und Kürzung
+## T1-01 · Marker, Kürzung und Checkbericht
 
-- **Ziel** — Der Marker bleibt beim Kürzen erhalten.
-- **Vorbedingung** — Ein kurzes Dossier und eines mit genügend Inhalt, um die Kürzung auszulösen. Beide erhalten über `--checks-report` einen Rohbericht mit eindeutigem Testwert.
-- **Schritte** — Beide Varianten erzeugen. Volltext und Kommentar jeweils bis zum ersten Zeilenumbruch ohne Trimmen vergleichen. Beim langen Beispiel die tatsächliche Kürzung anhand der Textlänge prüfen.
-- **Erwartung** — Alle vier ersten Zeilen lauten exakt `<!-- factory-dossier -->`. Beim langen Beispiel ist der Kommentar kürzer als der Volltext. Der Testwert des Rohberichts steht jeweils nur im Volltext.
+- **Ziel** — Kürzung des Kommentartexts unabhängig vom Rohbericht prüfen.
+- **Vorbedingung** — Kurzer Kontrollfall und über 60.000 Zeichen Befunde mit eindeutigem Endwert. Beide erhalten per `--checks-report` einen Bericht mit Testwerten am Anfang und jenseits von 15.000 Zeichen.
+- **Schritte** — Volltext und Kommentar erzeugen, die erste Zeile ohne Trimmen vergleichen. Den Workflow-Upload des vollständigen Berichts prüfen.
+- **Erwartung** — Beide Ausgaben beginnen exakt mit `<!-- factory-dossier -->`. Der kurze Kommentar enthält den Endwert ungekürzt. Beim langen Fall steht der Endwert nur im Volltext. Der Kommentar enthält einen Kürzungshinweis und bleibt inklusive Hinweis bei höchstens 60.000 Zeichen. Nur der Volltext enthält den Anfang des Rohberichts bis 15.000 Zeichen. Der gesamte Rohbericht bleibt im checks-Artefakt, kein Berichtswert im Kommentar.
 
 ## T1-02 · Erstveröffentlichung
 
 - **Ziel** — Genau einen Kommentar im aktuellen PR anlegen.
 - **Vorbedingung** — Die Kommentarliste ist leer. Der API-Ersatz gibt beim Anlegen die Kommentar-ID 17 zurück. Der Kommentar enthält Anführungszeichen, Zeilenumbrüche und den wörtlichen Text `$(echo Probe)`.
 - **Schritte** — Veröffentlichen und die JSON-Eingabe dekodieren.
-- **Erwartung** — Nach erfolgreicher Abfrage genau ein POST auf den Listenpfad. Das Feld `body` entspricht dem gesamten Kommentar einschließlich des wörtlichen Textes. Keine weiteren Schreibaufrufe. Das Erfolgsprotokoll nennt POST, PR 42 und Kommentar-ID 17.
+- **Erwartung** — Nach erfolgreicher Abfrage genau ein POST auf den Listenpfad. Das Feld `body` entspricht dem formatierten Kommentar nach T1-13 einschließlich des wörtlichen Textes. Keine weiteren Schreibaufrufe. Das Erfolgsprotokoll nennt POST, PR 42 und Kommentar-ID 17.
 
 ## T1-03 · Ähnliche Marker
 
@@ -64,7 +67,7 @@ in der Erfolgsmeldung mit dem Aufruf und der API-Antwort übereinstimmen.
 - **Ziel** — Bei erneutem Lauf dieselbe Kommentar-ID verwenden.
 - **Vorbedingung** — Der in T1-02 erzeugte Bot-Kommentar hat ID 17. Ein späterer Kommentar desselben Bots mit ID 18 enthält keinen Marker.
 - **Schritte** — Ein geändertes Dossier veröffentlichen. Den Fall jeweils mit ID 17 auf der ersten und auf der zweiten von drei Seiten ausführen. ID 18 steht jeweils auf der letzten Seite.
-- **Erwartung** — Nach vollständiger Suche genau ein PATCH auf `repos/demo/projekt/issues/comments/17` mit dem neuen Kommentar als `body`. ID 18 bleibt unverändert. Kein POST. Das Erfolgsprotokoll nennt PATCH, PR 42 und Kommentar-ID 17.
+- **Erwartung** — Nach vollständiger Suche genau ein PATCH auf `repos/demo/projekt/issues/comments/17` mit dem nach T1-13 formatierten Kommentar als `body`. ID 18 bleibt unverändert. Kein POST. Das Erfolgsprotokoll nennt PATCH, PR 42 und Kommentar-ID 17.
 
 ## T1-05 · Kopie und Mehrfachtreffer
 
@@ -91,33 +94,47 @@ in der Erfolgsmeldung mit dem Aufruf und der API-Antwort übereinstimmen.
 
 - **Ziel** — Manipulierter PR-Code erhält keinen Zugriff auf die Veröffentlichung.
 - **Vorbedingung** — Beide Workflows und ein nachgebildeter PR mit geändertem Skript und Workflow liegen vor.
-- **Schritte** — Trigger, Rechte, Checkout, Schritte und Datenübergabe statisch prüfen. Den vertrauenswürdigen Publisher aus einem Verzeichnis mit fremdem Python-Code starten, der bei Ausführung eine Prüfdatei anlegen würde.
-- **Erwartung** — Der Dossier-Job besitzt kein PR-Schreibrecht. Er behält den bisherigen Upload mit `always()` und lädt separat nur `dossier-kommentar.md` als `dossier-comment-${{ github.run_attempt }}` hoch. Nur der getrennte Workflow für abgeschlossene Factory-Läufe veröffentlicht, serialisiert pro PR, mit `actions: read`, `contents: read` und `pull-requests: write`. Er verwendet ausschließlich den Standardbranch-Commit, fixierten Checkout ohne gespeicherte Zugangsdaten und isoliertes Python ohne Installation oder Cache. Nur der Skriptschritt erhält das Schreib-Token. Keine weiteren Secrets, keine Prüfdatei und kein Schreib-Token in Dossier, Kommentar oder Artefakten.
+- **Schritte** — Trigger, Rechte, Skriptquelle, Schritte und Datenübergabe statisch prüfen. Den vertrauenswürdigen Publisher aus einem Verzeichnis mit fremdem Python-Code starten, der bei Ausführung eine Prüfdatei anlegen würde.
+- **Erwartung** — Der Dossier-Job besitzt kein PR-Schreibrecht. Er behält den bisherigen Upload mit `always()` und lädt separat nur `dossier-kommentar.md` als `dossier-comment-${{ github.run_attempt }}` hoch. Nur der getrennte Workflow für abgeschlossene Factory-Läufe veröffentlicht, serialisiert pro PR, mit `actions: read`, `contents: read` und `pull-requests: write`. Sein einziger run-Schritt lädt das Skript per gh api vom festen Standardbranch-Commit github.sha in RUNNER_TEMP und startet es mit python3 -I. Kein Checkout, keine Installation und kein Cache. Nur der Skriptschritt erhält das Schreib-Token. Keine weiteren Secrets, keine Prüfdatei und kein Schreib-Token in Dossier, Kommentar oder Artefakten.
 
 ## T1-09 · Herkunft und PR
 
 - **Ziel** — Nur aktuelle, eindeutig zugeordnete interne PRs beschreiben.
 - **Vorbedingung** — Abgeschlossener Lauf von `.github/workflows/factory.yml` für `pull_request`, internes Head-Repository, genau PR 42, passender Head-SHA.
 - **Schritte** — Mit `success` und `failure` veröffentlichen. Separat Pfad, Ereignis, Status, Schlussfolgerung, Head-Repository (Fork), fehlende, leere und mehrdeutige PR-Zuordnung variieren. Beim abschließenden PR-Abruf geschlossenen PR, Fork, abweichenden SHA und API-Fehler simulieren.
-- **Erwartung** — Nur die beiden gültigen Varianten schreiben, jeweils unmittelbar nach GET des offenen internen PR mit aktuellem SHA. Fremde Zielangaben im Kommentar haben keinen Einfluss. API-Fehler führen zum Fehlerstatus.
+- **Erwartung** — Nur die beiden gültigen Varianten schreiben, jeweils unmittelbar nach GET des offenen internen PR mit aktuellem SHA. Fremde Zielangaben im Kommentar haben keinen Einfluss. Jeder ungültige Kontext und jeder API-Fehler führt zu Fehlerstatus und bereinigter Meldung ohne Schreibversuch.
 
 ## T1-10 · Artefaktauswahl
 
 - **Ziel** — Nur das Artefakt des richtigen Laufs und Versuchs lesen.
 - **Vorbedingung** — Der auslösende Lauf enthält mehrere Versuche mit verschiedenen Artefakt-IDs.
 - **Schritte** — Einen eindeutigen gültigen Treffer, fehlende, abgelaufene und doppelte Treffer sowie API-Fehler bei Liste und Download simulieren.
-- **Erwartung** — Nur der eindeutige gültige Treffer führt über die Liste der Run-ID und den ZIP-Download seiner ID zum Schreiben. Sonst kein Schreibversuch. API-Fehler liefern Fehlerstatus.
+- **Erwartung** — Nur der eindeutige gültige Treffer führt über die Liste der Run-ID und den ZIP-Download seiner ID zum Schreiben. Sonst Fehlerstatus und bereinigte Meldung ohne Schreibversuch.
 
 ## T1-11 · ZIP und Text
 
 - **Ziel** — Ausschließlich gültigen Text aus dem Speicher übernehmen.
 - **Vorbedingung** — ZIP mit genau einer regulären Datei `dossier-kommentar.md` in UTF-8 und exakter erster Markerzeile.
 - **Schritte** — Gültige Grenzwerte und Überschreitungen für 1 MiB ZIP (Metadaten `size_in_bytes` sowie tatsächliche Länge), 256 KiB Text und 65.536 Zeichen prüfen, soweit mit dem Marker vereinbar. Defektes ZIP, Zusatzdatei, Pfadwechsel, Symlink, ungültiges UTF-8 und falschen Marker einzeln einspielen.
-- **Erwartung** — Nur gültige Archive führen zum Schreiben des unveränderten Textes. Keine Extraktion auf Platte oder Ausführung fremder Dateien.
+- **Erwartung** — Nur gültige Archive führen zum Schreiben nach T1-13. Bei übergroßem size_in_bytes kein Download. Separat bei zulässigen Metadaten und mehr als 1 MiB tatsächlichen Daten nach dem Download abbrechen. Alle ungültigen Varianten einschließlich beschädigtem ZIP und ungültigem UTF-8 führen zu Fehlerstatus und verständlicher bereinigter Meldung ohne Schreibversuch. Keine Extraktion auf Platte oder Ausführung fremder Dateien.
 
 ## T1-12 · Sichere Protokollierung
 
 - **Ziel** — Erfolg nachvollziehen und fremde Ausgaben unterdrücken.
-- **Vorbedingung** — API-Antworten und fremde Fehlertexte enthalten eindeutige Testwerte, auch auf stderr.
-- **Schritte** — T1-02, T1-04, T1-06 und T1-07 mit diesen Daten ausführen und beide Ausgabekanäle sowie die JSON-Nutzlast prüfen.
+- **Vorbedingung** — Jeder API-Zugriff erhält voneinander unabhängige Testwerte in Antwort und stderr.
+- **Schritte** — T1-02, T1-04, T1-06, T1-07 und die API-Fehler aus T1-09 und T1-10 mit diesen Daten ausführen und beide Ausgabekanäle sowie die JSON-Nutzlast prüfen.
 - **Erwartung** — Erfolge nennen Methode, PR und Kommentar-ID. Weder Rohdaten, fremde Meldungen, Kommentartext noch Token erscheinen in der Ausgabe. Im Schreibaufruf steht nur der vorgesehene Kommentar im JSON-Feld `body`.
+
+## T1-13 · Sichere Darstellung
+
+- **Ziel** — Herkunft sichtbar machen und aktive fremde Inhalte verhindern.
+- **Vorbedingung** — Laufnummer 11, Versuch 2, Run-ID 99 und verifizierter SHA. Eingabe mit vorgetäuschter Freigabe, Links, Backticks, Erwähnung und falscher Version. Zusätzlich Grenzfall mit 65.536 Zeichen.
+- **Schritte** — Veröffentlichen und den dekodierten Kommentar einschließlich der Begrenzungen prüfen.
+- **Erwartung** — Exakte Markerzeile, dann exakt `<!-- factory-run: 11:2 -->`. Der vertrauenswürdige Hinweis nennt SHA, Run-ID und fehlende Freigabewirkung. Erst danach folgt der Fremdtext ohne erste Markerzeile in einem geschlossenen Markdown-Codeblock. Backticks und @ sind neutralisiert. Keine aktiven Links, Erwähnungen oder fremdes Markdown. Der fertige Kommentar bleibt inklusive Hinweis und Abschluss bei höchstens 65.536 Zeichen, bei Bedarf durch Kürzung des Fremdtexts.
+
+## T1-14 · Aktualitätsordnung
+
+- **Ziel** — Ein verspäteter Lauf darf kein neueres Dossier ersetzen.
+- **Vorbedingung** — Derselbe Head-SHA, laufende Version (11, 2). Der vorhandene Kommentar enthält nacheinander keine Version, (10, 9), (11, 1), (11, 3) oder (12, 1).
+- **Schritte** — Jeden Fall separat ausführen und API-Aufrufe prüfen.
+- **Erwartung** — Alte und unversionierte Kommentare werden per PATCH aktualisiert. Bei höherem vorhandenem Tupel endet der Lauf erfolgreich ohne Schreibversuch.

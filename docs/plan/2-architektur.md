@@ -4,10 +4,11 @@ status: ready
 ---
 ```mermaid
 flowchart LR
-  build[dossier.py] -->|dossier-kommentar.md| artifact[(Dossier-Artefakt)]
-  artifact -->|workflow_run| publish[Python-Skript]
-  publish -->|JSON über stdin| gh[gh api]
-  gh -->|HTTPS| api[GitHub REST API]
+  factory[Factory im PR] -->|workflow_run completed| publish[Publisher vom Standardbranch]
+  factory -->|Kommentar hochladen| artifact[(GitHub Actions Artefakt)]
+  publish -->|gh api mit Run-ID| artifact
+  artifact -->|ZIP als Daten| publish
+  publish -->|gh api mit JSON über stdin| api[GitHub PR-Kommentare]
 ```
 
 ```mermaid
@@ -51,8 +52,11 @@ Der PR-Job lädt nur den Kommentar separat als `dossier-comment-${{ github.run_a
 mit einer Datei `dossier-kommentar.md` hoch. Bestehende Dossier-Artefakte bleiben erhalten.
 `factory-publish.yml` reagiert auf `workflow_run.completed` von `factory`.
 Nur der Publisher benötigt `actions: read`, `contents: read` und `pull-requests: write`.
-Checkout des Standardbranch-Commits (github.sha) ohne gespeicherte Zugangsdaten,
-Action per Commit fixiert. Keine Installation oder Caches. Nur Python-Standardbibliothek
+Kein Checkout und keine Actions im privilegierten Job. Sein einziger statischer
+Shell-Schritt lädt über gh api aus dem aktuellen Repository ausschließlich
+factory/scripts/publish_dossier.py vom festen GITHUB_SHA des workflow_run-Kontexts
+(Standardbranch) über die Contents-API als Rohdatei in RUNNER_TEMP. Nur bei Erfolg
+startet er den Interpreter mit -I. Weder Artefakt noch PR legen diesen Pfad fest. Keine Installation oder Caches. Nur Python-Standardbibliothek
 und gh. Nur der Skriptschritt erhält GH_TOKEN, keine weiteren Secrets.
 
 `python3 -I factory/scripts/publish_dossier.py` liest GITHUB_EVENT_PATH und
@@ -69,6 +73,26 @@ Maximal 1 MiB Archiv und 256 KiB Text, nur die eine erwartete reguläre Datei,
 UTF-8, gültiger Marker, maximal 65.536 Zeichen. Keine Ausgabe fremder Daten,
 auch nicht über stderr. Begrenzte Laufzeit und keine eigenen Schreibwiederholungen.
 Der Kommentar ist für PR-Leser bestimmt. Rohprotokolle der Agenten bleiben separat.
-Der vollständige Checkbericht bleibt im Dossier-Artefakt und entfällt im PR-Kommentar.
+Der Checkbericht bleibt wie bisher vollständig im checks-Artefakt und mit den
+ersten 15.000 Zeichen im Dossier. Im PR-Kommentar entfällt er ganz. Der erzeugte
+Kommentartext wird inklusive Kürzungshinweis auf 60.000 Zeichen begrenzt.
 Beim ZIP-Download vorab die von GitHub gemeldete Größe prüfen. Ausschließlich
 GitHub-Endpunkte aus festem Repository und validierten numerischen IDs aufrufen.
+
+Unter der PR-Serialisierung vor dem Schreiben das Paar aus positiver
+`run_number` und `run_attempt` lexikografisch als Zahlen vergleichen.
+Die zweite Zeile des Bot-Kommentars ist `<!-- factory-run: 11:2 -->`
+für Laufnummer 11, Versuch 2. Ältere eingehende Paare ohne Schreiben überspringen.
+Fehlende Versionszeile bei Altkommentaren ist zulässig, beschädigte Versionsangabe
+führt zum Abbruch. Die Serialisierung darf laufende Publikationen nicht abbrechen.
+
+Der Publisher erstellt nach Marker und Versionszeile selbst einen sichtbaren
+Hinweis mit GitHub-Run-ID, Head-SHA und fehlender Freigabewirkung. Fremdtext
+ohne erste Markerzeile ausschließlich als eingezäunten
+Codeblock mit neutralisierten Backticks und @ darstellen. Kein aktives Markdown.
+Bei Bedarf nur den Fremdtext kürzen, den Block immer schließen. Die Obergrenze
+für den fertigen Kommentar beträgt 65.536 Zeichen.
+API-Fehler beim Skriptdownload werden mit einer konstanten Meldung und ohne
+Rohdaten gemeldet. Die vom PR erzeugte ZIP-Datei und Texte gelten immer als
+nicht vertrauenswürdig. Der T1-Schutz gilt für den Veröffentlichungstoken.
+Die bereits bestehenden separaten KI-Review-Jobs sind kein Teil dieser Änderung.

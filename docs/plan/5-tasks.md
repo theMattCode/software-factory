@@ -17,3 +17,5 @@ flowchart LR
 | Workflow | Job nutzt das Skript ohne pauschalen Fallback. Tests und actionlint bestehen. | AK-1, AK-2, AK-3, AK-4, AK-5 |
 | Isolation | Schreibrecht aus dem PR-Job entfernen, separaten Workflow mit Herkunftsprüfung einrichten und Inbetriebnahme dokumentieren. | AK-6, AK-7 |
 | Protokollierung | API-Ausgaben abfangen und ausschließlich sichere Statusmeldungen ausgeben. | AK-8 |
+| Ausgabe | Checkbericht nur im Volltext als bisherigen Auszug behalten, Kommentartext mit Hinweis auf 60.000 Zeichen begrenzen. | AK-1, AK-8 |
+| Veröffentlichung absichern | Laufversion vergleichen und inaktiven Inhalt mit verifizierter Herkunft einrahmen. | AK-7, AK-9 |

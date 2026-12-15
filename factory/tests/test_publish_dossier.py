@@ -1,0 +1,587 @@
+"""T1 acceptance tests. The publisher sees only a local gh executable."""
+import io
+import json
+from pathlib import Path
+import re
+import stat
+import subprocess
+import sys
+import zipfile
+
+import pytest
+import yaml
+
+ROOT = Path(__file__).resolve().parents[2]
+SCRIPTS = ROOT / "factory/scripts"
+WORKFLOWS = ROOT / ".github/workflows"
+MARKER = "<!-- factory-dossier -->"
+FILE = "dossier-kommentar.md"
+BODY = MARKER + '\nDossierProbe "Zitat" $(echo Probe)\nPR 777 fremd/repo\n'
+TOKEN = "TokenProbe"
+BOT = "github-actions[bot]"
+REPO = "demo/projekt"
+SHA = "a" * 40
+API = "repos/" + REPO
+LIST = API + "/issues/42/comments"
+PATCH = API + "/issues/comments/17"
+PR = API + "/pulls/42"
+ARTIFACTS = API + "/actions/runs/99/artifacts"
+DOWNLOAD = API + "/actions/artifacts/123/zip"
+MIB = 1024 * 1024
+START = "2026-01-03T08:30:00Z"
+END = "2026-01-03T08:40:00Z"
+
+
+@pytest.mark.parametrize("large", [False, True])
+def test_t1_01_dossier(tmp_path, large):
+    results = tmp_path / "results"
+    results.mkdir()
+    for reviewer in ("quality", "architecture", "security"):
+        report = dict(reviewer=reviewer, stage="code", verdict="pass",
+                      checked_scope=["Geprüfte Regeln"], findings=[])
+        if reviewer == "security":
+            report["findings"] = [
+                dict(id=f"{reviewer}-{i}", severity="minor", rule="Q1",
+                     title="Prüfung " + "x" * 150, evidence="Beleg", plan_level="code")
+                for i in range(500 if large else 1)
+            ]
+        (results / f"{reviewer}.json").write_text(json.dumps(report))
+    risk = dict(profile="firma", engine="codex", stage="code", tags=[], depth="full",
+                human_review=True, human_review_reasons=[], changed_files=[])
+    (tmp_path / "risk.json").write_text(json.dumps(risk))
+    excerpt = "RohberichtProbe".ljust(14990, "x") + "AuszugEnde"
+    (tmp_path / "checks.md").write_text(excerpt + "BerichtRest")
+    gate = tmp_path / "gate.json"
+    subprocess.run([sys.executable, SCRIPTS / "gate.py", "--results", results,
+                    "--checks-status", "success", "--out", gate], cwd=ROOT, timeout=15)
+    out = tmp_path / "dossier.md"
+    subprocess.run([sys.executable, SCRIPTS / "dossier.py", "--results", results,
+                    "--gate", gate, "--risk", tmp_path / "risk.json", "--base", "HEAD",
+                    "--head", "HEAD", "--checks-status", "success",
+                    "--checks-report", tmp_path / "checks.md", "--out", out],
+                   cwd=ROOT, check=True, timeout=15)
+    full, body = out.read_text(), (tmp_path / FILE).read_text()
+    assert full.splitlines()[0] == body.splitlines()[0] == MARKER
+    assert excerpt in full and "BerichtRest" not in full
+    assert "RohberichtProbe" not in body and "BerichtRest" not in body
+    assert len(body) <= 60000
+    if large:
+        assert full.index("security-499") > 60000 and "security-499" not in body
+        assert re.search("gekürzt|kürzung|truncated", body, re.I)
+    else:
+        assert "security-0" in body
+    checks = yaml.safe_load((WORKFLOWS / "factory.yml").read_text())["jobs"]["checks"]
+    assert any(step.get("uses", "").startswith("actions/upload-artifact@")
+               and step["with"]["name"] == "checks"
+               and step["with"]["path"].strip().endswith("/checks.md") for step in checks["steps"])
+
+
+GH = r"""
+import json, sys
+from pathlib import Path
+
+args = sys.argv[1:]
+assert args.pop(0) == "api"
+method = "GET"
+for flag in ("--method", "-X"):
+    if flag in args:
+        method = args[args.index(flag)+1]
+path = next(x for x in args if x.lstrip("/").startswith("repos/")).lstrip("/").split("?")[0]
+payload = sys.stdin.read() if "--input" in args else None
+with open("calls", "a") as f:
+    print(json.dumps([method, path, payload, args]), file=f)
+data = json.loads(Path("responses").read_text())
+key = method + " " + path
+if key == data["error"]:
+    if path.endswith("/comments") and method == "GET":
+        first = data[key][0]
+        print(json.dumps([first] if "--slurp" in args else first))
+    print("FehlerProbe" + key, file=sys.stderr)
+    print("RohdatenProbe" + key)
+    sys.exit(1)
+if path.endswith("/zip"):
+    assert path == data["download"] and method == "GET"
+    sys.stdout.buffer.write(Path("archive").read_bytes())
+else:
+    pages = data[key]
+    if data["invalid"] == key:
+        pages = pages[:1]
+    if "--paginate" not in args:
+        pages = pages[:1]
+    if "--slurp" in args:
+        pages = [pages]
+    for page in pages:
+        print(json.dumps(page))
+    if data["invalid"] == key:
+        print("FehlerProbe{")
+"""
+
+
+def archive(body=BODY, name=FILE, extra=False, link=False):
+    stream = io.BytesIO()
+    with zipfile.ZipFile(stream, "w") as z:
+        entry = zipfile.ZipInfo(name)
+        entry.external_attr = ((stat.S_IFLNK if link else stat.S_IFREG) | 0o644) << 16
+        z.writestr(entry, body)
+        if extra:
+            z.writestr("extra.py", "raise SystemExit(100)")
+    return stream.getvalue()
+
+
+def comment(number, body=MARKER, login=BOT):
+    return dict(id=number, body=body, user=dict(login=login),
+                created_at=f"2026-01-{number:02}T00:00:00Z")
+
+
+class Publisher:
+    def __init__(self, path):
+        self.path = path
+        gh = path / "gh"
+        gh.write_text(f"#!{sys.executable}\n" + GH)
+        gh.chmod(0o755)
+        self.run = dict(id=99, run_started_at=START, updated_at=END, run_number=11, run_attempt=2, name="factory", status="completed",
+                        path=".github/workflows/factory.yml", conclusion="success",
+                        event="pull_request", head_repository=dict(full_name=REPO),
+                        head_sha=SHA, pull_requests=[dict(number=42)])
+        self.pr = dict(number=42, state="open", head=dict(repo=dict(full_name=REPO), sha=SHA))
+        self.zip = archive()
+        self.item = dict(id=123, created_at=START, name="dossier-comment-2", expired=False)
+        self.items = [dict(self.item, id=122, name="dossier-comment-1", size_in_bytes=420), self.item]
+        self.pages = [[]]
+        self.error = self.invalid = None
+
+    def execute(self):
+        assert (SCRIPTS / "publish_dossier.py").is_file()
+        self.item.setdefault("size_in_bytes", len(self.zip))
+        event = dict(action="completed", repository=dict(full_name=REPO), workflow_run=self.run)
+        (self.path / "event").write_text(json.dumps(event))
+        (self.path / "archive").write_bytes(self.zip)
+        response = dict(id=17, body="RohdatenProbe")
+        self.artifacts = API + f"/actions/runs/{self.run['id']}/artifacts"
+        data = {"GET " + self.artifacts: [dict(total_count=len(self.items), artifacts=self.items)],
+                "GET " + PR: [self.pr], "GET " + LIST: self.pages,
+                "POST " + LIST: [response], "PATCH " + PATCH: [response],
+                "error": self.error, "invalid": self.invalid, "download": DOWNLOAD}
+        (self.path / "responses").write_text(json.dumps(data))
+        calls = self.path / "calls"
+        calls.touch()
+        env = dict(PATH=str(self.path), GITHUB_REPOSITORY=REPO, GH_TOKEN=TOKEN,
+                   GITHUB_EVENT_PATH=str(self.path / "event"))
+        process = subprocess.run([sys.executable, "-I", SCRIPTS / "publish_dossier.py"],
+                                 cwd=self.path, env=env, capture_output=True, timeout=15)
+        self.logs = (process.stdout + process.stderr).decode()
+        assert "Traceback" not in self.logs
+        self.calls = [json.loads(line) for line in calls.read_text().splitlines()]
+        self.writes = [call for call in self.calls if call[0] != "GET"]
+        for secret in (TOKEN, "RohdatenProbe", "FehlerProbe", "DossierProbe", "AutorProbe", MARKER):
+            assert secret not in self.logs
+        assert not (self.path / FILE).exists()
+        return process.returncode
+
+    def success(self, method="POST", body=BODY):
+        assert self.execute() == 0, self.logs
+        assert len(self.writes) == 1
+        verb, path, payload, args = self.writes[0]
+        assert (verb, path) == (method, LIST if method == "POST" else PATCH)
+        assert args[args.index("--input") + 1] == "-"
+        decoded = json.loads(payload)
+        assert set(decoded) == {"body"}
+        rendered = decoded["body"]
+        assert TOKEN not in rendered and len(rendered) <= 65536
+        version = f"{self.run['run_number']}:{self.run['run_attempt']}"
+        assert rendered.splitlines()[:2] == [MARKER, f"<!-- factory-run: {version} -->"]
+        header, foreign, closing = rendered.split(chr(96) * 3)
+        assert SHA in header and re.search(rf"\b{self.run['id']}\b", header)
+        assert re.search("keine.*freigabe|nicht.*freigabe|not.*approval", header, re.I)
+        assert not closing.strip() and foreign.endswith("\n")
+        assert MARKER not in foreign and "@" not in foreign and chr(96) not in foreign
+        if body == BODY:
+            assert BODY.split("\n", 1)[1].rstrip() in foreign
+        else:
+            assert body.splitlines()[1][:12] in foreign
+        self.rendered = rendered
+        assert self.calls[-2][:2] == ["GET", PR]
+        for endpoint in (self.artifacts, DOWNLOAD, LIST):
+            assert any(c[:2] == ["GET", endpoint] for c in self.calls[:-2])
+        assert method in self.logs
+        for number in ("42", "17"):
+            assert re.search(rf"\b{number}\b", self.logs)
+
+    def rejected(self):
+        status = self.execute()
+        assert self.writes == []
+        assert status != 0 and self.logs.strip()
+
+
+@pytest.fixture
+def pub(tmp_path):
+    return Publisher(tmp_path)
+
+
+def test_t1_02_and_12_first_comment(pub):
+    pub.success()
+
+
+def test_t1_03_exact_marker(pub):
+    pub.pages = [[comment(1, "<!-- factory-report -->"), comment(2, "Text\n" + MARKER)],
+                 [comment(3, MARKER + "Text"), comment(4, " " + MARKER), comment(5, MARKER + " ")]]
+    pub.success()
+    assert "--paginate" in next(c[3] for c in pub.calls if c[:2] == ["GET", LIST])
+
+
+@pytest.mark.parametrize("page", [0, 1])
+def test_t1_04_and_12_patch(pub, page):
+    pub.pages = [[comment(1, "Alt")], [comment(2, "Alt")], [comment(18, "Später")]]
+    pub.pages[page].append(comment(17))
+    pub.success("PATCH")
+
+
+@pytest.mark.parametrize("match", [False, True])
+def test_t1_05_copies(pub, match):
+    pub.pages = [[comment(1, login="AutorProbe"), comment(2, login="anderer[bot]")]]
+    if match:
+        pub.pages[0].append(comment(17))
+    pub.success("PATCH" if match else "POST")
+
+
+@pytest.mark.parametrize("same_page", [False, True])
+def test_t1_05_duplicates(pub, same_page):
+    pub.pages = [[comment(17), comment(19)]] if same_page else [[comment(17)], [comment(19)]]
+    pub.rejected()
+    assert re.search("mehr|multiple|ambig|eindeutig|duplicate", pub.logs, re.I)
+
+
+@pytest.mark.parametrize("match", [False, True])
+@pytest.mark.parametrize("failure", ["error", "invalid"])
+def test_t1_06_and_12_partial_search(pub, match, failure):
+    pub.pages = [[comment(17)] if match else [], []]
+    setattr(pub, failure, "GET " + LIST)
+    pub.rejected()
+    assert any(c[:2] == ["GET", LIST] for c in pub.calls)
+
+
+@pytest.mark.parametrize("method, path", [("POST", LIST), ("PATCH", PATCH)])
+@pytest.mark.parametrize("failure", ["error", "invalid"])
+def test_t1_07_and_12_no_retry(pub, method, path, failure):
+    setattr(pub, failure, method + " " + path)
+    if method == "PATCH":
+        pub.pages = [[comment(17)]]
+    assert pub.execute() != 0 and pub.logs.strip()
+    assert [c[:2] for c in pub.writes] == [[method, path]]
+    if failure == "invalid":
+        assert re.search("fehler|error|ungültig|invalid|dekodier|fehlgeschlagen", pub.logs, re.I)
+        assert not re.search(r"\b(erfolgreich|success|created|updated|erstellt|aktualisiert)\b", pub.logs, re.I)
+        assert not (method in pub.logs and "42" in pub.logs and "17" in pub.logs)
+
+
+def permissions(workflow, job):
+    return job.get("permissions", workflow.get("permissions", {}))
+
+
+def test_t1_08_pr_workflow():
+    workflow = yaml.safe_load((WORKFLOWS / "factory.yml").read_text())
+    job = workflow["jobs"]["dossier"]
+    rights = permissions(workflow, job)
+    assert isinstance(rights, dict) and rights.get("pull-requests") != "write"
+    assert "gh pr comment" not in str(job) and "publish_dossier.py" not in str(job)
+    uploads = [s for s in job["steps"] if s.get("uses", "").startswith("actions/upload-artifact@")]
+    assert any("always()" in s.get("if", "") and "dossier.md" in s["with"]["path"] for s in uploads)
+    selected = [s for s in uploads if s["with"]["name"] == "dossier-comment-${{ github.run_attempt }}"]
+    assert len(selected) == 1
+    assert Path(selected[0]["with"]["path"].strip()).name == FILE
+    assert len(selected[0]["with"]["path"].strip().splitlines()) == 1
+
+
+def test_t1_08_trusted_workflow():
+    raw = (WORKFLOWS / "factory-publish.yml").read_text()
+    workflow = yaml.safe_load(raw)
+    trigger = workflow.get("on", workflow.get(True))  # PyYAML reads "on" as true.
+    assert list(trigger) == ["workflow_run"]
+    assert trigger["workflow_run"]["workflows"] == ["factory"]
+    assert trigger["workflow_run"]["types"] == ["completed"]
+    job, = workflow["jobs"].values()
+    assert permissions(workflow, job) == {
+        "actions": "read", "contents": "read", "pull-requests": "write"}
+    concurrency = job.get("concurrency", workflow.get("concurrency"))
+    assert "pull_requests" in str(concurrency) and "number" in str(concurrency)
+    assert concurrency["queue"] == "max"
+    assert concurrency.get("cancel-in-progress", False) is False
+    script, = job["steps"]
+    commands = script["run"]
+    assert "uses" not in script and "gh api" in commands
+    assert "contents/factory/scripts/publish_dossier.py" in commands
+    assert "GITHUB_SHA" in commands or "github.sha" in commands
+    assert "RUNNER_TEMP" in commands and "python3 -I" in commands
+    assert not re.search("workflow_run|head_sha|checkout|pip install|cache", commands)
+    assert "2>/dev/null" in commands.replace(" ", "")
+    assert re.fullmatch(r"\$\{\{\s*(github\.token|secrets\.GITHUB_TOKEN)\s*}}",
+                        script["env"]["GH_TOKEN"])
+    assert raw.count("GH_TOKEN") == 1
+    assert not re.search(r"secrets(?!\.GITHUB_TOKEN\b)", raw, re.I)
+
+
+def test_t1_08_untrusted_working_directory(pub):
+    for name in ("json.py", "sitecustomize.py", "publish_dossier.py"):
+        (pub.path / name).write_text("open('executed', 'w').close()")
+    pub.success()
+    assert not (pub.path / "executed").exists()
+
+
+@pytest.mark.parametrize("conclusion", ["success", "failure"])
+def test_t1_09_valid_run(pub, conclusion):
+    pub.run["conclusion"] = conclusion
+    pub.success()
+
+
+@pytest.mark.parametrize("field, value", [
+    ("path", ".github/workflows/other.yml"),
+    ("event", "push"),
+    ("run_number", 0),
+    ("run_attempt", -1),
+    ("status", "in_progress"),
+    ("conclusion", "cancelled"),
+    ("head_repository", {"full_name": "fork/projekt"}),
+    ("pull_requests", []),
+    ("pull_requests", [{"number": 42}, {"number": 43}]),
+    ("pull_requests", None),
+])
+def test_t1_09_invalid_run(pub, field, value):
+    if value is None:
+        del pub.run[field]
+    else:
+        pub.run[field] = value
+    pub.rejected()
+
+
+@pytest.mark.parametrize("case", ["closed", "fork", "stale"])
+def test_t1_09_recheck_pr(pub, case):
+    if case == "closed":
+        pub.pr["state"] = "closed"
+    elif case == "fork":
+        pub.pr["head"]["repo"]["full_name"] = "fork/projekt"
+    else:
+        pub.pr["head"]["sha"] = "b" * 40
+    pub.rejected()
+    assert any(c[:2] == ["GET", PR] for c in pub.calls)
+
+
+@pytest.mark.parametrize("endpoint", [PR, ARTIFACTS, DOWNLOAD])
+def test_t1_09_10_read_failure(pub, endpoint):
+    pub.error = "GET " + endpoint
+    pub.rejected()
+    assert any(c[:2] == ["GET", endpoint] for c in pub.calls)
+
+
+@pytest.mark.parametrize("case", ["missing", "expired", "duplicate", "oversize"])
+def test_t1_10_invalid_artifact(pub, case):
+    if case == "missing":
+        pub.items.pop()
+    elif case == "expired":
+        pub.item["expired"] = True
+    elif case == "duplicate":
+        pub.items.append(dict(pub.item, id=124, size_in_bytes=len(pub.zip)))
+    else:
+        pub.item["size_in_bytes"] = MIB + 1
+    pub.rejected()
+    assert any(c[:2] == ["GET", ARTIFACTS] for c in pub.calls)
+    assert not any(c[1].endswith("/zip") for c in pub.calls)
+
+
+def test_t1_11_limits(pub):
+    body = MARKER + "\n" + "🧪" * (65536 - len(MARKER) - 1)
+    data = archive(body)
+    # A self-extracting ZIP may have a prefix. It must never be executed.
+    pub.zip = bytes(MIB - len(data)) + data
+    pub.success(body=body)
+
+
+@pytest.mark.parametrize("case", [
+    "corrupt", "extra", "traversal", "link", "encoding", "marker", "characters", "bytes", "zip",
+])
+def test_t1_11_reject_invalid_zip(pub, case):
+    if case == "corrupt":
+        pub.zip = b"FehlerProbe"
+    elif case == "extra":
+        pub.zip = archive(extra=True)
+    elif case == "traversal":
+        pub.zip = archive(name="sub/../" + FILE)
+    elif case == "link":
+        pub.zip = archive(link=True)
+    elif case == "encoding":
+        pub.zip = archive(BODY.encode() + b"\xff")
+    elif case == "marker":
+        pub.zip = archive(" " + BODY)
+    elif case == "characters":
+        pub.zip = archive(BODY.ljust(65537))
+    elif case == "bytes":
+        pub.zip = archive(BODY.ljust(256 * 1024 + 1))
+    else:
+        pub.item["size_in_bytes"] = MIB
+        pub.zip = bytes(MIB + 1 - len(pub.zip)) + pub.zip
+    pub.rejected()
+    assert any(c[:2] == ["GET", DOWNLOAD] for c in pub.calls)
+
+
+def test_t1_13_untrusted_markdown(pub):
+    body = MARKER + "\nFremdeBehauptung: FREIGEGEBEN\n<!-- factory-run: 999:3 -->\n"
+    body += chr(96) * 3 + "\n@team [Freigabe](https://example.org/)\n"
+    pub.zip = archive(body)
+    pub.success(body=body)
+    header, foreign, _ = pub.rendered.split(chr(96) * 3)
+    assert "example.org" not in header and "FREIGEGEBEN" not in header
+    assert "FREIGEGEBEN" in foreign and "example.org" in foreign
+
+
+@pytest.mark.parametrize("version", ["10:9", "11:1", "9:9"])
+def test_t1_14_replace_older_version(pub, version):
+    pub.pages = [[comment(17, MARKER + f"\n<!-- factory-run: {version} -->\nAlt")]]
+    pub.success("PATCH")
+
+
+@pytest.mark.parametrize("version", ["12:1", "11:3", "11:10"])
+def test_t1_14_skip_newer_version(pub, version):
+    pub.pages = [[comment(17, MARKER + f"\n<!-- factory-run: {version} -->\nNeu")]]
+    assert pub.execute() == 0
+    assert "neuere version" in pub.logs.lower()
+    assert "POST" not in pub.logs and "PATCH" not in pub.logs
+    assert not pub.writes and any(c[:2] == ["GET", LIST] for c in pub.calls)
+    assert any(c[:2] == ["GET", DOWNLOAD] for c in pub.calls)
+    assert pub.calls[-1][:2] == ["GET", PR]
+
+
+@pytest.mark.parametrize("version", [
+    "11:2", "11:2 --> ", "a:2 -->", "11:b -->", "0:2 -->", "11:0 -->",
+    "-1:2 -->", "11:-1 -->", "011:2 -->", "11:02 -->",
+])
+def test_t1_14_malformed_version(pub, version):
+    pub.pages = [[comment(17, MARKER + "\n<!-- factory-run: " + version)]]
+    pub.rejected()
+    assert any(c[:2] == ["GET", LIST] for c in pub.calls)
+
+
+@pytest.mark.parametrize("field, value", [
+    ("created_at", "2026-01-03T08:29:59Z"), ("created_at", None), ("created_at", "FehlerProbe"),
+    ("run_started_at", None), ("run_started_at", "FehlerProbe"),
+    ("updated_at", None), ("updated_at", "FehlerProbe"),
+    ("updated_at", "2026-01-03T08:29:59Z"),
+])
+def test_t1_10_invalid_time(pub, field, value):
+    data = pub.item if field == "created_at" else pub.run
+    if value is None:
+        del data[field]
+    else:
+        data[field] = value
+    pub.rejected()
+    assert not any(c[1].endswith("/zip") for c in pub.calls)
+
+
+@pytest.mark.parametrize("created", [START, "2026-01-03T08:30:01Z", END])
+def test_t1_10_within_interval(pub, created):
+    pub.item["created_at"] = created
+    pub.success()
+
+
+def run_bootstrap(path, commands, failure):
+    path.mkdir()
+    gh = path / "gh"
+    gh.write_text("""#!/bin/bash
+echo "$*" >> gh.calls
+printf '# ProbeOut%s\\nprint("Unverändert")\\n\\n' "$FAILURE"
+if [[ "$FAILURE" != 0 ]]; then
+    echo "ProbeErr$FAILURE" >&2
+    exit 1
+fi
+""")
+    gh.chmod(0o755)
+    python = path / "python3"
+    python.write_text(f"#!{sys.executable}\n" + """
+import sys
+from pathlib import Path
+with open("python.calls", "a") as log:
+    print(" ".join(sys.argv[1:]), file=log)
+Path("received").write_bytes(Path(sys.argv[2]).read_bytes())
+""")
+    python.chmod(0o755)
+    runner = path / "temp"
+    runner.mkdir()
+    env = dict(PATH=str(path), GITHUB_SHA=SHA, GITHUB_REPOSITORY=REPO, GH_TOKEN=TOKEN,
+               RUNNER_TEMP=str(runner), FAILURE=str(failure))
+    proc = subprocess.run(["/bin/bash", "-eo", "pipefail", "-c", commands],
+                          env=env, cwd=path, capture_output=True, text=True, timeout=5)
+    calls = (path / "gh.calls").read_text().splitlines()
+    assert len(calls) == 1 and calls[0].startswith("api ")
+    assert f"{API}/contents/factory/scripts/publish_dossier.py?ref={SHA}" in calls[0]
+    assert re.search(r"Accept:\s*application/vnd\.github\.raw\+json(?:\s|$)", calls[0], re.I)
+    assert not re.search("POST|PATCH|DELETE|PUT", calls[0])
+    logs = proc.stdout + proc.stderr
+    assert not any(value in logs for value in (TOKEN, "ProbeOut", "ProbeErr"))
+    started = path / "python.calls"
+    if failure:
+        assert proc.returncode != 0 and not started.exists() and logs.strip()
+    else:
+        assert proc.returncode == 0 and len(started.read_text().splitlines()) == 1
+        flag, filename = started.read_text().strip().split(" ", 1)
+        assert flag == "-I" and Path(filename).parent == runner
+        assert (path / "received").read_bytes() == '# ProbeOut0\nprint("Unverändert")\n\n'.encode()
+    return logs
+
+
+def test_t1_15_workflow_shell(tmp_path):
+    workflow = yaml.safe_load((WORKFLOWS / "factory-publish.yml").read_text())
+    job, = workflow["jobs"].values()
+    step, = job["steps"]
+    commands = step["run"]
+    run_bootstrap(tmp_path / "success", commands, 0)
+    message = run_bootstrap(tmp_path / "first", commands, 1)
+    assert run_bootstrap(tmp_path / "second", commands, 2) == message
+
+
+def test_t1_16_reordered_runs(tmp_path):
+    previous = None
+    for number in (10, 12, 11):
+        path = tmp_path / str(number)
+        path.mkdir()
+        current = Publisher(path)
+        current.run.update(id=100 + number, run_number=number)
+        if previous:
+            current.pages = [[comment(17, previous)]]
+        if number == 11:
+            assert current.execute() == 0 and not current.writes
+            assert "neuere version" in current.logs.lower()
+            assert "<!-- factory-run: 12:2 -->" in previous
+        else:
+            current.success("PATCH" if previous else "POST")
+            previous = current.rendered
+
+
+@pytest.mark.parametrize("error", ["context", "archive", "duplicates", "head", "api"])
+def test_t1_17_errors_take_precedence(pub, error):
+    pub.pages = [[comment(17, MARKER + "\n<!-- factory-run: 12:1 -->")]]
+    if error == "context":
+        pub.run["event"] = "push"
+    elif error == "archive":
+        pub.zip = b"FehlerProbe"
+    elif error == "duplicates":
+        pub.pages.append([comment(19)])
+    elif error == "head":
+        pub.pr["head"]["sha"] = "b" * 40
+    else:
+        pub.error = "GET " + PR
+    pub.rejected()
+    assert "neuere version" not in pub.logs.lower()
+    if error in ("head", "api"):
+        assert pub.calls[-1][:2] == ["GET", PR]
+
+
+def test_t1_10_single_artifact_after_event_end(pub):
+    pub.items = [pub.item]
+    pub.item["created_at"] = "2026-01-03T08:40:01Z"
+    pub.rejected()
+    assert [call[:2] for call in pub.calls] == [["GET", ARTIFACTS]]
+
+
+def test_t1_14_equal_version_updates_same_comment(pub):
+    pub.pages = [[comment(17, MARKER + "\n<!-- factory-run: 11:2 -->\nVorheriger Inhalt")]]
+    pub.success("PATCH")
+    assert "Vorheriger Inhalt" not in pub.rendered
+    assert "neuere version" not in pub.logs.lower()

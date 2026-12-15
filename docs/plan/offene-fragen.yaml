@@ -24,5 +24,6 @@ fragen:
     optionen:
       - "A – Separater workflow_run-Workflow vom Standardbranch. Isoliert das Schreibrecht, benötigt einen eigenen Lauf nach der Factory."
       - "B – Nur das Dossier-Artefakt erzeugen. Kein Schreibrecht nötig, Veröffentlichung und damit T1 bleiben offen."
-    status: offen
-    entscheidung: ""
+    status: entschieden
+    entscheidung: "A – Separater workflow_run-Workflow vom Standardbranch. Kein PR-Code im Schreibkontext."
+    adr: docs/adr/0003-veroeffentlichung.md

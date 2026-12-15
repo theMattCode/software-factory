@@ -1,6 +1,6 @@
 ---
 ebene: 4
-status: entwurf
+status: ready
 ---
 ```mermaid
 flowchart LR
@@ -13,6 +13,14 @@ flowchart LR
   ak5[AK-5] --> t5
   ak4[AK-4] --> t6[T1-06 Lesefehler und ungültiges JSON]
   ak4 --> t7[T1-07 Schreibfehler]
+  ak6[AK-6] --> t8[T1-08 Workflow-Isolation]
+  ak6 --> t11[T1-11 ZIP und Text]
+  ak7[AK-7] --> t9[T1-09 Herkunft und PR]
+  ak7 --> t10[T1-10 Artefaktauswahl]
+  ak7 --> t11
+  ak8[AK-8] --> t12[T1-12 Sichere Protokollierung]
+  ak8 --> t8
+  ak8 --> t1
 ```
 
 # T1 · Testfälle
@@ -33,9 +41,9 @@ in der Erfolgsmeldung mit dem Aufruf und der API-Antwort übereinstimmen.
 ## T1-01 · Marker und Kürzung
 
 - **Ziel** — Der Marker bleibt beim Kürzen erhalten.
-- **Vorbedingung** — Ein kurzes Dossier und eines mit genügend Inhalt, um die Kürzung auszulösen.
+- **Vorbedingung** — Ein kurzes Dossier und eines mit genügend Inhalt, um die Kürzung auszulösen. Beide erhalten über `--checks-report` einen Rohbericht mit eindeutigem Testwert.
 - **Schritte** — Beide Varianten erzeugen. Volltext und Kommentar jeweils bis zum ersten Zeilenumbruch ohne Trimmen vergleichen. Beim langen Beispiel die tatsächliche Kürzung anhand der Textlänge prüfen.
-- **Erwartung** — Alle vier ersten Zeilen lauten exakt `<!-- factory-dossier -->`. Beim langen Beispiel ist der Kommentar kürzer als der Volltext.
+- **Erwartung** — Alle vier ersten Zeilen lauten exakt `<!-- factory-dossier -->`. Beim langen Beispiel ist der Kommentar kürzer als der Volltext. Der Testwert des Rohberichts steht jeweils nur im Volltext.
 
 ## T1-02 · Erstveröffentlichung
 
@@ -78,3 +86,38 @@ in der Erfolgsmeldung mit dem Aufruf und der API-Antwort übereinstimmen.
 - **Vorbedingung** — Bei T1-02 schlägt der POST fehl, bei T1-04 der PATCH. Die Suche gelingt jeweils.
 - **Schritte** — Beide Varianten ausführen. Schrittstatus, Aufrufprotokoll und Fehlermeldung prüfen.
 - **Erwartung** — Jeweils genau ein fehlgeschlagener Schreibversuch, kein Ersatz-POST. Der Schritt meldet den Fehler ohne den Testwert von GH_TOKEN auszugeben und endet mit Fehlerstatus.
+
+## T1-08 · Workflow-Isolation
+
+- **Ziel** — Manipulierter PR-Code erhält keinen Zugriff auf die Veröffentlichung.
+- **Vorbedingung** — Beide Workflows und ein nachgebildeter PR mit geändertem Skript und Workflow liegen vor.
+- **Schritte** — Trigger, Rechte, Checkout, Schritte und Datenübergabe statisch prüfen. Den vertrauenswürdigen Publisher aus einem Verzeichnis mit fremdem Python-Code starten, der bei Ausführung eine Prüfdatei anlegen würde.
+- **Erwartung** — Der Dossier-Job besitzt kein PR-Schreibrecht. Er behält den bisherigen Upload mit `always()` und lädt separat nur `dossier-kommentar.md` als `dossier-comment-${{ github.run_attempt }}` hoch. Nur der getrennte Workflow für abgeschlossene Factory-Läufe veröffentlicht, serialisiert pro PR, mit `actions: read`, `contents: read` und `pull-requests: write`. Er verwendet ausschließlich den Standardbranch-Commit, fixierten Checkout ohne gespeicherte Zugangsdaten und isoliertes Python ohne Installation oder Cache. Nur der Skriptschritt erhält das Schreib-Token. Keine weiteren Secrets, keine Prüfdatei und kein Schreib-Token in Dossier, Kommentar oder Artefakten.
+
+## T1-09 · Herkunft und PR
+
+- **Ziel** — Nur aktuelle, eindeutig zugeordnete interne PRs beschreiben.
+- **Vorbedingung** — Abgeschlossener Lauf von `.github/workflows/factory.yml` für `pull_request`, internes Head-Repository, genau PR 42, passender Head-SHA.
+- **Schritte** — Mit `success` und `failure` veröffentlichen. Separat Pfad, Ereignis, Status, Schlussfolgerung, Head-Repository (Fork), fehlende, leere und mehrdeutige PR-Zuordnung variieren. Beim abschließenden PR-Abruf geschlossenen PR, Fork, abweichenden SHA und API-Fehler simulieren.
+- **Erwartung** — Nur die beiden gültigen Varianten schreiben, jeweils unmittelbar nach GET des offenen internen PR mit aktuellem SHA. Fremde Zielangaben im Kommentar haben keinen Einfluss. API-Fehler führen zum Fehlerstatus.
+
+## T1-10 · Artefaktauswahl
+
+- **Ziel** — Nur das Artefakt des richtigen Laufs und Versuchs lesen.
+- **Vorbedingung** — Der auslösende Lauf enthält mehrere Versuche mit verschiedenen Artefakt-IDs.
+- **Schritte** — Einen eindeutigen gültigen Treffer, fehlende, abgelaufene und doppelte Treffer sowie API-Fehler bei Liste und Download simulieren.
+- **Erwartung** — Nur der eindeutige gültige Treffer führt über die Liste der Run-ID und den ZIP-Download seiner ID zum Schreiben. Sonst kein Schreibversuch. API-Fehler liefern Fehlerstatus.
+
+## T1-11 · ZIP und Text
+
+- **Ziel** — Ausschließlich gültigen Text aus dem Speicher übernehmen.
+- **Vorbedingung** — ZIP mit genau einer regulären Datei `dossier-kommentar.md` in UTF-8 und exakter erster Markerzeile.
+- **Schritte** — Gültige Grenzwerte und Überschreitungen für 1 MiB ZIP (Metadaten `size_in_bytes` sowie tatsächliche Länge), 256 KiB Text und 65.536 Zeichen prüfen, soweit mit dem Marker vereinbar. Defektes ZIP, Zusatzdatei, Pfadwechsel, Symlink, ungültiges UTF-8 und falschen Marker einzeln einspielen.
+- **Erwartung** — Nur gültige Archive führen zum Schreiben des unveränderten Textes. Keine Extraktion auf Platte oder Ausführung fremder Dateien.
+
+## T1-12 · Sichere Protokollierung
+
+- **Ziel** — Erfolg nachvollziehen und fremde Ausgaben unterdrücken.
+- **Vorbedingung** — API-Antworten und fremde Fehlertexte enthalten eindeutige Testwerte, auch auf stderr.
+- **Schritte** — T1-02, T1-04, T1-06 und T1-07 mit diesen Daten ausführen und beide Ausgabekanäle sowie die JSON-Nutzlast prüfen.
+- **Erwartung** — Erfolge nennen Methode, PR und Kommentar-ID. Weder Rohdaten, fremde Meldungen, Kommentartext noch Token erscheinen in der Ausgabe. Im Schreibaufruf steht nur der vorgesehene Kommentar im JSON-Feld `body`.

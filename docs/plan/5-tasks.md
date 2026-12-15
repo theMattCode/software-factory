@@ -6,6 +6,8 @@ status: ready
 flowchart LR
   marker[Marker ausgeben] --> workflow[Workflow anbinden]
   publish[Kommentar auswählen und schreiben] --> workflow
+  isolation[Schreibrecht isolieren] --> workflow
+  log[Protokollierung] --> publish
 ```
 
 | Aufgabe | Ergebnis | Bezug |
@@ -13,3 +15,5 @@ flowchart LR
 | Marker | Vollständiges und gekürztes Dossier beginnen mit derselben Markerzeile. | AK-1 |
 | Veröffentlichung | Python-Skript liest alle Seiten und wählt die Schreiboperation aus. | AK-2, AK-3, AK-4, AK-5 |
 | Workflow | Job nutzt das Skript ohne pauschalen Fallback. Tests und actionlint bestehen. | AK-1, AK-2, AK-3, AK-4, AK-5 |
+| Isolation | Schreibrecht aus dem PR-Job entfernen, separaten Workflow mit Herkunftsprüfung einrichten und Inbetriebnahme dokumentieren. | AK-6, AK-7 |
+| Protokollierung | API-Ausgaben abfangen und ausschließlich sichere Statusmeldungen ausgeben. | AK-8 |

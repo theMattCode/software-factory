@@ -12,6 +12,6 @@ flowchart LR
 
 # T1 · Dossier im GitHub-PR
 
-Reviewer und PR-Autoren sollen nach jedem erfolgreichen Lauf das aktuelle Dossier
+Reviewer und PR-Autoren sollen nach jedem abgeschlossenen internen PR-Lauf mit Dossier das aktuelle Dossier
 am selben Kommentar finden. Andere Bot-Kommentare und Beiträge von Menschen bleiben erhalten.
 GitLab, das Löschen alter Kommentare und Änderungen an Gate und Freigabe sind ausgeschlossen.

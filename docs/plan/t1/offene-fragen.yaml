@@ -13,5 +13,6 @@ fragen:
     optionen:
       - "Nur github-actions[bot] mit exakter erster Markerzeile, bei mehreren abbrechen. Verhindert uneindeutige Updates, erfordert Bereinigung."
       - "Gleicher Filter, neuesten Treffer wählen. Läuft weiter, ältere Dossiers können verwirren."
-    status: offen
-    entscheidung: ""
+    status: entschieden
+    entscheidung: "A – Nur github-actions[bot] mit exakter erster Markerzeile zählen. Bei mehreren Treffern ohne Schreiben abbrechen."
+    adr: docs/adr/0002-dossier-kommentar.md

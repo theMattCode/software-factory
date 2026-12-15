@@ -1,6 +1,6 @@
 ---
 ebene: 2
-status: entwurf
+status: ready
 ---
 ```mermaid
 flowchart LR
@@ -21,7 +21,8 @@ flowchart LR
     write[Schreiben im aktuellen PR]
   end
   body -->|nur Daten| select
-  select -->|Ziel| write
+  select -->|null oder ein Treffer| write
+    select -->|mehrere Treffer| stop[Fehler ohne Schreibzugriff]
   token[Job-Token] -->|GH_TOKEN| write
 ```
 
@@ -35,3 +36,8 @@ Workflow-Kontext. Berechtigungen und Parallelitätsgruppe pro PR bleiben unverä
 Keine Shell-Auswertung von Text, keine Token im Log. Pro Lauf höchstens ein
 Schreibversuch. API-Fehler beenden den Schritt mit einer Fehlermeldung.
 Der vorhandene Artefakt-Upload mit `always()` bleibt erhalten.
+
+[ADR-0002](../../adr/0002-dossier-kommentar.md) legt die Auswahl fest.
+Der vom API-Feld `user.login` gelieferte Autor muss `github-actions[bot]` sein.
+Die erste Zeile muss ohne weitere Zeichen dem Marker entsprechen. Die Prüfung
+identifiziert den Bot, einzelne Workflows desselben Bots kann sie nicht unterscheiden.

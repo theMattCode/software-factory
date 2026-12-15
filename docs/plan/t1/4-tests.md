@@ -1,6 +1,6 @@
 ---
 ebene: 4
-status: entwurf
+status: ready
 ---
 ```mermaid
 flowchart LR
@@ -8,8 +8,10 @@ flowchart LR
   ak2[AK-2] --> t2[T1-02 Erstveröffentlichung]
   ak2 --> t3[T1-03 Ähnliche Marker]
   ak3[AK-3] --> t4[T1-04 Wiederholung und Seitenwechsel]
-  ak2 --> t5[T1-05 Kopie und Mehrfachtreffer · offen]
+  ak2 --> t5[T1-05 Kopie und Mehrfachtreffer]
   ak3 --> t5
+  ak5[AK-5] --> t5
+  ak5 --> t4
   ak4[AK-4] --> t6[T1-06 Lesefehler und ungültiges JSON]
   ak4 --> t7[T1-07 Schreibfehler]
   ak4 --> t2
@@ -21,7 +23,7 @@ flowchart LR
 Ein lokaler Ersatz für `gh api` liefert die vorbereiteten Seiten und protokolliert
 Methode, Pfad und JSON-Eingabe. Für den Test-PR `demo/projekt#42` ist der
 Listenpfad `repos/demo/projekt/issues/42/comments`. Jeder Durchlauf beginnt
-mit einem leeren Aufrufprotokoll. Erfolgsfälle verlangen Exitcode 0.
+mit einem leeren Aufrufprotokoll. Als Bot gilt hier `github-actions[bot]`. Erfolgsfälle verlangen Exitcode 0.
 
 ## T1-01 · Marker und Kürzung
 
@@ -54,9 +56,9 @@ mit einem leeren Aufrufprotokoll. Erfolgsfälle verlangen Exitcode 0.
 ## T1-05 · Kopie und Mehrfachtreffer
 
 - **Ziel** — Die Auswahlregel aus [T1-F1](offene-fragen.yaml) prüfen.
-- **Vorbedingung** — Fall A enthält nur eine Kopie mit exakter erster Markerzeile von einem Menschen. Fall B enthält zwei passende Bot-Kommentare auf getrennten Seiten mit unterschiedlichen Erstellungszeiten.
-- **Schritte** — Beide Fälle getrennt veröffentlichen und Exitcode, Schreibmethode und Ziel erfassen.
-- **Erwartung** — Beiträge von Menschen bleiben unverändert. **Ausstehend bis T1-F1** sind die Behandlung der Kopie und die Entscheidung zwischen Abbruch und Aktualisierung eines bestimmten Treffers bei Mehrdeutigkeit.
+- **Vorbedingung** — Alle Kommentare beginnen mit der exakten Markerzeile. In Fall A stammen die Kopien von einem Menschen und von `anderer[bot]`. In Fall B kommt ein Kommentar von `github-actions[bot]` mit ID 17 hinzu. In Fall C steht auf einer weiteren Seite ein zweiter Kommentar von `github-actions[bot]` mit ID 19 und neuerem Zeitstempel.
+- **Schritte** — Die drei Fälle getrennt veröffentlichen und Exitcode, Meldung, Schreibmethode und Ziel erfassen.
+- **Erwartung** — A erzeugt genau einen POST auf den Listenpfad. B erzeugt genau einen PATCH auf `repos/demo/projekt/issues/comments/17`. Beide Läufe gelingen. C endet mit Fehlerstatus und einer Meldung, die mehrere passende Dossier-Kommentare als Ursache nennt. Kein Schreibversuch in C. Fremde Kopien bleiben in allen Fällen unverändert.
 
 ## T1-06 · Lesefehler und ungültiges JSON
 

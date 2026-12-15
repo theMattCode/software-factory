@@ -116,8 +116,8 @@ in der Erfolgsmeldung mit dem Aufruf und der API-Antwort übereinstimmen.
 
 - **Ziel** — Nur das Artefakt des richtigen Laufs und Versuchs lesen.
 - **Vorbedingung** — Der auslösende Lauf enthält mehrere Versuche mit verschiedenen Artefakt-IDs. GitHub liefert UTC-Zeitstempel mit Z für `workflow_run.run_started_at`, `workflow_run.updated_at` aus dem abgeschlossenen Ereignis und `artifact.created_at`.
-- **Schritte** — Einen eindeutigen gültigen Treffer, fehlende, abgelaufene und doppelte Treffer sowie API-Fehler bei Liste und Download simulieren. Artefakt mit richtigem Namen jeweils eine Sekunde vor, genau bei und eine Sekunde nach Beginn des Versuchs bereitstellen. Auch den exakten Abschlusszeitpunkt sowie einen verzögerten Publisher mit einem gleichnamigen Artefakt aus einem späteren Versuch eine Sekunde nach Abschluss prüfen. Fehlende und ungültige Zeitstempel sowie ein invertiertes Intervall simulieren.
-- **Erwartung** — Nur der eindeutige gültige Treffer mit `run_started_at <= created_at <= updated_at` führt über die Liste der Run-ID und den ZIP-Download seiner ID zum Schreiben. Sonst Fehlerstatus und bereinigte Meldung ohne Schreibversuch. Bei Artefakten außerhalb des Intervalls, fehlenden, ungültigen oder vertauschten Zeitgrenzen kein Download.
+- **Schritte** — Einen eindeutigen gültigen Treffer, fehlende, abgelaufene und doppelte Treffer sowie API-Fehler bei Liste und Download simulieren. Artefakt mit richtigem Namen jeweils eine Sekunde vor, genau bei und eine Sekunde nach Beginn des Versuchs bereitstellen. Den exakten Abschlusszeitpunkt prüfen. Im isolierten Negativfall enthält die Liste genau ein korrekt benanntes, nicht abgelaufenes und ansonsten gültiges Artefakt aus einem späteren Versuch. Sein `created_at` liegt exakt eine Sekunde nach `updated_at` des abgeschlossenen Ereignisses. Fehlende und ungültige Zeitstempel sowie ein invertiertes Intervall simulieren.
+- **Erwartung** — Nur der eindeutige gültige Treffer mit `run_started_at <= created_at <= updated_at` führt über die Liste der Run-ID und den ZIP-Download seiner ID zum Schreiben. Sonst Fehlerstatus und bereinigte Meldung ohne Schreibversuch. Bei Artefakten außerhalb des Intervalls, fehlenden, ungültigen oder vertauschten Zeitgrenzen kein Download. Im isolierten Negativfall genau ein GET der Artefaktliste, keine weitere Run-API-Abfrage, Fehlerstatus und kein Schreibversuch.
 
 ## T1-11 · ZIP und Text
 
@@ -143,9 +143,9 @@ in der Erfolgsmeldung mit dem Aufruf und der API-Antwort übereinstimmen.
 ## T1-14 · Aktualitätsordnung
 
 - **Ziel** — Ein verspäteter Lauf darf kein neueres Dossier ersetzen.
-- **Vorbedingung** — Derselbe Head-SHA, laufende Version (11, 2). Der vorhandene Kommentar enthält nacheinander keine Version, (9, 9), (10, 9), (11, 1), (11, 3), (11, 10) oder (12, 1).
+- **Vorbedingung** — Derselbe Head-SHA, laufende Version (11, 2). Der vorhandene Kommentar enthält nacheinander keine Version, (9, 9), (10, 9), (11, 1), (11, 2) mit geändertem Inhalt, (11, 3), (11, 10) oder (12, 1).
 - **Schritte** — Jeden Fall separat ausführen und API-Aufrufe prüfen. Zusätzlich mit `<!-- factory-run` beginnende zweite Zeilen mit unvollständiger Syntax, nichtnumerischen, negativen oder Nullwerten für beide Komponenten prüfen. Auch positive Werte mit führenden Nullen wie `011:2` und `11:02` sind beschädigte Versionszeilen.
-- **Erwartung** — Alte und unversionierte Kommentare werden per PATCH aktualisiert. Der Vergleich erfolgt numerisch. Bei höherem vorhandenem Tupel endet der Lauf erfolgreich ohne Schreibversuch mit bereinigter Meldung „neuere Version“ ohne Erfolgsmeldung für POST oder PATCH. Bei beschädigter Versionszeile Fehlerstatus, verständliche bereinigte Meldung und kein Schreibversuch.
+- **Erwartung** — Alte und unversionierte Kommentare werden per PATCH aktualisiert. Bei gleicher Version (11, 2) aktualisiert genau ein PATCH die vorhandene ID mit dem neuen Inhalt. Die Meldung „neuere Version“ bleibt aus. Der Vergleich erfolgt numerisch. Bei höherem vorhandenem Tupel endet der Lauf erfolgreich ohne Schreibversuch mit bereinigter Meldung „neuere Version“ ohne Erfolgsmeldung für POST oder PATCH. Bei beschädigter Versionszeile Fehlerstatus, verständliche bereinigte Meldung und kein Schreibversuch.
 
 ## T1-15 · Skriptdownload
 

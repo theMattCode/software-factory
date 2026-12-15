@@ -15,26 +15,24 @@ flowchart LR
 flowchart LR
   subgraph external [Nicht vertrauenswürdig]
     body[PR-Kommentare]
-    pr[PR-Code] --> text[Dossiertext]
+    pr[PR-Code] -.-> text[Dossiertext im ZIP]
   end
-  subgraph trusted [Veröffentlichung ohne PR-Code]
-    read[GitHub lesen] --> select[Autor, Marker und Version prüfen]
-    read --> validate[Artefakt und Herkunft prüfen]
+  subgraph trusted [Standardbranch - durchgezogene Pfeile zeigen Kontrollfluss]
+    event[Ereignis prüfen] --> validate[Artefakt und Herkunft prüfen]
     validate --> format[Inaktiven Text erzeugen]
-    format --> write
-    read --> current[PR-Head erneut prüfen]
-    current -->|aktuell| compare{Version prüfen}
-    current -->|ungültig| stop
+    format --> select[Kommentare, Autor, Marker und Version prüfen]
+    select --> current[PR-Head erneut prüfen]
+    current --> compare{Version vergleichen}
     compare -->|älterer Eingang| skip[Erfolgreich überspringen]
-    compare -->|zulässig| write
-    write[Schreiben im aktuellen PR]
-    select -->|null oder ein gültiger Treffer| current
-    select -->|mehrere Treffer oder Versionsfehler| stop[Fehler ohne Schreibzugriff]
+    compare -->|zulässig| write[Schreiben im aktuellen PR]
+    errors[Jeder Prüffehler] --> stop[Fehler ohne Schreibzugriff]
   end
-  body -->|nur Daten| select
-  text -->|als ZIP| validate
-  token -->|GH_TOKEN| read
-  token[Job-Token] -->|GH_TOKEN| write
+  body -.->|Daten| select
+  text -.->|Daten| validate
+  token[Job-Token] -.->|GitHub-Lesezugriffe| validate
+  token -.-> select
+  token -.-> current
+  token -.->|GitHub-Schreibrecht| write
 ```
 
 # T1 · Veröffentlichung

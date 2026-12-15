@@ -1,0 +1,38 @@
+# Menschliche Freigabe als eigener Status-Check "factory-human-approval".
+# Profil privat: immer grün. Profil firma: grün erst nach gültiger Freigabe
+# (berechtigte Person, aktueller Commit, Zeile "Geprüft: …").
+name: factory-approval
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+  pull_request_review:
+    types: [submitted, dismissed, edited]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  factory-human-approval:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r factory/requirements.txt
+      - name: Freigabe prüfen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FACTORY_PROFILE: ${{ vars.FACTORY_PROFILE }}
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: >
+          python factory/scripts/check_approval.py --repo "${{ github.repository }}"
+          --pr "${{ github.event.pull_request.number }}"
+          --base "${{ github.event.pull_request.base.sha }}"
+          --head "${{ github.event.pull_request.head.sha }}"
+          --labels "$LABELS"

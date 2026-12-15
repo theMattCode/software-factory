@@ -1,0 +1,9 @@
+# Bewusst akzeptierte Befunde. Nur mit Begründung und Namen gültig.
+# Ein akzeptierter Blocker erzwingt im Profil "firma" immer die menschliche Freigabe.
+akzeptanzen: []
+# Beispiel:
+# - finding_id: security-2
+#   begruendung: "Endpunkt nur intern erreichbar, Härtung folgt in TASK-12"
+#   akzeptiert_von: "Max Mustermann"
+#   datum: 2026-12-15
+#   gueltig_bis: 2027-01-31

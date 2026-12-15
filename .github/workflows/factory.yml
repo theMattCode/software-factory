@@ -1,0 +1,224 @@
+# Fließband der Software Factory für jeden Pull Request:
+# setup -> checks (deterministisch) -> review x3 (getrennte Sessions, nur lesend) -> dossier -> factory-gate
+# Die menschliche Freigabe ist ein eigener Check: factory-approval.yml
+name: factory
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, labeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: factory-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  BASE_SHA: ${{ github.event.pull_request.base.sha }}
+  HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+  FACTORY_PROFILE: ${{ vars.FACTORY_PROFILE }}
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    outputs:
+      profile: ${{ steps.risk.outputs.profile }}
+      engine: ${{ steps.risk.outputs.engine }}
+      stage: ${{ steps.risk.outputs.stage }}
+      depth: ${{ steps.risk.outputs.depth }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r factory/requirements.txt
+      - id: risk
+        env:
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: >
+          python factory/scripts/risk.py --base "$BASE_SHA" --head "$HEAD_SHA"
+          --labels "$LABELS" --out .factory/work/risk.json --github-output "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: risk
+          path: .factory/work/risk.json
+
+  checks:
+    needs: setup
+    runs-on: ubuntu-latest
+    env:
+      GITLEAKS_VERSION: "8.24.2"
+      OSV_VERSION: "2.0.2"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Werkzeuge installieren
+        run: |
+          pip install -r factory/requirements.txt semgrep
+          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" \
+            | sudo tar -xz -C /usr/local/bin gitleaks
+          sudo curl -sSfL -o /usr/local/bin/osv-scanner \
+            "https://github.com/google/osv-scanner/releases/download/v${OSV_VERSION}/osv-scanner_linux_amd64"
+          sudo chmod +x /usr/local/bin/osv-scanner
+      - name: Deterministische Checks
+        env:
+          FACTORY_STAGE: ${{ needs.setup.outputs.stage }}
+        run: bash factory/scripts/checks.sh "$BASE_SHA" "$HEAD_SHA"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: checks
+          path: .factory/work/checks.md
+
+  review:
+    needs: [setup, checks]
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        reviewer: [architecture, security, quality]
+    env:
+      STAGE: ${{ needs.setup.outputs.stage }}
+      ENGINE: ${{ needs.setup.outputs.engine }}
+      R: ${{ matrix.reviewer }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r factory/requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: checks
+          path: .factory/work
+      - name: Prompt bauen (ohne PR-Beschreibung und Autor-Verlauf)
+        run: >
+          python factory/scripts/build_prompt.py --reviewer "$R" --stage "$STAGE"
+          --depth "${{ needs.setup.outputs.depth }}" --base "$BASE_SHA" --head "$HEAD_SHA"
+          --out ".factory/work/prompt-$R.md"
+
+      - name: Review mit Claude Code (Profil privat)
+        if: env.ENGINE == 'claude'
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          npm install -g @anthropic-ai/claude-code
+          bash factory/scripts/run_agent.sh claude ".factory/work/prompt-$R.md" ".factory/work/raw-$R.md" || true
+
+      - name: Review mit Codex (Profil firma)
+        if: env.ENGINE == 'codex'
+        continue-on-error: true
+        uses: openai/codex-action@v1
+        with:
+          openai-api-key: ${{ secrets.OPENAI_API_KEY }}
+          prompt-file: .factory/work/prompt-${{ matrix.reviewer }}.md
+          output-file: .factory/work/raw-${{ matrix.reviewer }}.md
+          sandbox: read-only
+
+      - name: Ergebnis prüfen (fail-closed)
+        if: always()
+        run: >
+          python factory/scripts/extract_result.py --reviewer "$R" --stage "$STAGE" --engine "$ENGINE"
+          --raw ".factory/work/raw-$R.md" --out ".factory/results/$R.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: result-${{ matrix.reviewer }}
+          path: |
+            .factory/results/${{ matrix.reviewer }}.json
+            .factory/work/raw-${{ matrix.reviewer }}.md
+            .factory/work/prompt-${{ matrix.reviewer }}.md
+
+  dossier:
+    needs: [setup, checks, review]
+    if: always() && needs.setup.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r factory/requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: result-*
+          path: .factory/all
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: risk
+          path: .factory/work
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: checks
+          path: .factory/work
+      - name: Gate auswerten und Dossier bauen
+        env:
+          CHECKS: ${{ needs.checks.result }}
+        run: |
+          mkdir -p .factory/results
+          cp .factory/all/results/*.json .factory/results/ 2>/dev/null || true
+          python factory/scripts/gate.py --results .factory/results --checks-status "$CHECKS" --out .factory/work/gate.json || true
+          python factory/scripts/dossier.py --results .factory/results --gate .factory/work/gate.json \
+            --risk .factory/work/risk.json --base "$BASE_SHA" --head "$HEAD_SHA" \
+            --checks-status "$CHECKS" --checks-report .factory/work/checks.md --out .factory/work/dossier.md
+      - name: Dossier als PR-Kommentar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          gh pr comment "$PR" --edit-last --body-file .factory/work/dossier-kommentar.md \
+            || gh pr comment "$PR" --body-file .factory/work/dossier-kommentar.md
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dossier
+          retention-days: 90
+          path: |
+            .factory/work/dossier.md
+            .factory/work/gate.json
+            .factory/work/risk.json
+            .factory/results/
+
+  factory-gate:
+    needs: [checks, dossier]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r factory/requirements.txt
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: dossier
+          path: .factory/dl
+      - name: Release-Gate
+        env:
+          CHECKS: ${{ needs.checks.result }}
+        run: |
+          test -d .factory/dl/results || { echo "Keine Review-Ergebnisse – Gate rot."; exit 1; }
+          python factory/scripts/gate.py --results .factory/dl/results --checks-status "$CHECKS" --out gate.json

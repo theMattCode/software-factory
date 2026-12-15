@@ -1,0 +1,16 @@
+# Offene Fragen für das Refinement.
+# Der Planer trägt ein, der Mensch entscheidet (Feld "entscheidung"), der Planer übernimmt.
+# status: offen | entschieden | zurückgestellt
+fragen: []
+# Beispiel:
+# - id: F-1
+#   ebene: architektur          # scope | architektur | features | tests | tasks
+#   frage: "Wo werden Sessions gespeichert?"
+#   kritisch: true              # Security, Datenmodell, Schnittstellen: nie annehmen
+#   runde: 1
+#   optionen:
+#     - "A: Redis – schnell, zusätzlicher Dienst (ADR nötig)"
+#     - "B: Datenbank – kein neuer Dienst, mehr Last auf der DB"
+#   status: offen
+#   entscheidung: ""
+#   adr: ""

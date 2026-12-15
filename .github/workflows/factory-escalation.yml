@@ -1,0 +1,28 @@
+# Eskaliert Pull Requests, die zu lange auf die menschliche Freigabe warten.
+# Gibt nie automatisch frei.
+name: factory-escalation
+
+on:
+  schedule:
+    - cron: "17 7-17 * * 1-5"   # werktags stündlich (UTC)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  escalate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r factory/requirements.txt
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          FACTORY_PROFILE: ${{ vars.FACTORY_PROFILE }}
+        run: python factory/scripts/escalate.py

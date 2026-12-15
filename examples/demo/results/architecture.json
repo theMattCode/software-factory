@@ -1,0 +1,3 @@
+{"reviewer":"architecture","stage":"code","verdict":"pass","engine":"codex",
+ "checked_scope":["A1: Änderung gegen 2-architektur.md und ADR-0004 (Auth-Service) abgeglichen","A2: Importe in src/** auf Schichtenrichtung geprüft","A6: Container-Diagramm mit Modulabhängigkeiten verglichen"],
+ "findings":[{"id":"architecture-1","severity":"minor","rule":"A8","title":"Kein Timeout für Aufruf Auth-Service","file":"src/api/auth_client.py","line":42,"evidence":"requests.get ohne timeout-Parameter","recommendation":"Timeout und Retry mit Backoff ergänzen","plan_level":"code"}]}

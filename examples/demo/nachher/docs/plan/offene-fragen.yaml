@@ -1,0 +1,10 @@
+fragen:
+  - id: F-7
+    ebene: architektur
+    frage: "Wie lange sind Tokens gültig und wo werden sie widerrufen?"
+    kritisch: true
+    runde: 2
+    optionen:
+      - "A: 15 min + Refresh-Token, Widerruf über Sperrliste im Auth-Service"
+      - "B: 8 h ohne Refresh, Widerruf nur durch Schlüsselrotation"
+    status: offen

@@ -1,0 +1,3 @@
+{"reviewer":"quality","stage":"code","verdict":"fail","engine":"codex",
+ "checked_scope":["Q1: AK-1 bis AK-4 gegen Tests in tests/api/","Q2: Testdateien mit Testplan 4-tests.md verglichen","Q3: Fehlerfälle für abgelaufene Tokens gesucht"],
+ "findings":[{"id":"quality-1","severity":"major","rule":"Q1","title":"AK-4 (abgelaufenes Token) ohne Testfall","file":"","line":0,"evidence":"4-tests.md enthält keinen Testfall für AK-4; im Code existiert keiner","recommendation":"Testfall im Testplan ergänzen, dann umsetzen","plan_level":"tests"}]}

@@ -1,0 +1,4 @@
+{"reviewer":"security","stage":"code","verdict":"fail","engine":"codex",
+ "checked_scope":["S1: alle neuen Endpunkte in src/api/routes.py auf Token-Prüfung","S6: Trust Boundary Web-App/Auth-Service im Datenflussdiagramm","Scanner-Bericht (semgrep, gitleaks, osv) ausgewertet"],
+ "findings":[{"id":"security-1","severity":"major","rule":"S1","title":"Admin-Export ohne Rollenprüfung","file":"src/api/routes.py","line":118,"evidence":"/admin/export prüft nur gültiges Token, nicht die Rolle admin","recommendation":"Rollenprüfung serverseitig ergänzen","plan_level":"code"},
+            {"id":"security-2","severity":"minor","rule":"S7","title":"Login-Fehlversuche werden nicht protokolliert","file":"src/auth/login.py","line":57,"evidence":"Kein Log-Eintrag im except-Zweig","recommendation":"Sicherheitsereignis ohne personenbezogene Daten loggen","plan_level":"code"}]}

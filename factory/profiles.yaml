@@ -1,0 +1,66 @@
+# Zentrale Konfiguration der Software Factory.
+# Aktives Profil: hier setzen oder per Umgebungsvariable / GitHub-Variable FACTORY_PROFILE.
+version: 1
+active_profile: privat
+
+reviewers: [architecture, security, quality]
+
+profiles:
+  privat:
+    engine: claude              # Claude Code
+    human_review: off           # Black Box erlaubt
+    dossier: minimal
+    block_on: [blocker]         # Major-Befunde warnen nur
+    allow_blocker_override: true
+    require_ready_plan: false   # Plan-Status "entwurf" warnt nur
+
+  firma:
+    engine: codex               # OpenAI Codex
+    human_review: required      # off | opt-in | required
+    dossier: full
+    block_on: [blocker, major]
+    allow_blocker_override: true   # nur mit Risikoakzeptanz + immer menschliche Freigabe
+    require_ready_plan: true       # Code nur gegen Plan mit Status "ready"
+    approvers: []               # GitHub-Logins: du und deine Vertretung, z. B. [dein-login, vertretung-login]
+    approval_marker: "Geprüft:" # Pflichtzeile im Approve-Kommentar (gegen Abnicken)
+    escalation_after_hours: 24
+    escalate_to: ""             # z. B. ein Team-Handle; leer = nur Kommentar ohne Erwähnung
+    review_depth:
+      full: [authz, data_model, architecture, risk_acceptance, infrastructure]
+      light: [docs, dependency_patch]
+
+# Pfade -> Risiko-Tags. Bestimmen Prüftiefe und Pflicht-Trigger.
+risk_rules:
+  - tag: authz
+    paths: ["**/auth/**", "**/security/**", "**/*permission*", "**/*login*"]
+  - tag: data_model
+    paths: ["**/migrations/**", "**/*.sql", "**/schema*"]
+  - tag: risk_acceptance
+    paths: ["docs/risikoakzeptanzen.yaml"]
+  - tag: architecture
+    paths: ["docs/adr/**", "docs/plan/2-architektur.md", "**/openapi*.y*ml"]
+  - tag: infrastructure
+    paths: ["**/*.tf", "**/Dockerfile", ".github/workflows/**"]
+  - tag: docs
+    paths: ["**/*.md", "docs/**"]
+  - tag: dependency_patch
+    paths: ["**/package-lock.json", "**/poetry.lock", "**/go.sum", "**/requirements*.txt", "**/pom.xml"]
+
+# Diese Fälle erzwingen bei human_review: opt-in immer ein menschliches Review.
+mandatory_human_review: [architecture, authz, risk_acceptance]
+
+refinement:
+  max_rounds: 3
+  plan_dir: docs/plan
+
+# Vorher/Nachher-Darstellung je Artefaktart im Dossier.
+differs:
+  - name: Diagramme
+    paths: ["docs/**/*.md", "README.md"]
+    builtin: mermaid
+  - name: API
+    paths: ["**/openapi*.y*ml"]
+    command: "oasdiff breaking {old} {new} --format markdown"
+  - name: Infrastruktur
+    paths: ["**/*.tf"]
+    note: "terraform plan im Infrastruktur-Job erzeugen und als Artefakt anhängen"

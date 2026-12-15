@@ -1,0 +1,6 @@
+akzeptanzen:
+  - finding_id: security-1
+    begruendung: "Endpunkt hinter VPN, Rollenprüfung folgt mit TASK-14 im nächsten Sprint"
+    akzeptiert_von: "Max Mustermann"
+    datum: 2026-12-15
+    gueltig_bis: 2027-01-15

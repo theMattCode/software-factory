@@ -1,0 +1,74 @@
+# Software Factory
+
+Fließband für KI-gestützte Entwicklung mit getrennten Architektur-, Security- und Qualitätsreviews. Ein Kern, zwei Profile: **privat** mit Claude, **firma** mit Codex.
+
+```mermaid
+flowchart TB
+  intake[Intake] --> plan[Planung in 5 Ebenen]
+  plan --> refine{Unklar?}
+  refine -->|ja| fragen[Refinement: offene Fragen mit Optionen]
+  fragen --> plan
+  refine -->|nein| planrev[Plan-Reviews x3]
+  planrev --> impl[Implementierung]
+  impl --> checks[CI-Checks deterministisch]
+  checks --> rev[Code-Reviews x3, getrennte Sessions]
+  rev --> dossier[Review-Dossier: Vorher/Nachher]
+  dossier --> human{Profil}
+  human -->|privat| gate[Release-Gate]
+  human -->|firma| approve[Pflicht-Freigabe mit Geprüft-Zeile]
+  approve --> gate
+  gate --> betrieb[Betrieb]
+  betrieb -.->|Befunde zurück an die Ebene| plan
+```
+
+## Aufbau
+
+```mermaid
+flowchart LR
+  subgraph kern [factory/ - Quelle der Wahrheit]
+    std[standards/]
+    roles[roles/]
+    schemas[schemas/]
+    prof[profiles.yaml]
+    scripts[scripts/]
+  end
+  roles --> sync[make sync]
+  sync --> claude[CLAUDE.md + .claude/agents/]
+  sync --> codex[AGENTS.md + .agents/skills/]
+  scripts --> ci[.github/workflows/]
+```
+
+| Ordner/Datei | Inhalt |
+|---|---|
+| `factory/profiles.yaml` | Profile `privat`/`firma`, Risiko-Regeln, Diff-Arten |
+| `factory/standards/` | Regeln je Review (A1–A8, S1–S9, Q1–Q7), Planung, Schaubilder |
+| `factory/roles/` | Rollen: planner, test-designer, implementer, 3 Reviewer |
+| `factory/schemas/` | JSON-Schema für Review-Ergebnisse |
+| `factory/scripts/` | Risiko, Prompt, Ergebnisprüfung, Gate, Mermaid-Diff, Dossier, Freigabe, Eskalation |
+| `docs/plan/` | Die 5 Planungsebenen + `offene-fragen.yaml` |
+| `docs/adr/` | Architekturentscheidungen |
+| `docs/risikoakzeptanzen.yaml` | Bewusst akzeptierte Befunde mit Begründung |
+| `CLAUDE.md`, `AGENTS.md`, `.claude/`, `.agents/` | **Generiert** – nicht von Hand ändern |
+
+## Schnellstart (privat, lokal)
+
+```bash
+make setup                      # Abhängigkeiten + Adapter
+claude                          # Planung mit dem Subagent "planner"
+make check-plan                 # Definition of Ready prüfen
+# ... implementieren, committen ...
+make review BASE=main           # Checks, 3 Reviews, Gate, Dossier
+open .factory/work/dossier.md
+make demo                       # Beispiel-Dossier ohne Agenten ansehen
+```
+
+Einrichtung der CI und des Firma-Profils: siehe [SETUP.md](SETUP.md).
+
+## Prinzipien
+
+1. **Wer erzeugt, prüft nicht.** Jede Rolle läuft in einer eigenen Session. Reviewer sehen keine PR-Beschreibung und keinen Autor-Verlauf.
+2. **Erst Maschinen, dann Urteil.** KI-Reviews starten nur, wenn die deterministischen Checks grün sind.
+3. **Fail-closed.** Fehlt eine Reviewer-Ausgabe oder ist sie ungültig, entsteht ein Blocker.
+4. **Auch Grün wird begründet.** Jedes Ergebnis enthält den Prüfumfang.
+5. **Schaubild zuerst.** Planung in Mermaid; das Dossier zeigt Vorher/Nachher farbig.
+6. **Kein Timeout gibt frei.** Wartende Freigaben werden eskaliert, nie automatisch erteilt.

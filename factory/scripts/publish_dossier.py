@@ -32,6 +32,11 @@ def positive(value: int) -> int:
     return value
 
 
+def reject_constant(_: str) -> None:
+    # json.loads toleriert sonst auch NaN und ±Infinity.
+    raise ValueError
+
+
 def api(path: str, *, pages: bool = False, method: str = "GET", body: str | None = None,
         expected: type = dict):
     args = ["gh", "api", "--method", method, path]
@@ -51,7 +56,7 @@ def api(path: str, *, pages: bool = False, method: str = "GET", body: str | None
     if path.endswith("/zip"):
         return result.stdout
     try:
-        data = json.loads(result.stdout.decode("utf-8"))
+        data = json.loads(result.stdout.decode("utf-8"), parse_constant=reject_constant)
     except (ValueError, RecursionError):
         raise PublishError("Ungültiges JSON in der GitHub-API-Antwort.") from None
     if pages:
@@ -63,7 +68,8 @@ def api(path: str, *, pages: bool = False, method: str = "GET", body: str | None
 
 
 def context(repo: str) -> tuple[dict, int]:
-    event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))
+    event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"),
+                       parse_constant=reject_constant)
     run = event["workflow_run"]
     if not (re.fullmatch(r"[a-zA-Z0-9-]+/(?!\.{1,2}$)[a-zA-Z0-9_.-]+", repo)
             and event["repository"]["full_name"] == repo and event["action"] == "completed"
@@ -110,7 +116,46 @@ def download(base: str, run: dict) -> bytes:
 
 # Lokaler Dateikopf nach ZIP APPNOTE 4.3.7, ohne Version und Zeitstempel.
 LOCAL_HEADER = struct.Struct("<4s2xHH4xIIIHH")
+END_RECORD = struct.Struct("<4sHHHHIIH")
 DESCRIPTOR = 0x08
+
+
+def check_directory(data: bytes, archive: zipfile.ZipFile) -> None:
+    # zipfile liest das Verzeichnis nach Bytezahl und ignoriert die Eintragszahlen.
+    end = len(data) - len(archive.comment) - END_RECORD.size
+    sig, disk, first, here, total, length, offset, comment = END_RECORD.unpack_from(data, end)
+    if sig != b"PK\x05\x06" or disk or first or comment != len(archive.comment):
+        raise PublishError("Ungültiger ZIP-Abschluss.")
+    if data[end - 20:end - 16] == b"PK\x06\x07":
+        # ZIP64-Abschluss und Locator vor dem klassischen Abschluss.
+        end -= 56 + 20
+        signature, d, start, n, count64, size64, pos64 = struct.unpack_from("<4s12xIIQQQQ", data, end)
+        if (signature != b"PK\x06\x06" or d or start or n != 1 or count64 != 1
+                or here not in (1, 0xffff) or total not in (1, 0xffff)
+                or length not in (size64, 0xffffffff) or offset not in (pos64, 0xffffffff)):
+            raise PublishError("Widersprüchlicher ZIP64-Abschluss.")
+        length = size64
+    elif here != 1 or total != 1:
+        raise PublishError("Ungültige Eintragszahl im ZIP.")
+    if archive.start_dir + length != end:
+        raise PublishError("Ungültige Länge des ZIP-Verzeichnisses.")
+
+
+def local_zip64(extra: bytes) -> tuple[int, int]:
+    # APPNOTE 4.5.3 verlangt im lokalen ZIP64-Feld beide Größen.
+    pos = 0
+    sizes = None
+    while pos < len(extra):
+        kind, length = struct.unpack_from("<HH", extra, pos)
+        pos += 4
+        if pos + length > len(extra) or (kind == 1 and sizes is not None):
+            raise PublishError("Ungültige ZIP-Zusatzfelder.")
+        if kind == 1:
+            sizes = struct.unpack("<QQ", extra[pos:pos + length])
+        pos += length
+    if sizes is None:
+        raise PublishError("Fehlende ZIP64-Größen.")
+    return sizes
 
 
 def zip_payload(data: bytes, entry: zipfile.ZipInfo, directory: int) -> bytes:
@@ -123,12 +168,17 @@ def zip_payload(data: bytes, entry: zipfile.ZipInfo, directory: int) -> bytes:
             or data[name:name + name_len] != b"dossier-kommentar.md" or end > directory):
         raise PublishError("Ungültiger lokaler ZIP-Dateikopf.")
 
+    zip64 = 0xffffffff in (packed, size)
+    if zip64:
+        if packed != size:
+            raise PublishError("Unvollständige ZIP64-Platzhalter.")
+        size, packed = local_zip64(data[name + name_len:start])
     expected = (entry.CRC, entry.compress_size, entry.file_size)
     # Bei genau einem Eintrag folgt direkt der optionale Deskriptor und
     # anschließend das Zentralverzeichnis. Auch die Signatur ist optional.
     descriptor = data[end:directory]
     if flags & DESCRIPTOR:
-        values = struct.pack("<III", *expected)
+        values = struct.pack("<IQQ" if zip64 else "<III", *expected)
         if (descriptor not in (values, b"PK\x07\x08" + values)
                 or any(v not in (0, want) for v, want in zip((crc, packed, size), expected))):
             raise PublishError("Ungültiger ZIP-Datendeskriptor.")
@@ -154,6 +204,7 @@ def read_comment(data: bytes) -> str:
     try:
         with zipfile.ZipFile(io.BytesIO(data)) as archive:
             entry, = archive.infolist()
+            check_directory(data, archive)
             # Nur DEFLATE-Optionen, Datendeskriptor und UTF-8-Flag zulassen.
             if (entry.orig_filename != "dossier-kommentar.md" or entry.external_attr & 0x10
                     or stat.S_IFMT(entry.external_attr >> 16) not in (0, stat.S_IFREG)
@@ -186,7 +237,7 @@ def render(run: dict, text: str) -> str:
 def scan(path: str) -> tuple[bytes, int | None, tuple[int, int]]:
     ids = hashlib.sha256()
     comment_id = None
-    version = (0, 0)
+    version_line = ""
     for number in count(1):
         page = api(f"{path}?per_page=100&page={number}", expected=list)
         if not page:
@@ -201,8 +252,8 @@ def scan(path: str) -> tuple[bytes, int | None, tuple[int, int]]:
                 raise PublishError("Mehrere passende Dossier-Kommentare im PR.")
             comment_id = current_id
             if len(lines) > 1:
-                version = parse_version(lines[1].removesuffix("\r"))
-    return ids.digest(), comment_id, version
+                version_line = lines[1].removesuffix("\r")
+    return ids.digest(), comment_id, parse_version(version_line)
 
 
 def parse_version(version: str) -> tuple[int, int]:

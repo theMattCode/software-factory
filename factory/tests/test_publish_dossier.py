@@ -130,9 +130,11 @@ else:
         for record in page if isinstance(page, list) else [page]:
             if isinstance(record, dict):
                 record["test_probe"] = "RohdatenProbe" + probe
+    if key == data["invalid"] and data["constant"]:
+        pages[0]["other"] = float(data["constant"])
     for page in [pages] if "--slurp" in args else pages:
         print(json.dumps(page))
-    if data["invalid"] == key:
+    if data["invalid"] == key and not data["constant"]:
         print("FehlerProbe{" + probe)
 """
 
@@ -177,7 +179,7 @@ class Publisher:
         self.second = None
         self.fail_scan = 1
         self.target = 17
-        self.error = self.invalid = None
+        self.error = self.invalid = self.constant = None
 
     def execute(self):
         assert (SCRIPTS / "publish_dossier.py").is_file()
@@ -192,7 +194,7 @@ class Publisher:
                 "GET " + PR: [self.pr], "GET " + LIST: self.pages,
                 "POST " + LIST: [response], "PATCH " + self.patch: [response],
                 "second": self.second, "fail_scan": self.fail_scan,
-                "error": self.error, "invalid": self.invalid, "download": DOWNLOAD}
+                "error": self.error, "invalid": self.invalid, "constant": self.constant, "download": DOWNLOAD}
         (self.path / "responses").write_text(json.dumps(data))
         calls = self.path / "calls"
         calls.touch()
@@ -836,3 +838,65 @@ def test_t1_09_sha256_head_mismatch(pub):
     pub.pr["head"]["sha"] = "a" * 63 + "b"
     pub.rejected()
     assert pub.calls and pub.calls[-1][:2] == ["GET", PR]
+
+
+@pytest.mark.parametrize("streaming", [False, True])
+@pytest.mark.parametrize("corrupt", [False, True])
+def test_t1_11_local_zip64(pub, streaming, corrupt):
+    stream = StreamingBuffer() if streaming else io.BytesIO()
+    with zipfile.ZipFile(stream, "w", compression=zipfile.ZIP_DEFLATED) as z:
+        with z.open(FILE, "w", force_zip64=True) as entry:
+            entry.write(BODY.encode())
+    data = bytearray(stream.getvalue())
+    assert data[18:26] == b"\xff" * 8
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        assert z.read(FILE) == BODY.encode()
+    if corrupt:
+        # Flip only the uncompressed size in the descriptor or local ZIP64 extra field.
+        offset = data.index(b"PK\x07\x08") + 16 if streaming else 30 + len(FILE) + 4
+        data[offset] ^= 1
+    pub.zip = bytes(data)
+    if corrupt:
+        pub.rejected()
+        assert pub.calls[-1][:2] == ["GET", DOWNLOAD]
+    else:
+        pub.success()
+
+
+def test_t1_11_wrong_directory_count(pub):
+    data = bytearray(pub.zip)
+    struct.pack_into("<HH", data, data.rindex(b"PK\x05\x06") + 8, 2, 2)
+    pub.zip = bytes(data)
+    pub.rejected()
+    assert pub.calls[-1][:2] == ["GET", DOWNLOAD]
+
+
+@pytest.mark.parametrize("broken_first", [False, True])
+def test_t1_05_ambiguity_before_version(pub, broken_first):
+    pair = [comment(17, MARKER + "\n<!-- factory-run: broken -->"), comment(19)]
+    pub.pages = [pair if broken_first else pair[::-1]]
+    pub.rejected()
+    assert re.search("mehr|multiple|ambig|eindeutig|duplicate", pub.logs, re.I)
+
+
+@pytest.mark.parametrize("method, endpoint", [("GET", PR), ("POST", LIST), ("PATCH", PATCH)])
+@pytest.mark.parametrize("constant", [None, "NaN", "Infinity", "-Infinity"])
+def test_t1_19_constant_json_error_across_methods(tmp_path, method, endpoint, constant):
+    messages = []
+    # Compare every variant with the same malformed GET response.
+    for name, method, endpoint, number in (("reference", "GET", PR, None),
+                                           ("variant", method, endpoint, constant)):
+        path = tmp_path / name
+        path.mkdir()
+        case = Publisher(path)
+        case.invalid = method + " " + endpoint
+        case.constant = number
+        if method == "PATCH":
+            case.pages = [[comment(17)]]
+        assert case.execute() != 0
+        assert case.calls[-1][:2] == [method, endpoint]
+        assert [c[:2] for c in case.writes] == ([] if method == "GET" else [[method, endpoint]])
+        assert "json" in case.logs.lower()
+        assert not re.search(r"\b(erfolgreich|success|created|updated|erstellt|aktualisiert)\b", case.logs, re.I)
+        messages.append(case.logs)
+    assert len(set(messages)) == 1

@@ -20,8 +20,8 @@ flowchart LR
   subgraph trusted [Standardbranch - durchgezogene Pfeile zeigen Kontrollfluss]
     event[Ereignis prüfen] --> validate[Artefakt und Herkunft prüfen]
     validate --> format[Inaktiven Text erzeugen]
-    format --> select[Kommentare, Autor, Marker und Version prüfen]
-    select --> current[PR-Head erneut prüfen]
+    format --> select[Zwei vollständige Kommentarsuchen vergleichen]
+    select -->|identisch und eindeutig| current[PR-Head erneut prüfen]
     current --> compare{Version vergleichen}
     compare -->|älterer Eingang| skip[Erfolgreich überspringen]
     compare -->|zulässig| write[Schreiben im aktuellen PR]
@@ -124,3 +124,24 @@ Auch innerhalb des Zeitfensters bleiben alle Inhalte nicht vertrauenswürdig.
 Reihenfolge im serialisierten Job: Ereignis, Artefakt, Kommentare einschließlich
 Versionssyntax, abschließender PR-Abruf, dann Versionsvergleich und gegebenenfalls
 Schreibzugriff. Jeder Fehler hat Vorrang vor erfolgreichem Überspringen.
+
+## Änderungen während der Kommentarsuche
+
+Die Warteschlange serialisiert nur unsere Veröffentlichungen. Andere Beteiligte
+können während der Suche Kommentare löschen oder ergänzen. Dadurch verschieben
+sich Seiten. Vor jedem Schreibversuch liest der Publisher die Seiten zweimal
+vollständig in GitHub-Reihenfolge, jeweils ab Seite 1 bis zur leeren Seite.
+100 Kommentare pro Seite begrenzen die Anzahl der API-Aufrufe. Je Durchgang
+genügen eine Seite im Speicher, ein fortlaufender SHA-256 über die eindeutig
+getrennten Kommentar-IDs in Reihenfolge und der ausgewählte Treffer samt Version.
+Bei unterschiedlichen ID-Folgen, Treffer-IDs oder Versionen, Mehrdeutigkeit oder
+Lesefehlern endet der Lauf ohne Schreibzugriff mit Fehlerstatus. Danach folgt
+weiterhin die abschließende PR-Prüfung. Die GitHub-API bietet hier keine atomare
+Operation für Suche und Schreiben. Nach der letzten Prüfung bleibt ein Zeitfenster
+für gleichzeitige Änderungen.
+
+Für ZIP-Dateien müssen Methode und Flags im lokalen Header und im Zentralverzeichnis
+übereinstimmen. CRC und beide Größen müssen mit den tatsächlichen Daten übereinstimmen.
+Bei gesetztem Datendeskriptor sind lokale Platzhalter erlaubt. Fehler beim Lesen
+von Ereignis, API-Antwort, ZIP oder UTF-8 werden anhand der Phase unterschieden,
+ohne Inhalte oder fremde Fehlermeldungen auszugeben.

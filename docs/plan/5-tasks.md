@@ -19,3 +19,5 @@ flowchart LR
 | Protokollierung | API-Ausgaben abfangen und ausschließlich sichere Statusmeldungen ausgeben. | AK-8 |
 | Ausgabe | Checkbericht nur im Volltext als bisherigen Auszug behalten, Kommentartext mit Hinweis auf 60.000 Zeichen begrenzen. | AK-1, AK-8 |
 | Veröffentlichung absichern | Laufversion vergleichen und inaktiven Inhalt mit verifizierter Herkunft einrahmen. | AK-7, AK-9 |
+| Konsistenz | Zwei vollständige Suchen vergleichen, bei Änderungen abbrechen und die gewählte ID dynamisch prüfen. | AK-2, AK-3, AK-4, AK-5 |
+| Archivprüfung | Lokalen Header und Zentralverzeichnis abgleichen und Lesefehler je Phase ohne fremde Daten melden. | AK-4, AK-7, AK-8 |

@@ -32,6 +32,12 @@ flowchart LR
   ak7 --> t17[T1-17 Fehler vor Überspringen]
   ak9 --> t17
   ak5 --> t17
+  ak2 --> t18[T1-18 Seitenabruf und Stabilität]
+  ak3 --> t18
+  ak4 --> t18
+  ak4 --> t19[T1-19 Fehlerphasen]
+  ak7 --> t19
+  ak8 --> t19
 ```
 
 # T1 · Testfälle
@@ -74,8 +80,8 @@ in der Erfolgsmeldung mit dem Aufruf und der API-Antwort übereinstimmen.
 
 - **Ziel** — Bei erneutem Lauf dieselbe Kommentar-ID verwenden.
 - **Vorbedingung** — Der in T1-02 erzeugte Bot-Kommentar hat ID 17. Ein späterer Kommentar desselben Bots mit ID 18 enthält keinen Marker.
-- **Schritte** — Ein geändertes Dossier veröffentlichen. Den Fall jeweils mit ID 17 auf der ersten und auf der zweiten von drei Seiten ausführen. ID 18 steht jeweils auf der letzten Seite.
-- **Erwartung** — Nach vollständiger Suche genau ein PATCH auf `repos/demo/projekt/issues/comments/17` mit dem nach T1-13 formatierten Kommentar als `body`. ID 18 bleibt unverändert. Kein POST. Das Erfolgsprotokoll nennt PATCH, PR 42 und Kommentar-ID 17.
+- **Schritte** — Ein geändertes Dossier veröffentlichen. Den Fall jeweils mit ID 17 auf der ersten und auf der zweiten von drei Seiten ausführen. ID 18 steht jeweils auf der letzten Seite. Separat ID 23 als einzigen Treffer und ID 17 als unbeteiligten Kommentar verwenden.
+- **Erwartung** — Nach vollständiger Suche genau ein PATCH auf `repos/demo/projekt/issues/comments/17` mit dem nach T1-13 formatierten Kommentar als `body`. ID 18 bleibt unverändert. Kein POST. Das Erfolgsprotokoll nennt PATCH, PR 42 und Kommentar-ID 17. Im separaten Fall verwenden PATCH-Pfad, API-Antwort und Protokoll ausschließlich die Ziel-ID 23. ID 17 bleibt unverändert.
 
 ## T1-05 · Kopie und Mehrfachtreffer
 
@@ -88,7 +94,7 @@ in der Erfolgsmeldung mit dem Aufruf und der API-Antwort übereinstimmen.
 
 - **Ziel** — Ein unvollständiges Suchergebnis darf keinen Schreibzugriff auslösen.
 - **Vorbedingung** — Seite eins enthält einmal keinen Treffer und einmal einen passenden Bot-Kommentar. Auf Seite zwei scheitert die Abfrage oder liefert trotz Exitcode 0 ungültiges JSON.
-- **Schritte** — Alle vier Kombinationen ausführen.
+- **Schritte** — Alle vier Kombinationen jeweils im ersten und im zweiten Durchlauf ausführen.
 - **Erwartung** — Der Schritt endet jeweils mit Fehlerstatus und verständlicher Fehlermeldung. Weder POST noch PATCH wurde versucht.
 
 ## T1-07 · Schreibfehler
@@ -123,13 +129,13 @@ in der Erfolgsmeldung mit dem Aufruf und der API-Antwort übereinstimmen.
 
 - **Ziel** — Ausschließlich gültigen Text aus dem Speicher übernehmen.
 - **Vorbedingung** — ZIP mit genau einer regulären Datei `dossier-kommentar.md` in UTF-8 und exakter erster Markerzeile.
-- **Schritte** — Gültige Grenzwerte und Überschreitungen für 1 MiB ZIP (Metadaten `size_in_bytes` sowie tatsächliche Länge), 256 KiB Text und 65.536 Zeichen prüfen, soweit mit dem Marker vereinbar. Defektes ZIP, Zusatzdatei, Pfadwechsel, Symlink, ungültiges UTF-8 und falschen Marker einzeln einspielen.
-- **Erwartung** — Nur gültige Archive führen zum Schreiben nach T1-13. Bei übergroßem size_in_bytes kein Download. Separat bei zulässigen Metadaten und mehr als 1 MiB tatsächlichen Daten nach dem Download abbrechen. Alle ungültigen Varianten einschließlich beschädigtem ZIP und ungültigem UTF-8 führen zu Fehlerstatus und verständlicher bereinigter Meldung ohne Schreibversuch. Keine Extraktion auf Platte oder Ausführung fremder Dateien.
+- **Schritte** — Gültige Grenzwerte und Überschreitungen für 1 MiB ZIP (Metadaten `size_in_bytes` sowie tatsächliche Länge), 256 KiB Text und 65.536 Zeichen prüfen, soweit mit dem Marker vereinbar. Defektes ZIP, Zusatzdatei, Pfadwechsel, Symlink, ungültiges UTF-8 und falschen Marker einzeln einspielen. Bei Stored und Deflate jeweils nur CRC, komprimierte oder unkomprimierte Größe, Methode oder Flags im lokalen Header gegenüber dem Zentralverzeichnis verändern. Zusätzlich Archiv mit zu kleiner deklarierter Länge in beiden Headern und gültiger CRC des Präfixes prüfen. Als Kontrollen reguläre sowie im Streaming-Verfahren erzeugte Archive mit Datendeskriptor und lokalen Platzhaltern verwenden.
+- **Erwartung** — Nur gültige Archive einschließlich zulässiger Datendeskriptoren führen zum Schreiben nach T1-13. Widersprüche führen zum Abbruch. Die Größenprüfung vor dem Öffnen oder Dekomprimieren des Eintrags separat instrumentieren. Bei übergroßem size_in_bytes kein Download. Separat bei zulässigen Metadaten und mehr als 1 MiB tatsächlichen Daten nach dem Download abbrechen. Alle ungültigen Varianten einschließlich beschädigtem ZIP und ungültigem UTF-8 führen zu Fehlerstatus und verständlicher bereinigter Meldung ohne Schreibversuch. Keine Extraktion auf Platte oder Ausführung fremder Dateien.
 
 ## T1-12 · Sichere Protokollierung
 
 - **Ziel** — Erfolg nachvollziehen und fremde Ausgaben unterdrücken.
-- **Vorbedingung** — Jeder API-Zugriff erhält voneinander unabhängige Testwerte in Antwort und stderr.
+- **Vorbedingung** — Jeder API-Zugriff einschließlich erfolgreicher Artefaktlisten-, PR-, Kommentar- und Schreibabfragen erhält voneinander unabhängige Testwerte in Antwort und stderr. Leere Listen bleiben leer.
 - **Schritte** — T1-02, T1-04, T1-06, T1-07 und die API-Fehler aus T1-09 und T1-10 mit diesen Daten ausführen und beide Ausgabekanäle sowie die JSON-Nutzlast prüfen.
 - **Erwartung** — Erfolgreiche Schreibvorgänge nennen Methode, PR und Kommentar-ID. Weder Rohdaten, fremde Meldungen, Kommentartext noch Token erscheinen in der Ausgabe. Im Schreibaufruf steht nur der vorgesehene Kommentar im JSON-Feld `body`.
 
@@ -167,3 +173,17 @@ in der Erfolgsmeldung mit dem Aufruf und der API-Antwort übereinstimmen.
 - **Vorbedingung** — Lauf (11, 2), vorhandener Kommentar (12, 1).
 - **Schritte** — Nacheinander ungültigen Kontext, beschädigtes ZIP, mehrere Treffer, veralteten PR-Head und fehlgeschlagenen abschließenden PR-Abruf simulieren. Einen gültigen Kontrolllauf ausführen.
 - **Erwartung** — Jeder Fehler führt zu Exitcode ungleich null, bereinigter Fehlermeldung ohne „neuere Version“ und keinem Schreibversuch. Nur im Kontrolllauf nach erfolgreicher Kontext-, Artefakt- und Kommentarprüfung sowie abschließendem PR-GET endet der Schritt mit Exitcode null und „neuere Version“ ohne Schreibversuch.
+
+## T1-18 · Seitenabruf und Stabilität
+
+- **Ziel** — Den Speicherbedarf auf einzelne Seiten begrenzen und Änderungen während der Suche erkennen. Die technische Abrufstrategie separat von der fachlichen Kommentarauswahl prüfen.
+- **Vorbedingung** — Unveränderte Listen mit null, 100 und mehreren hundert Kommentaren. Im Änderungsfall folgen auf 100 fremde Kommentare die Dossier-ID 101 und nach Abruf von Seite eins die Löschung der ID 1.
+- **Schritte** — Zwei vollständige Durchläufe über nummerierte Seiten mit `per_page=100` ab Seite 1 bis jeweils zur ersten leeren Seite prüfen. Im Änderungsfall ist Seite zwei bereits leer und ID 101 erst beim erneuten Abruf auf Seite eins sichtbar. Zusätzlich Reihenfolge, einzelne IDs, Treffer oder Version isoliert zwischen den Durchläufen ändern.
+- **Erwartung** — Kein Sammeln aller Seiten mit `--paginate` oder `--slurp`. Vor dem abschließenden PR-GET müssen die fortlaufend berechneten SHA-256-Werte der IDs in Empfangsreihenfolge ohne Sortierung sowie Treffer und Version übereinstimmen. Bei jeder Abweichung oder jedem Lesefehler Fehlerstatus mit bereinigter Meldung ohne Schreibversuch. Nur bei stabilem Ergebnis folgt die PR-Prüfung.
+
+## T1-19 · Fehlerphasen
+
+- **Ziel** — Den betroffenen Verarbeitungsschritt ohne fremde Daten erkennen.
+- **Vorbedingung** — Fehlende Ereignisfelder, ungültiges API-JSON, beschädigtes ZIP und ungültiges UTF-8 jeweils einzeln.
+- **Schritte** — Jede Fehlerphase mit unterschiedlichen Eingabewerten auslösen und Ausgaben vergleichen.
+- **Erwartung** — Fehlerstatus ohne Schreibversuch. Die bereinigten Meldungen sind je Phase konstant und benennen eindeutig Ereignis, API-JSON, ZIP oder UTF-8.

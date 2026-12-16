@@ -133,8 +133,9 @@ fragen:
     optionen:
       - "A – Lokale Benachrichtigung ohne Projektdetails und Wiedervorlage über CLI oder Skill. Zeitnah sichtbar, benötigt Systembenachrichtigungen."
       - "B – Nur Wiedervorlage über CLI oder Skill. Keine Unterbrechung, Entscheidungen warten bis zum nächsten Aufruf."
-    status: offen
-    entscheidung: ""
+    status: entschieden
+    entscheidung: "A – Native Systembenachrichtigungen ohne Projektdetails. Eine gemeinsame Übersicht über offene Entscheidungen ist über die CLI und die Skills für Codex und Claude verfügbar."
+    adr: docs/adr/0010-hintergrunddienst.md
 # Beispiel:
 # - id: F-1
 #   ebene: architektur          # scope | architektur | features | tests | tasks

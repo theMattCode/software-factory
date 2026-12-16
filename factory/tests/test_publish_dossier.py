@@ -7,6 +7,7 @@ import stat
 import struct
 import subprocess
 import sys
+import weakref
 import zipfile
 import zlib
 
@@ -95,15 +96,23 @@ with open("calls", "a") as f:
     print(json.dumps([method, path, payload, args]), file=f)
 data = json.loads(Path("responses").read_text())
 key = method + " " + path
+probe = method + endpoint
 if path.endswith("/comments") and method == "GET":
-    assert "--slurp" not in args and "--paginate" not in args
-    params = dict(pair.split("=") for pair in query.split("&"))
-    page = int(params["page"])
-    assert params["per_page"] == "100" and page > 0
-    data[key] = [(data[key] + [[]])[page - 1]]
-    if page != 2:
+    params = dict(pair.split("=") for pair in query.split("&") if pair)
+    page = int(params.get("page", 1))
+    counter = Path("scan")
+    scan = int(counter.read_text()) if counter.exists() else 0
+    if page == 1:
+        scan += 1
+        counter.write_text(str(scan))
+    probe += f"-scan{scan}"
+    if scan == 2 and data["second"] is not None:
+        data[key] = data["second"]
+    if "--paginate" not in args:
+        data[key] = [(data[key] + [[]])[page - 1]]
+    if (scan, page) != (data["fail_scan"], 2):
         data["error"] = data["invalid"] = None
-print("WarnungProbe" + method + endpoint, file=sys.stderr)
+print("WarnungProbe" + probe, file=sys.stderr)
 if key == data["error"]:
     print("FehlerProbe" + key, file=sys.stderr)
     print("RohdatenProbe" + key)
@@ -117,17 +126,24 @@ else:
         pages = pages[:1]
     if "--paginate" not in args:
         pages = pages[:1]
-    if "--slurp" in args:
-        pages = [pages]
     for page in pages:
+        for record in page if isinstance(page, list) else [page]:
+            if isinstance(record, dict):
+                record["test_probe"] = "RohdatenProbe" + probe
+    for page in [pages] if "--slurp" in args else pages:
         print(json.dumps(page))
     if data["invalid"] == key:
-        print("FehlerProbe{")
+        print("FehlerProbe{" + probe)
 """
 
 
-def archive(body=BODY, name=FILE, extra=False, link=False, compression=zipfile.ZIP_STORED):
-    stream = io.BytesIO()
+class StreamingBuffer(io.BytesIO):
+    def seek(self, *args):
+        raise io.UnsupportedOperation("stream")
+
+
+def archive(body=BODY, name=FILE, extra=False, link=False, compression=zipfile.ZIP_STORED, streaming=False):
+    stream = StreamingBuffer() if streaming else io.BytesIO()
     with zipfile.ZipFile(stream, "w") as z:
         entry = zipfile.ZipInfo(name)
         entry.compress_type = compression
@@ -140,7 +156,7 @@ def archive(body=BODY, name=FILE, extra=False, link=False, compression=zipfile.Z
 
 def comment(number, body=MARKER, login=BOT):
     return dict(id=number, body=body, user=dict(login=login),
-                created_at=f"2026-01-{number:02}T00:00:00Z")
+                created_at=f"2026-01-{(number-1)%28+1:02}T00:00:00Z")
 
 
 class Publisher:
@@ -158,6 +174,9 @@ class Publisher:
         self.item = dict(id=123, created_at=START, name="dossier-comment-2", expired=False)
         self.items = [dict(self.item, id=122, name="dossier-comment-1", size_in_bytes=420), self.item]
         self.pages = [[]]
+        self.second = None
+        self.fail_scan = 1
+        self.target = 17
         self.error = self.invalid = None
 
     def execute(self):
@@ -166,11 +185,13 @@ class Publisher:
         event = dict(action="completed", repository=dict(full_name=REPO), workflow_run=self.run)
         (self.path / "event").write_text(json.dumps(event))
         (self.path / "archive").write_bytes(self.zip)
-        response = dict(id=17, body="RohdatenProbe")
+        response = dict(id=self.target, body="RohdatenProbe")
+        self.patch = API + f"/issues/comments/{self.target}"
         self.artifacts = API + f"/actions/runs/{self.run['id']}/artifacts"
         data = {"GET " + self.artifacts: [dict(total_count=len(self.items), artifacts=self.items)],
                 "GET " + PR: [self.pr], "GET " + LIST: self.pages,
-                "POST " + LIST: [response], "PATCH " + PATCH: [response],
+                "POST " + LIST: [response], "PATCH " + self.patch: [response],
+                "second": self.second, "fail_scan": self.fail_scan,
                 "error": self.error, "invalid": self.invalid, "download": DOWNLOAD}
         (self.path / "responses").write_text(json.dumps(data))
         calls = self.path / "calls"
@@ -192,14 +213,16 @@ class Publisher:
         queries = [arg.split("?")[1] for method, path, _, args in self.calls
                    if (method, path) == ("GET", LIST) for arg in args if "?" in arg]
         assert [sorted(q.split("&")) for q in queries] == [
-            [f"page={i}", "per_page=100"] for i in range(1, count + 1)]
+            [f"page={i}", "per_page=100"] for i in range(1, count + 1)] * 2
+        for method, path, _, args in self.calls:
+            if (method, path) == ("GET", LIST):
+                assert "--slurp" not in args and "--paginate" not in args
 
     def success(self, method="POST", body=BODY):
         assert self.execute() == 0, self.logs
-        self.check_pages(len(self.pages) + bool(self.pages[-1]))
         assert len(self.writes) == 1
         verb, path, payload, args = self.writes[0]
-        assert (verb, path) == (method, LIST if method == "POST" else PATCH)
+        assert (verb, path) == (method, LIST if method == "POST" else self.patch)
         assert args[args.index("--input") + 1] == "-"
         decoded = json.loads(payload)
         assert set(decoded) == {"body"}
@@ -221,7 +244,7 @@ class Publisher:
         for endpoint in (self.artifacts, DOWNLOAD, LIST):
             assert any(c[:2] == ["GET", endpoint] for c in self.calls[:-2])
         assert method in self.logs
-        for number in ("42", "17"):
+        for number in ("42", str(self.target)):
             assert re.search(rf"\b{number}\b", self.logs)
 
     def rejected(self):
@@ -269,11 +292,14 @@ def test_t1_05_duplicates(pub, same_page):
 
 @pytest.mark.parametrize("match", [False, True])
 @pytest.mark.parametrize("failure", ["error", "invalid"])
-def test_t1_06_and_12_partial_search(pub, match, failure):
+@pytest.mark.parametrize("scan", [1, 2])
+def test_t1_06_and_12_partial_search(pub, match, failure, scan):
+    pub.fail_scan = scan
     pub.pages = [[comment(17)] if match else [comment(1, "Alt")], []]
     setattr(pub, failure, "GET " + LIST)
     pub.rejected()
-    pub.check_pages(2)
+    assert (pub.path / "scan").read_text() == str(scan)
+    assert pub.calls[-1][:2] == ["GET", LIST]
 
 
 @pytest.mark.parametrize("method, path", [("POST", LIST), ("PATCH", PATCH)])
@@ -286,6 +312,7 @@ def test_t1_07_and_12_no_retry(pub, method, path, failure):
     assert [c[:2] for c in pub.writes] == [[method, path]]
     if failure == "invalid":
         assert re.search("fehler|error|ungültig|invalid|dekodier|fehlgeschlagen", pub.logs, re.I)
+        assert "json" in pub.logs.lower()
         assert not re.search(r"\b(erfolgreich|success|created|updated|erstellt|aktualisiert)\b", pub.logs, re.I)
         assert not (method in pub.logs and "42" in pub.logs and "17" in pub.logs)
 
@@ -652,3 +679,139 @@ def test_t1_16_group_by_pr():
     # Allow a constant prefix/suffix and a fallback only for missing PR numbers.
     expression = r"\$\{\{\s*github\.event\.workflow_run\.pull_requests\[0\]\.number\s*(?:\|\|\s*github\.run_id\s*)?}}"
     assert re.fullmatch(r"[^$]*" + expression + r"[^$]*", group)
+
+
+def test_t1_04_use_actual_comment_id(pub):
+    pub.target = 23
+    pub.pages = [[comment(17, "Unbeteiligt"), comment(pub.target)]]
+    pub.success("PATCH")
+
+
+@pytest.mark.parametrize("compression", [zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED])
+@pytest.mark.parametrize("offset", [6, 8, 14, 18, 22], ids=["flags", "method", "crc", "compressed", "size"])
+def test_t1_11_local_header_mismatch(pub, compression, offset):
+    data = bytearray(archive(compression=compression))
+    data[offset] ^= 1
+    pub.zip = bytes(data)
+    pub.rejected()
+    assert pub.calls[-1][:2] == ["GET", DOWNLOAD]
+
+
+@pytest.mark.parametrize("compression", [zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED])
+def test_t1_11_valid_data_descriptor(pub, compression):
+    pub.zip = archive(compression=compression, streaming=True)
+    assert pub.zip[6] & 8 and pub.zip[14:26] == bytes(12)
+    pub.success()
+
+
+@pytest.mark.parametrize("count", [0, 100, 300])
+def test_t1_18_fetch_strategy(pub, count):
+    pub.pages = [[comment(i, "Andere Nachricht") for i in range(start, start + 100)]
+                 for start in range(1, count + 1, 100)] or [[]]
+    pub.success()
+    pub.check_pages(count // 100 + 1)
+
+
+@pytest.mark.parametrize("change", ["deletion", "order", "id", "match", "version", "boundaries"])
+def test_t1_18_unstable_search(pub, change):
+    first = [comment(i, "Alt") for i in range(1, 101)]
+    second = first.copy()
+    if change == "deletion":
+        # After page one, ID 1 disappears. ID 101 moves onto the already read
+        # first page, so page two is empty for both passes.
+        second = first[1:] + [comment(101)]
+    elif change == "boundaries":
+        first = [comment(i, "Alt") for i in (1, 234)]
+        second = [comment(i, "Alt") for i in (12, 34)]
+    elif change == "order":
+        second.reverse()
+    elif change == "id":
+        second[-1] = comment(101, "Alt")
+    elif change == "match":
+        second[-1] = comment(100)
+    else:
+        first[-1] = comment(100, MARKER + "\n<!-- factory-run: 9:1 -->")
+        second[-1] = comment(100, MARKER + "\n<!-- factory-run: 10:1 -->")
+    pub.pages, pub.second = [first], [second]
+    pub.rejected()
+    pub.check_pages(2)
+    assert all(c[:2] != ["GET", PR] for c in pub.calls)
+
+
+@pytest.mark.parametrize("phase", ["event", "json", "zip", "utf8"])
+def test_t1_19_phase_specific_errors(tmp_path, phase):
+    patterns = {"event": "ereignis|event", "json": "json", "zip": "zip", "utf8": "utf-?8"}
+    messages = []
+    for variant in (0, 1):
+        path = tmp_path / str(variant)
+        path.mkdir()
+        case = Publisher(path)
+        if phase == "event":
+            del case.run[("run_number", "run_attempt")[variant]]
+        elif phase == "json":
+            case.pages = [[comment(1, "Alt")], []]
+            case.fail_scan = variant + 1
+            case.invalid = "GET " + LIST
+        elif phase == "zip":
+            case.zip = b"FehlerProbe" + bytes([variant])
+        else:
+            case.zip = archive(BODY.encode() + bytes([254 + variant]))
+        case.rejected()
+        assert {name for name, regex in patterns.items() if re.search(regex, case.logs, re.I)} == {phase}
+        messages.append(case.logs)
+    assert messages[0] == messages[1]
+
+
+@pytest.mark.parametrize("compression", [zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED])
+@pytest.mark.parametrize("offset", [4, 8, 12], ids=["crc", "compressed", "size"])
+def test_t1_11_descriptor_mismatch(pub, compression, offset):
+    data = bytearray(archive(compression=compression, streaming=True))
+    data[data.index(b"PK\x07\x08") + offset] ^= 1
+    pub.zip = bytes(data)
+    pub.rejected()
+    assert pub.calls[-1][:2] == ["GET", DOWNLOAD]
+
+
+def test_t1_18_bounded_live_comments(monkeypatch):
+    import publish_dossier
+
+    class TrackedText(str):
+        pass
+
+    live = weakref.WeakSet()
+    seen = set()
+
+    def page_api(path, **kwargs):
+        params = dict(item.split("=") for item in path.split("?")[1].split("&"))
+        page = int(params["page"])
+        seen.add(page)
+        if page == 41:
+            return []
+        rows = []
+        for i in range((page - 1) * 100 + 1, page * 100 + 1):
+            body = TrackedText(f"Unbeteiligt {i}")
+            live.add(body)
+            rows.append(comment(i, body))
+        # During handover, the previous page and the last loop item may still be live.
+        assert len(live) <= 201
+        return rows
+
+    monkeypatch.setattr(publish_dossier, "api", page_api)
+    publish_dossier.existing(LIST)
+    assert seen == set(range(1, 42))
+
+
+def test_t1_11_deflate_trailing_byte_in_both_sizes(pub):
+    data = bytearray(archive(compression=zipfile.ZIP_DEFLATED))
+    central = data.index(b"PK\x01\x02")
+    size, = struct.unpack_from("<I", data, 18)
+    # Shift the directory and count one extra byte after the complete Deflate stream.
+    data[central:central] = b"\x00"
+    struct.pack_into("<I", data, 18, size + 1)
+    struct.pack_into("<I", data, central + 1 + 20, size + 1)
+    struct.pack_into("<I", data, data.index(b"PK\x05\x06") + 16, central + 1)
+    with zipfile.ZipFile(io.BytesIO(data)) as check:
+        assert check.read(FILE) == BODY.encode()
+    pub.zip = bytes(data)
+    pub.rejected()
+    assert pub.calls[-1][:2] == ["GET", DOWNLOAD]

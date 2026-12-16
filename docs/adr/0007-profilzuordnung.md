@@ -8,10 +8,13 @@ flowchart TD
   ask --> save[Zuordnung lokal speichern]
   save --> lookup
   result -->|Eindeutig| use[Profil für den Auftrag verwenden]
-  result -->|Widerspruch| conflict[Offene Entscheidung LF-6]
+  result -->|Widerspruch| conflict[Anhalten und beide Zuordnungen anzeigen]
+  conflict --> askConflict{Welches Profil soll gelten?}
+  askConflict -->|Ausdrückliche Auswahl| use
+  askConflict -->|Keine Antwort| stop[Auftrag bleibt angehalten]
 ```
 
-Am 16.12.2026 vom Auftraggeber entschieden. Siehe [LF-5](../plan/offene-fragen.yaml).
+Am 16.12.2026 vom Auftraggeber entschieden. Siehe [LF-5 und LF-6](../plan/offene-fragen.yaml).
 
 ## Entscheidung
 
@@ -31,9 +34,17 @@ zwischen SSH und HTTPS ändert die Zuordnung zum selben GitHub-Ziel nicht.
 | Repository `github.com/alex/demo` → `privat` | `alex/demo` | Privat mit Claude |
 | Organisation `github.com/beispiel-gmbh` → `firma` | `beispiel-gmbh/demo` | Firma mit Codex und Pflichtfreigabe |
 | Keine passende Regel | `anderes-team/demo` | Vor dem ersten Modellaufruf nachfragen |
+| Organisation `beispiel-gmbh` → `firma`, Repository `beispiel-gmbh/demo` → `privat` | `beispiel-gmbh/demo` | Beide Regeln anzeigen und anhalten |
 
 Die Namen sind Beispiele. Für unbekannte Projekte darf die CLI das heutige
 Standardprofil `privat` aus `factory/profiles.yaml` nicht still übernehmen.
 Bei mehreren passenden Regeln mit demselben Profil ist das Ergebnis eindeutig.
-Für unterschiedliche Profile bleibt [LF-6](../plan/offene-fragen.yaml) offen,
-weil die Entscheidung sowohl den Modelldienst als auch die Freigabe betrifft.
+
+## Widersprüchliche Zuordnungen
+
+Bei unterschiedlichen Profilen hat keine Regel automatisch Vorrang. Die CLI
+zeigt das Zielrepository und beide Zuordnungen an und fragt, welches Profil
+für den Auftrag gelten soll. Bis zur ausdrücklichen Auswahl startet die Factory
+keinen Modellaufruf, ändert keine Projektdateien und führt weder Push noch
+PR-Erstellung aus. Das gilt auch, wenn keine interaktive Rückfrage möglich ist.
+Die Auswahl für den Auftrag allein ändert keine gespeicherte Regel.

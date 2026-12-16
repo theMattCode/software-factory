@@ -64,8 +64,9 @@ fragen:
     optionen:
       - "A – Vor dem Start anhalten und beide Zuordnungen zur Klärung anzeigen. Verhindert die falsche Engine, erfordert eine Entscheidung."
       - "B – Bei Konflikten immer firma verwenden. Erhält die Pflichtfreigabe, kann aber Projektinhalte an den falschen Modelldienst übermitteln."
-    status: offen
-    entscheidung: ""
+    status: entschieden
+    entscheidung: "A – Bei widersprüchlichen Profilen vor dem ersten Modellaufruf anhalten, beide Zuordnungen anzeigen und eine ausdrückliche Entscheidung abwarten."
+    adr: docs/adr/0007-profilzuordnung.md
 # Beispiel:
 # - id: F-1
 #   ebene: architektur          # scope | architektur | features | tests | tasks

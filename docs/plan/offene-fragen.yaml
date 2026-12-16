@@ -67,6 +67,28 @@ fragen:
     status: entschieden
     entscheidung: "A – Bei widersprüchlichen Profilen vor dem ersten Modellaufruf anhalten, beide Zuordnungen anzeigen und eine ausdrückliche Entscheidung abwarten."
     adr: docs/adr/0007-profilzuordnung.md
+  - id: LF-7
+    ebene: architektur
+    frage: Wo bearbeitet die Factory einen Auftrag im Zielrepository?
+    kritisch: false
+    runde: 1
+    optionen:
+      - "A – Bestehender Checkout. Geringer Aufwand, bei parallelen Läufen drohen Konflikte."
+      - "B – Eigener Git-Worktree. Getrennte Arbeitsdateien, zusätzlicher Platzbedarf."
+      - "C – Eigener Clone. Getrennte Git-Daten, höherer Aufwand."
+    status: entschieden
+    entscheidung: "Immer ein eigener Branch pro Auftrag. Standardmäßig den bestehenden Checkout verwenden. Für jeden weiteren gleichzeitigen Lauf im selben Repository einen eigenen Git-Worktree anlegen."
+    adr: docs/adr/0008-arbeitsverzeichnis.md
+  - id: LF-8
+    ebene: architektur
+    frage: Wie startet ein einzelner Auftrag, wenn im bestehenden Checkout bereits nicht committete Änderungen liegen?
+    kritisch: false
+    runde: 1
+    optionen:
+      - "A – Anhalten und nachfragen. Der Nutzer behält die Kontrolle, der Start wartet auf eine Antwort."
+      - "B – Automatisch einen eigenen Worktree von der vereinbarten Basis anlegen. Der Auftrag kann sofort starten, lokale Änderungen sind dort nicht enthalten."
+    status: offen
+    entscheidung: ""
 # Beispiel:
 # - id: F-1
 #   ebene: architektur          # scope | architektur | features | tests | tasks

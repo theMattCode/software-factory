@@ -5,7 +5,8 @@ flowchart LR
   subgraph local [Rechner des Entwicklers]
     rules[Factory mit Rollen und Standards] --> run[Lokale Factory-CLI]
     target[Ziel-Checkout] -->|Basis und geprüfter Commit| run
-    run --> plan[Plan und drei Plan-Reviews]
+    run --> workspace[Branch und Arbeitsverzeichnis je Auftrag]
+    workspace --> plan[Plan und drei Plan-Reviews]
     plan --> impl[Testdesign und Umsetzung im Zielprojekt]
     impl --> checks[Lokale Checks]
     checks --> review[Drei getrennte Code-Reviews]
@@ -39,7 +40,9 @@ Die vorhandene Ziel-CI reagiert auf Push und PR nach ihren eigenen Regeln.
 ## Konsequenzen
 
 - Die Installation liefert Rollen, Standards und Werkzeuge. Git-Diff, Basis,
-  Head und Branch gehören zum gewählten Zielprojekt. Laufdaten müssen je Projekt
+  Head und Branch gehören zum gewählten Zielprojekt. [ADR-0008](0008-arbeitsverzeichnis.md)
+  regelt die Wahl des Arbeitsverzeichnisses bei parallelen Aufträgen.
+  Laufdaten müssen je Projekt
   und Durchlauf getrennt bleiben. [ADR-0005](0005-lokale-pruefergebnisse.md)
   regelt Ablage und Veröffentlichung. Eine frühere Prüfung darf keinen anderen
   Stand oder ein anderes Repository freigeben.

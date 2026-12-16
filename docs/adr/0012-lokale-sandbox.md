@@ -5,13 +5,15 @@ flowchart TD
   start[Genehmigtes Prüfkommando] --> local[Lokale Sandbox ohne Netz]
   local --> need{Netzwerk erforderlich?}
   need -->|Nein| result[Prüfergebnis auswerten]
-  need -->|Ja| ask[Zugriff beim Nutzer anfragen]
+  need -->|Ja| match{Passende Freigabe im aktuellen Lauf?}
+  match -->|Ja| scoped
+  match -->|Nein| ask[Zugriff beim Nutzer anfragen]
   ask -->|Keine Zustimmung| stop[Kein Zugriff, Pflichtprüfung bleibt offen]
   ask -->|Zustimmung| scoped[Nur genehmigten Zugriff in der Sandbox erlauben]
   scoped --> result
 ```
 
-Am 16.12.2026 vom Auftraggeber entschieden. Siehe [LF-14](../plan/offene-fragen.yaml).
+Am 16.12.2026 vom Auftraggeber entschieden. Siehe [LF-14 und LF-24](../plan/offene-fragen.yaml).
 
 ## Entscheidung
 
@@ -31,6 +33,18 @@ weder Zugriff auf lokale Zugangsdaten noch eine Erlaubnis zur Veröffentlichung.
 Für die Verbindungen der Factory zu Modelldiensten und GitHub gelten weiterhin
 die jeweiligen Profil- und Veröffentlichungsregeln.
 
-Für die Rückfrage sind Prüfkommando, Ziel und Zweck vorgesehen. Kann die
+Für die Rückfrage sind Prüfkommando, Argumente, Netzwerkziel, Zweck und Prüfstand vorgesehen. Kann die
 Factory den erlaubten Umfang nicht sicher begrenzen, bleibt der Zugriff
-gesperrt. Die Geltungsdauer ist in LF-24 zur Entscheidung gestellt.
+gesperrt.
+
+## Geltungsdauer
+
+Vor jeder Wiederholung vergleicht die Factory die erteilte Freigabe mit
+dem aktuellen Lauf, Prüfkommando, den Argumenten, dem Netzwerkziel, dem
+Zweck und dem Prüfstand. Stimmen alle Angaben überein, entfällt die erneute
+Rückfrage. Bei einer Abweichung oder einem unklaren Abgleich muss der Nutzer
+vor dem Zugriff erneut zustimmen.
+
+Die Freigabe endet mit dem Lauf. Auch ein paralleler Auftrag im selben
+Repository braucht eine eigene Zustimmung. Ein neuer Commit erfordert
+selbst innerhalb desselben Laufs eine neue Freigabe.

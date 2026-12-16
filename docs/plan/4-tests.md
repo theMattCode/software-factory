@@ -38,8 +38,8 @@ flowchart LR
 
 Die Versionen folgen dem [Lieferentwurf](1-ziel-scope.md). 0.2 wiederholt die
 Tests der gemeinsamen Funktionen aus 0.1. Die [offenen Entscheidungen](offene-fragen.yaml)
-LF-15 bis LF-24 betreffen Laufakte, Veröffentlichung,
-Freigabe, Dienst, Vetos, Betriebsgrenzen, Empfänger, Eignung der Ziel-CI, PR-Schließung während des Pushs und Geltungsdauer der Netzwerkfreigabe. Bis zur Klärung bleiben Schutzverfahren, Berechtigungsquellen und Fristen offen. Die Tests beschreiben
+LF-15 bis LF-23 betreffen Laufakte, Veröffentlichung,
+Freigabe, Dienst, Vetos, Betriebsgrenzen, Empfänger, Eignung der Ziel-CI und PR-Schließung während des Pushs. Bis zur Klärung bleiben Schutzverfahren, Berechtigungsquellen und Fristen offen. Die Tests beschreiben
 beobachtbare Ergebnisse. Der Firmenpilot erteilt keine produktive Freigabe.
 
 ## Gemeinsamer Aufbau
@@ -117,10 +117,12 @@ Antwort oder Ausführung im Hintergrunddienst ohne Zustimmung verzeichnet
 der Ersatzdienst keinen Zugriff. Der Pflichtcheck bleibt unvollständig und
 sperrt den Push. Keine echten Netzwerkaufrufe.
 
-Für T-08 bleibt nach LF-24 offen, ob eine Wiederholung desselben Kommandos
-mit demselben Ziel im selben Lauf eine neue Zustimmung erfordert. Beide
-Varianten mit einem zweiten Aufruf unterscheiden. Ein neuer Lauf benötigt
-in beiden Fällen eine neue Zustimmung.
+T-08 prüft LF-24 B durch Wiederholung des genehmigten Aufrufs im selben
+Factory-Lauf. Bei identischem Aufruf verzeichnet der Ersatzdienst einen
+zweiten Zugriff ohne erneute Nachfrage. Danach jeweils nur Kommando,
+Argumente, Ziel, Zweck oder Prüfstand ändern. Separat den unveränderten
+Aufruf in einem neuen Lauf starten. In allen sechs Fällen muss die Factory
+erneut nachfragen. Erst nach neuer Zustimmung darf ein Zugriff erfolgen.
 
 T-09 prüft die Sicherheitsereignisse Vergabe (T-03), Grenzverletzung (T-08),
 Gate (T-07), Zustimmung (T-16), Veröffentlichung (T-10) und Bereinigung (T-20).

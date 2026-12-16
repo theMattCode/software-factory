@@ -256,5 +256,6 @@ fragen:
     optionen:
       - "A – Nur für eine Ausführung des Prüfkommandos. Enge Begrenzung, erneute Rückfrage bei Wiederholung."
       - "B – Für dasselbe Prüfkommando mit identischen Argumenten, Ziel, Zweck und Prüfstand im selben Lauf. Weniger Rückfragen, erfordert zuverlässigen Abgleich vor jeder Wiederholung."
-    status: offen
-    entscheidung: ""
+    status: entschieden
+    entscheidung: "B – Nur im aktuellen Factory-Lauf bei identischem Prüfkommando, identischen Argumenten, Netzwerkziel, Zweck und Prüfstand wiederverwenden. Vor jeder Wiederholung abgleichen, sonst erneut fragen."
+    adr: docs/adr/0012-lokale-sandbox.md

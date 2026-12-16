@@ -90,8 +90,7 @@ den Bestand den Bausteinen zu.
 flowchart LR
   start[LF-13 entschieden] --> detect[B · Aus Kontext ermitteln und bestätigen]
   isolation[LF-14 entschieden] --> sandbox[A · Lokale Sandbox mit Netz auf Nachfrage]
-  duration[LF-24 Netzwerkfreigabe] --> oncePerCheck[A · Eine Ausführung]
-  duration --> sameRun[B · Gleicher Aufruf im selben Lauf]
+  duration[LF-24 entschieden] --> sameRun[B · Gleicher Aufruf und Prüfstand im selben Lauf]
   state[LF-15 Abbruch] --> manual[A · Manuell klären]
   state --> resume[B · Geprüfter Wiederanlauf]
   publish[LF-16 Veröffentlichung] --> confirm[A · Vor Push bestätigen]
@@ -110,8 +109,9 @@ Vor der Übermittlung an Modelldienste braucht es eine explizite Freigabe
 des zulässigen Kontexts je Profil. Bei unklarer Datenfreigabe anhalten.
 Jede Rolle erhält einen bereinigten Kontext. Projektprüfungen starten
 in einer lokalen Sandbox ohne Netzwerkzugriff. Ausnahmen benötigen vorherige
-Zustimmung gemäß [ADR-0012](../adr/0012-lokale-sandbox.md). LF-24 klärt,
-wie lange sie gilt. Ein grüner Test mit synthetischen Projekten
+Zustimmung gemäß [ADR-0012](../adr/0012-lokale-sandbox.md). Die Freigabe gilt
+nur im aktuellen Lauf bei identischem Prüfkommando, identischen Argumenten
+und unverändertem Netzwerkziel, Zweck und Prüfstand. Ein grüner Test mit synthetischen Projekten
 autorisiert keine Übertragung echter Projektdaten.
 
 ## Refinement nach den ersten Planreviews

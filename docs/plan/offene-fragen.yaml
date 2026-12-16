@@ -53,6 +53,17 @@ fragen:
     optionen:
       - "A – Bei der ersten Nutzung explizit wählen und außerhalb des Repos lokal zuordnen. Wiederholbar, benötigt eine lokale Zuordnung."
       - "B – Bei jedem Auftrag explizit wählen. Keine gespeicherte Zuordnung, dafür wiederholte Eingabe und Risiko einer Fehlwahl."
+    status: entschieden
+    entscheidung: "A – Das Profil einmal für das Zielrepository oder seine GitHub-Organisation auswählen und lokal speichern. Ohne passende Zuordnung nachfragen."
+    adr: docs/adr/0007-profilzuordnung.md
+  - id: LF-6
+    ebene: architektur
+    frage: Wie behandelt die CLI widersprüchliche Profilzuordnungen für Repository und Organisation?
+    kritisch: true
+    runde: 1
+    optionen:
+      - "A – Vor dem Start anhalten und beide Zuordnungen zur Klärung anzeigen. Verhindert die falsche Engine, erfordert eine Entscheidung."
+      - "B – Bei Konflikten immer firma verwenden. Erhält die Pflichtfreigabe, kann aber Projektinhalte an den falschen Modelldienst übermitteln."
     status: offen
     entscheidung: ""
 # Beispiel:

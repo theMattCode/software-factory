@@ -31,7 +31,8 @@ Für die Ablage und die PR-Zusammenfassung gilt
 Die vorhandenen Rollen für Planung, Testdesign, Implementierung und Reviews
 behalten ihre getrennten Sessions. Der aufrufende Skill übernimmt keine
 Reviewer-Rolle. Das gewählte Profil bestimmt weiterhin die Review-Engine und
-die menschliche Freigabe. Die Zuordnung zum Zielprojekt ist unter LF-5 offen.
+die menschliche Freigabe. Die Zuordnung zum Zielprojekt beschreibt
+[ADR-0007](0007-profilzuordnung.md).
 
 ## Abnahme
 

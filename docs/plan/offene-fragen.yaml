@@ -171,14 +171,14 @@ fragen:
     adr: docs/adr/0013-wiederaufnahme.md
   - id: LF-16
     ebene: architektur
-    frage: Wann darf die CLI mit dem lokal bestätigten GitHub-Konto den geprüften Branch und Entwurfs-PR im selben Zielrepo veröffentlichen?
+    frage: Wann darf die CLI mit dem lokal bestätigten GitHub-Konto den geprüften Branch und PR im selben Zielrepo veröffentlichen?
     kritisch: true
     runde: 1
     optionen:
       - "A – Nach grünem Gate Ziel, Konto, Diff, Commit und PR-Text anzeigen und einmalig bestätigen lassen. Kontrolle über Veröffentlichung, zusätzlicher Schritt."
       - "B – Beim Start für genau diesen Auftrag autorisieren, bei grünem Gate ohne weiteren Dialog veröffentlichen. Weniger Unterbrechungen, keine letzte Sichtprüfung."
     status: entschieden
-    entscheidung: "A – Nach grünem Gate Ziel, Konto, Branches, Basis, Diff, Commit und PR-Text vorlegen. Erst nach ausdrücklicher Bestätigung den geprüften Branch pushen und den Entwurfs-PR anlegen."
+    entscheidung: "A – Nach grünem Gate Ziel, Konto, Branches, Basis, Diff, Commit und PR-Text vorlegen. Erst nach ausdrücklicher Bestätigung den geprüften Branch pushen und den PR im gemäß LF-25 gewählten Status anlegen."
     adr: docs/adr/0014-veroeffentlichung.md
   - id: LF-17
     ebene: architektur
@@ -265,11 +265,13 @@ fragen:
     adr: docs/adr/0012-lokale-sandbox.md
   - id: LF-25
     ebene: architektur
-    frage: Wer setzt den geschäftlichen Entwurfs-PR auf Ready for review und löst damit die CODEOWNERS-Anfragen aus?
+    frage: Wann entscheidet der Nutzer, ob der PR als Draft oder Ready for review veröffentlicht wird?
     kritisch: true
     runde: 1
     optionen:
       - "A – Der Nutzer wechselt selbst auf GitHub. Volle Kontrolle über den Zeitpunkt, zusätzlicher manueller Schritt."
       - "B – Die Factory wechselt nach gesonderter ausdrücklicher Bestätigung für den aktuellen PR und Head. Direkt über die CLI möglich, zusätzlicher GitHub-Schreibzugriff."
-    status: offen
-    entscheidung: ""
+      - "C – Direkt bei der Veröffentlichung wählen. Ein gemeinsamer Bestätigungsschritt, die Auswahl ist vor dem ersten Push erforderlich."
+    status: entschieden
+    entscheidung: "C – In der Veröffentlichungsvorschau Draft oder Ready for review wählen und zusammen mit dem geprüften Stand bestätigen. Den PR direkt im gewählten Status anlegen."
+    adr: docs/adr/0014-veroeffentlichung.md

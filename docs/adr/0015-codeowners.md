@@ -2,7 +2,9 @@
 
 ```mermaid
 flowchart TD
-  draft[Entwurfs-PR] -->|Ready for review| ready[Review bereit]
+  choice[Bestätigte Auswahl] -->|Draft| draft[Entwurfs-PR]
+  choice -->|Ready for review| ready[Review bereit]
+  draft -->|Späterer Wechsel| ready
   owners[CODEOWNERS im Basisbranch] --> paths[Betroffene Pfade]
   paths --> request[GitHub fordert zuständige Code Owner an]
   ready --> request
@@ -25,7 +27,9 @@ doppelten Review-Anfragen.
 
 [GitHub fordert zuständige Code Owner bei Entwürfen erst beim Wechsel zu
 „Ready for review“ an](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners#about-code-owners).
-Wer diesen Wechsel auslöst, bleibt in LF-25 offen. Die Pflicht zur Zustimmung
+Bei [direkter Veröffentlichung als Ready for review](0014-veroeffentlichung.md)
+entfällt dieser Wechsel und GitHub fordert die zuständigen Code Owner bereits
+bei der PR-Anlage an. Die Pflicht zur Zustimmung
 vor einem GitHub-Merge hängt von den bestehenden Regeln des Zielprojekts ab.
 
 Eine Review-Anfrage belegt keine Zustimmung. Für das Firmenprofil gilt

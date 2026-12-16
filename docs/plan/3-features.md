@@ -17,7 +17,7 @@ stateDiagram-v2
   Codereviews --> Stopp: Veto oder ungueltig
   Codereviews --> Vorschau: Erste Veröffentlichung, Gate grün
   Vorschau --> Stopp: Abgelehnt oder Stand geändert
-  Vorschau --> PR: Nutzer bestätigt, Stand erneut geprüft
+  Vorschau --> PR: PR-Status gewählt, Vorschau bestätigt, Stand geprüft
   Codereviews --> PR: Nacharbeit nach LF-10, Gate grün
   PR --> Entwurf: Firma im Draft
   Entwurf --> Warten: Ready for review
@@ -63,7 +63,7 @@ stateDiagram-v2
 
 ## Als Projektteam möchte ich nur den geprüften Stand erhalten
 
-- AK-9 · Nach grünem Gate in beiden Profilen Ziel, Konto, Branches, Basis, Diff, Commit und PR-Text vorlegen. Erst nach ausdrücklicher Nutzerbestätigung den geprüften Commit pushen und genau einen Entwurfs-PR anlegen. Bei geänderten Angaben erneut prüfen und bestätigen lassen. Ohne belegte Zustimmung auch nach Neustart kein Schreibzugriff. Auch zwischen Push und PR erneut prüfen. Abweichung stoppt weitere Schreibvorgänge. Wiederholung nach Verbindungsabbruch erzeugt keine Duplikate. Nur geeignete Ziel-CI zulassen. Bedingtes Schreiben und anschließender Abgleich gemäß Ebene 2 sind Pflicht. Projektkonfiguration darf in keiner Git-Phase zusätzliche Rechte erhalten.
+- AK-9 · Nach grünem Gate in beiden Profilen Ziel, Konto, Branches, Basis, Diff, Commit und PR-Text vorlegen. In derselben Vorschau Draft oder Ready for review wählen. Erst nach ausdrücklicher Bestätigung einschließlich Auswahl den geprüften Commit pushen und genau einen PR direkt im gewählten Status anlegen. Keine automatische Statusänderung bei Wiederaufnahme. Bei geänderten Angaben erneut prüfen und bestätigen lassen. Ohne belegte Zustimmung auch nach Neustart kein Schreibzugriff. Auch zwischen Push und PR erneut prüfen. Abweichung stoppt weitere Schreibvorgänge. Wiederholung nach Verbindungsabbruch erzeugt keine Duplikate. Nur geeignete Ziel-CI zulassen. Bedingtes Schreiben und anschließender Abgleich gemäß Ebene 2 sind Pflicht. Projektkonfiguration darf in keiner Git-Phase zusätzliche Rechte erhalten.
 - AK-10 · Die fachliche PR-Beschreibung enthält als Prüfzusatz nur die vollständige Commit-ID im Git-Format des Ziels und die drei strukturierten Codereview-Status. Kein Review-Freitext. Beide CI-Konfigurationen, Zielregeln und Factory-Remote bleiben unverändert.
 - AK-11 · Privat entfällt die menschliche Pflicht. Firma verlangt eine aktuelle, nicht widerrufene APPROVED-Entscheidung eines nach CODEOWNERS im Basisbranch für die betroffenen Pfade Berechtigten zum aktuellen Head mit eigener Zeile `Geprüft:` und mindestens zehn inhaltlichen Zeichen danach. GitHub fordert Code Owner erst bei Reviewbereitschaft automatisch an. Die Anfrage allein genügt nicht. Offene Änderungsforderungen Berechtigter, unklare Zuständigkeit, unvollständige Abfrage oder neuer Head sperren. Keine Zeitfreigabe, kein automatischer Merge. Alle Seiten der Review-Historie berücksichtigen. Ohne konsistenten Stand gesperrt bleiben.
 

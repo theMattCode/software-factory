@@ -23,7 +23,7 @@ Umfang und geschäftliche Nacharbeit. Berechtigte Personen geben Firmenänderung
 
 ## Vorgeschlagene Lieferfolge
 
-1. **0.1 · Einen Auftrag bis zum Entwurfs-PR führen.** Terminal, Codex und Claude
+1. **0.1 · Einen Auftrag bis zum Pull Request führen.** Terminal, Codex und Claude
    starten denselben lokalen Ablauf. Er endet mit PR-Link und lokalem Prüfstatus
    oder einem nachvollziehbaren Stopp. Die Firmenfreigabe lässt sich danach
    explizit abfragen. Alle Worktrees bleiben in dieser Version erhalten.
@@ -37,7 +37,7 @@ Umfang und geschäftliche Nacharbeit. Berechtigte Personen geben Firmenänderung
 Zwei freigegebene Testprojekte mit gleichnamigen Branches stehen bereit. Im
 ersten soll ein Parser eine leere Eingabe mit einer klaren Fehlermeldung
 ablehnen. Die Factory liefert Änderung und Regressionstest auf einem eigenen
-Branch. Der Nutzer prüft die Vorschau und bestätigt die Veröffentlichung
+Branch. Der Nutzer wählt in der Vorschau Draft oder Ready for review und bestätigt die Veröffentlichung
 vor dem ersten Push. Im PR stehen die fachliche Änderung, die volle Commit-ID und drei
 Review-Ergebnisse. Das zweite Projekt und beide CI-Konfigurationen bleiben
 bytegleich. Ein zweiter Versuch mit fehlendem Security-Review endet lokal

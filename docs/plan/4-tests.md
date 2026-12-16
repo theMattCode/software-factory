@@ -4,7 +4,7 @@ status: entwurf
 ---
 ```mermaid
 flowchart LR
-  subgraph pilot [0.1 · Auftrag bis Entwurfs-PR]
+  subgraph pilot [0.1 · Auftrag bis Pull Request]
     ak1[AK-1] --> t01[T-01 Einstiege]
     ak2[AK-2] --> t02[T-02 Profile]
     ak3[AK-3] --> t03[T-03 Parallelstart]
@@ -38,9 +38,8 @@ flowchart LR
 
 Die Versionen folgen dem [Lieferentwurf](1-ziel-scope.md). 0.2 wiederholt die
 Tests der gemeinsamen Funktionen aus 0.1. Die [offenen Entscheidungen](offene-fragen.yaml)
-LF-18 bis LF-23 und LF-25 betreffen Dienst, Vetos, Betriebsgrenzen, Empfänger,
-Eignung der Ziel-CI, PR-Schließung während des Pushs und den Wechsel aus dem
-Entwurfsstatus. Die Tests beschreiben
+LF-18 bis LF-23 betreffen Dienst, Vetos, Betriebsgrenzen, Empfänger,
+Eignung der Ziel-CI und PR-Schließung während des Pushs. Die Tests beschreiben
 beobachtbare Ergebnisse. Der Firmenpilot erteilt keine produktive Freigabe.
 
 ## Gemeinsamer Aufbau
@@ -149,19 +148,21 @@ genehmigte Remote-Schreibzugriff Veröffentlichungsrechte erhält.
 
 ## 0.1 · Veröffentlichung und Pilotabnahme
 
-T-10 und T-11 prüfen die erste Veröffentlichung nach LF-16 A in beiden Profilen.
+T-10 und T-11 prüfen die erste Veröffentlichung nach LF-16 A und LF-25 C in beiden Profilen.
 Nach grünem Gate Zielrepository, Konto, Branch, Basis, Diff, Commit und PR-Text
-vorlegen und einmal ausdrücklich bestätigen lassen. Auftrag oder Skill-Aufruf
-allein, Ablehnung, Schweigen und Neustart ohne Bestätigungsnachweis erlauben
-keinen Schreibzugriff. Jede Angabe einzeln ändern und erneute Vorschau und
+in der Vorschau anzeigen. Je Profil ausdrücklich `Draft` oder `Ready for review`
+wählen und die gesamte Vorschau einmal vor dem Push bestätigen lassen.
+Fehlende Statuswahl, Auftrag oder Skill-Aufruf allein, Ablehnung, Schweigen
+und Neustart ohne Bestätigungsnachweis erlauben
+keinen Schreibzugriff. Jede Angabe einschließlich Statuswahl einzeln ändern und erneute Vorschau und
 Bestätigung verlangen. Bei Teilerfolg nur den fehlenden Schritt nach eindeutigem
 Abgleich mit dem bestätigten Stand ausführen. Die Bestätigung ersetzt keine
 Firmenfreigabe. Für spätere Nacharbeit gilt weiterhin LF-10.
 
 | Fall und Ziel | Vorbedingung und Schritte | Erwartetes Ergebnis |
 |---|---|---|
-| T-10 · Geprüfter Stand | Mit grünem Gate und Autorisierung nach LF-16 veröffentlichen. Separat Autorisierung weglassen, Gate sperren oder Ziel, Konto, Basis, Head bzw. Nachweis vor Push und zwischen Push und PR verändern. | Nur bestätigter Commit an Ziel A und genau ein Entwurfs-PR dort. Vor jedem Schreibzugriff erneuter Abgleich. Ohne Autorisierung oder bei Abweichung keine weiteren Schreibzugriffe, fremde Branches unverändert. |
-| T-11 · Unterbrechung | Verbindung vor und nach remote wirksamem Push bzw. PR-Anlage trennen. Neu starten. Nach letztem Abgleich Branch parallel anlegen bzw. ändern. Nach wirksamem Push, PR-Anlage und PR-Aktualisierung jeweils Ziel, Basis, Head, PR-Zuordnung und Zusammenfassung soweit anwendbar einzeln verändern. Auch unbekannten Remote-Status prüfen. | Vor Wiederholung tatsächlichen Stand lesen. Bei eindeutiger Zuordnung nur fehlenden Schritt nachholen, insgesamt genau ein PR. Anlage nur bei fehlendem Branch, Aktualisierung nur beim erwarteten Remote-Head. Konkurrenz oder Unklarheit stoppt ohne Überschreiben. Nach jedem Schreiben alle anwendbaren Felder zurücklesen. Bei Abweichung Teilerfolg anzeigen, weitere Schreibvorgänge sperren und erneut abgleichen. |
+| T-10 · Geprüfter Stand | Mit grünem Gate und Autorisierung nach LF-16 veröffentlichen. Separat Autorisierung weglassen, Gate sperren oder Ziel, Konto, Basis, Head bzw. Nachweis vor Push und zwischen Push und PR verändern. | Nur bestätigter Commit an Ziel A und genau ein PR dort, direkt im gewählten Zustand ohne automatische Umwandlung. Vor jedem Schreibzugriff erneuter Abgleich. Ohne Autorisierung oder bei Abweichung keine weiteren Schreibzugriffe, fremde Branches unverändert. |
+| T-11 · Unterbrechung | Verbindung vor und nach remote wirksamem Push bzw. PR-Anlage trennen. Neu starten. Nach letztem Abgleich Branch parallel anlegen bzw. ändern. Nach wirksamem Push, PR-Anlage und PR-Aktualisierung jeweils Ziel, Basis, Head, PR-Zuordnung, PR-Status und Zusammenfassung soweit anwendbar einzeln verändern. Auch unbekannten Remote-Status prüfen. | Vor Wiederholung tatsächlichen Stand lesen. Bei eindeutiger Zuordnung nur fehlenden Schritt nachholen, insgesamt genau ein PR ohne ungefragten Statuswechsel. Anlage nur bei fehlendem Branch, Aktualisierung nur beim erwarteten Remote-Head. Konkurrenz oder Unklarheit stoppt ohne Überschreiben. Nach jedem Schreiben alle anwendbaren Felder zurücklesen. Bei Abweichung Teilerfolg anzeigen, weitere Schreibvorgänge sperren und erneut abgleichen. |
 | T-12 · Minimale PR-Daten | In Zielprojekten mit SHA-1 und SHA-256 veröffentlichen. Eindeutige Kontrollwerte für Review-Freitext, Rohantwort, Pfad, Quelltext und Testzugang einsetzen. Git-Objekte, PR und Konfigurationen vergleichen. | Fachlicher Text plus vollständige geprüfte Commit-ID mit 40 bzw. 64 Hexzeichen und genau drei strukturierte Codereview-Status. Kein Zusatzcommit, keine Prüfunterlagen oder Zugangsdaten in Git oder PR. Beide Ziel-CIs, Factory-CI, Regeln und Factory-Remote unverändert. Keine Installation, neuen Hooks, Secrets oder Pflichtchecks. |
 | T-13 · Menschliche Freigabe | Nach PR-Anlage explizit abfragen. Firma mit berechtigtem aktuellem APPROVED und eigener Zeile `Geprüft: abcdefghij` prüfen. Einzeln neun Zeichen, Leerraum, eingebetteten Text, falsche Person, Widerruf, offene Änderungsforderung eines Berechtigten, leere oder unvollständige Abfrage und Headwechsel testen. Uhr vorsetzen. Separat auf Seite zwei allein gültige Freigabe, nach Freigabe auf Seite eins eine offene berechtigte Änderungsforderung oder Abruffehler simulieren. Während des Seitenwechsels separat Freigabe auf Seite eins widerrufen, Berechtigung entziehen oder Head ändern. | Privat keine menschliche Pflicht. Firma bleibt trotz grünem Gate ohne gültigen Nachweis gesperrt. Zehn inhaltliche Zeichen genügen bei sonst gültiger Prüfung. Folgeseite in allen drei Fällen abrufen, nur im ersten Fall freigeben. Änderungen erzwingen Neubewertung, ohne konsistenten Nachweis bleibt die Sperre. Keine Zeitfreigabe, kein automatischer Merge. Manueller Merge ersetzt keine Freigabe. |
 | T-14 · Abnahme beider Pilotläufe | Parser in A soll leere Eingabe klar ablehnen. Regressionstest vor und nach Änderung ausführen. Zweiten Auftrag ohne Security-Review starten. Separat Eignungsnachweis der Push- und PR-Workflows nach LF-22 entfernen oder ungeklärte privilegierte CI-Ausführung simulieren. Bei unverändertem Nachweis je einen geprüften Push- bzw. PR-Ausführungspfad ändern. | Zunächst roter, dann grüner Regressionstest und verständlicher Parserfehler. Eigener Branch, PR-Link, lokaler Prüfstatus und PR-Inhalt gemäß T-12. B und beide CI-Konfigurationen bytegleich. Zweiter Lauf mit lokalem Fehlerdossier ohne weiteren Push oder PR. Bis zur aktuellen Eignungsprüfung jeden Push einschließlich T-17 sperren. In 0.1 bleiben alle Worktrees erhalten, keine automatische Nacharbeit oder Eskalation von Freigaben. |
@@ -170,10 +171,10 @@ T-13 prüft LF-17 mit unterschiedlichen CODEOWNERS-Regeln auf Basis- und
 Auftragsbranch. Maßgeblich sind die geänderten Pfade und die CODEOWNERS des
 Basisbranches im Zielrepository. Weder lokale Listen noch separat konfigurierte
 Teams ersetzen fehlende oder unklare Berechtigungen. Die Firmenfreigabe bleibt
-dann gesperrt. GitHub simulieren, im Entwurf ohne automatische Review-Anforderung,
-bei `ready for review` mit automatischer Anforderung. Die Anforderung allein
-ersetzt kein gültiges APPROVED mit `Geprüft:`. Wer den Wechsel auslöst,
-bleibt nach LF-25 offen.
+dann gesperrt. Für beide direkt gewählten Zustände GitHub simulieren. Bei `Draft`
+bleibt die automatische CODEOWNERS-Anforderung aus. Bei `Ready for review`
+fordert GitHub die zuständigen CODEOWNERS automatisch an. Die Anforderung
+allein ersetzt kein gültiges APPROVED mit `Geprüft:`.
 
 ## 0.2 · Betreuung und Bereinigung
 

@@ -90,6 +90,18 @@ fragen:
     status: entschieden
     entscheidung: "B – Bei nicht committeten Änderungen automatisch einen separaten Worktree mit eigenem Branch von der vereinbarten Basis anlegen. Lokale Änderungen bleiben unangetastet."
     adr: docs/adr/0008-arbeitsverzeichnis.md
+  - id: LF-9
+    ebene: architektur
+    frage: Wann entfernt die Factory einen für den Auftrag angelegten Worktree?
+    kritisch: false
+    runde: 1
+    optionen:
+      - "A – Nach PR-Erstellung entfernen. Spart Platz, erschwert Nacharbeiten."
+      - "B – Erst nach dem Merge entfernen. Nacharbeiten bleiben möglich, bis dahin wird Speicher benötigt."
+      - "C – Nur manuell entfernen. Volle Kontrolle, zusätzlicher Verwaltungsaufwand."
+    status: entschieden
+    entscheidung: "B – Erst nach bestätigtem Merge des zugehörigen PR automatisch entfernen. Bei fehlgeschlagenen Aufträgen den Worktree erhalten."
+    adr: docs/adr/0008-arbeitsverzeichnis.md
 # Beispiel:
 # - id: F-1
 #   ebene: architektur          # scope | architektur | features | tests | tasks

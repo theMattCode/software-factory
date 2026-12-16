@@ -10,9 +10,16 @@ flowchart TD
   checkout --> run[Auftrag im zugewiesenen Verzeichnis ausführen]
   worktree -->|Erfolg| run
   worktree -->|Fehler| stop[Anhalten und bestehenden Checkout unverändert lassen]
+  run --> success{Auftrag erfolgreich?}
+  success -->|Nein| keep[Arbeitsverzeichnis behalten]
+  success -->|Ja| merged{Merge des zugehörigen PR bestätigt?}
+  merged -->|Nein oder unbekannt| keep
+  merged -->|Ja| safe{Eigener Worktree, unbenutzt und ohne lokale Änderungen?}
+  safe -->|Nein oder unklar| keep
+  safe -->|Ja| remove[Nur diesen Worktree entfernen]
 ```
 
-Am 16.12.2026 vom Auftraggeber entschieden. Siehe [LF-7 und LF-8](../plan/offene-fragen.yaml).
+Am 16.12.2026 vom Auftraggeber entschieden. Siehe [LF-7 bis LF-9](../plan/offene-fragen.yaml).
 
 ## Entscheidung
 
@@ -34,6 +41,20 @@ Starts nicht beide denselben Checkout beanspruchen. Der Branch jedes Auftrags
 beginnt an seiner festgelegten Basis. Der gerade ausgecheckte Arbeitsbranch
 eines anderen Laufs wird nicht automatisch zur Basis.
 
+## Aufbewahrung und Bereinigung
+
+Nach der PR-Erstellung bleibt der Worktree für Nacharbeiten verfügbar.
+Die Factory entfernt ihn automatisch erst, wenn der Auftrag erfolgreich war
+und sie den Merge des zugehörigen PR im richtigen Zielrepository bestätigt hat.
+Ein ohne Merge geschlossener PR oder ein unbekannter GitHub-Status reicht
+dafür nicht aus. Bei fehlgeschlagenen Aufträgen bleibt der Worktree erhalten.
+
+Die Bereinigung betrifft ausschließlich den von der Factory für diesen Auftrag
+angelegten Worktree. Bei unklarer Zuordnung, laufender Nutzung oder lokalen
+Änderungen bleibt er erhalten. Die Factory erzwingt keine Entfernung.
+Der ursprüngliche Checkout, der Branch und die lokalen Prüfunterlagen bleiben
+von der Bereinigung unberührt.
+
 ## Abnahme
 
 Starten Terminal, Codex und Claude gleichzeitig drei Aufträge im selben
@@ -47,3 +68,7 @@ Bei einem einzelnen Auftrag mit lokalen Änderungen startet die Factory ohne
 Rückfrage im separaten Worktree. Auch wenn dieselbe Datei vorgemerkte und
 weitere Änderungen enthält, bleiben beide Fassungen im ursprünglichen Checkout
 erhalten. Das gilt auch bei fehlgeschlagener Worktree-Anlage.
+
+Bei zwei parallelen Aufträgen mit eigenen Worktrees darf der bestätigte Merge
+des einen PR nur dessen unbenutzten, sauberen Worktree entfernen. Der Worktree
+des fehlgeschlagenen Auftrags bleibt einschließlich aller Dateien erhalten.

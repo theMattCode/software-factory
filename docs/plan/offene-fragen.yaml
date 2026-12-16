@@ -1,7 +1,25 @@
 # Offene Fragen für das Refinement.
 # Der Planer trägt ein, der Mensch entscheidet (Feld "entscheidung"), der Planer übernimmt.
 # status: offen | entschieden | zurückgestellt
-fragen: []
+fragen:
+  - id: LF-1
+    ebene: architektur
+    frage: Wo laufen die Factory-Reviews und wo entsteht der PR?
+    kritisch: true
+    runde: 1
+    status: entschieden
+    entscheidung: "Lokal prüfen und den PR im Zielrepository erstellen. Dessen bestehende CI bleibt unverändert. Die Factory-CI prüft nur die Factory selbst."
+    adr: docs/adr/0004-lokale-factory.md
+  - id: LF-2
+    ebene: architektur
+    frage: Welche Prüfinformationen dürfen im Ziel-PR sichtbar werden?
+    kritisch: true
+    runde: 1
+    optionen:
+      - "A – Nur fachliche PR-Beschreibung. Alle Prüfdaten bleiben lokal. Reviewer brauchen für Details separat Zugang zum Dossier."
+      - "B – Zusätzlich eine kurze Zusammenfassung mit geprüftem Commit und Ergebnis je Review. Bessere Nachvollziehbarkeit, diese Angaben werden im Zielrepo sichtbar. Keine Rohprotokolle, Prompts oder Quelltextauszüge."
+    status: offen
+    entscheidung: ""
 # Beispiel:
 # - id: F-1
 #   ebene: architektur          # scope | architektur | features | tests | tasks

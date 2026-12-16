@@ -1,0 +1,65 @@
+# ADR-0004 · Lokale Factory für bestehende GitHub-Projekte
+
+```mermaid
+flowchart LR
+  subgraph local [Rechner des Entwicklers]
+    rules[Factory mit Rollen und Standards] --> run[Lokaler Auftrag]
+    target[Ziel-Checkout] -->|Basis und geprüfter Commit| run
+    run --> plan[Plan und drei Plan-Reviews]
+    plan --> impl[Testdesign und Umsetzung im Zielprojekt]
+    impl --> checks[Lokale Checks]
+    checks --> review[Drei getrennte Code-Reviews]
+    review --> gate[Dossier und lokales Gate]
+    gate -->|grün| publish[Geprüften Stand veröffentlichen]
+    gate -->|rot| stop[Kein Push und kein PR]
+  end
+  subgraph remote [GitHub des Zielprojekts]
+    publish --> branch[Zielbranch für die Änderung]
+    branch --> pr[Pull Request]
+    pr --> ci[Bestehende CI und Reviewregeln]
+  end
+  subgraph factory [GitHub der Factory]
+    own[Änderung an der Factory] --> ownci[Eigene CI der Factory]
+  end
+```
+
+Am 16.12.2026 vom Auftraggeber entschieden. Siehe [LF-1](../plan/offene-fragen.yaml).
+
+## Entscheidung
+
+Die Factory läuft lokal und bearbeitet bestehende GitHub-Repositories. Sie führt
+die Reviews selbst durch und eröffnet den PR im jeweiligen Zielrepository.
+Die CI der Factory prüft ausschließlich Änderungen an der Factory selbst.
+
+Ein Zielprojekt benötigt weder ein Factory-Template noch zusätzliche Workflows,
+Secrets, Statuschecks, Hooks oder Änderungen an Branch-Regeln. Die Factory
+überträgt keine Projektänderungen oder Prüfunterlagen an ihr eigenes GitHub-Repo.
+Die vorhandene Ziel-CI reagiert auf Push und PR nach ihren eigenen Regeln.
+
+## Konsequenzen
+
+- Die Installation liefert Rollen, Standards und Werkzeuge. Git-Diff, Basis,
+  Head und Branch gehören zum gewählten Zielprojekt. Laufdaten müssen je Projekt
+  und Durchlauf getrennt bleiben. Eine frühere Prüfung darf keinen anderen
+  Stand oder ein anderes Repository freigeben.
+- Der lokale Prozess bindet das Ergebnis an Zielrepository, Basis und geprüften
+  Head. Vor der Veröffentlichung prüft er diese Zuordnung erneut. Bei Abweichung
+  oder fehlender gültiger Review-Ausgabe stoppt er vor dem Schreiben.
+- Architektur, Security und Qualität prüfen Plan und Code jeweils unabhängig.
+  Dossier und Rohprotokolle bleiben erhalten. Lokal gestartete Claude- und
+  Codex-Sessions können weiterhin die jeweiligen Modelldienste verwenden.
+- Im Firmenprofil bleibt die menschliche Freigabe mit `Geprüft:` für den
+  aktuellen Commit Pflicht. Ein PR ist keine Freigabe. Ohne Eingriff in die
+  Zielregeln kann die Factory nur ihre eigenen Aktionen sperren. Sie kann
+  manuelle Merges auf GitHub nicht allgemein verhindern.
+- Der bisherige T1-Entwurf zur Veröffentlichung per GitHub Actions ist keine
+  Voraussetzung für das lokale Verfahren. Sein weiterer Einsatz im Factory-Repo
+  wird separat entschieden.
+
+## Umsetzung
+
+Der bisherige lokale Einstieg wechselt ins Factory-Verzeichnis. Die Git-Helfer
+verwenden dasselbe Verzeichnis als Standard. Der Umbau beginnt damit, diese
+Kopplung zu lösen. Für die spätere Abnahme sollen zwei unabhängige Test-Repos
+mit gleichnamigen Branches nachweisen, dass nur das gewählte Ziel beschrieben
+wird und beide CI-Konfigurationen bytegleich bleiben.

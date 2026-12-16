@@ -900,3 +900,71 @@ def test_t1_19_constant_json_error_across_methods(tmp_path, method, endpoint, co
         assert not re.search(r"\b(erfolgreich|success|created|updated|erstellt|aktualisiert)\b", case.logs, re.I)
         messages.append(case.logs)
     assert len(set(messages)) == 1
+
+
+def zip64_directory(monkeypatch):
+    # Force an actual ZIP64 EOCD and locator even for a single small file.
+    with monkeypatch.context() as patch:
+        patch.setattr(zipfile, "ZIP_FILECOUNT_LIMIT", 0)
+        data = bytearray(archive())
+    end = data.rindex(b"PK\x06\x06")
+    locator = data.rindex(b"PK\x06\x07")
+    assert struct.unpack_from("<IQI", data, locator + 4) == (0, end, 1)
+    return data, end, locator
+
+
+def test_t1_11_valid_zip64_directory(pub, monkeypatch):
+    data, _, _ = zip64_directory(monkeypatch)
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        assert z.read(FILE) == BODY.encode()
+    pub.zip = bytes(data)
+    pub.success()
+
+
+@pytest.mark.parametrize("record, offset", [
+    pytest.param("end", 16, id="disk"),
+    pytest.param("end", 20, id="directory-disk"),
+    pytest.param("end", 24, id="entries-on-disk"),
+    pytest.param("end", 32, id="total-entries"),
+    pytest.param("end", 40, id="directory-size"),
+    pytest.param("end", 48, id="directory-position"),
+    pytest.param("locator", 4, id="locator-disk"),
+    pytest.param("locator", 8, id="locator-position"),
+    pytest.param("locator", 16, id="locator-zero-disks"),
+])
+def test_t1_11_inconsistent_zip64_directory(pub, monkeypatch, record, offset):
+    data, end, locator = zip64_directory(monkeypatch)
+    data[(end if record == "end" else locator) + offset] ^= 1
+    pub.zip = bytes(data)
+    pub.rejected()
+    assert pub.calls[-1][:2] == ["GET", DOWNLOAD]
+
+
+@pytest.mark.parametrize("offset", [28, 30, 32, 34], ids=["name", "extra", "comment", "start-disk"])
+def test_t1_11_inconsistent_central_entry(pub, offset):
+    data = bytearray(pub.zip)
+    data[data.index(b"PK\x01\x02") + offset] += 1
+    pub.zip = bytes(data)
+    pub.rejected()
+    assert pub.calls[-1][:2] == ["GET", DOWNLOAD]
+
+
+def test_t1_19_same_zip_error_for_distinct_defects(tmp_path):
+    messages = []
+    for defect in ("unreadable", "local-crc", "wrong-count"):
+        path = tmp_path / defect
+        path.mkdir()
+        case = Publisher(path)
+        data = bytearray(case.zip)
+        if defect == "unreadable":
+            data = b"FehlerProbe"
+        elif defect == "local-crc":
+            data[14] ^= 1
+        else:
+            struct.pack_into("<HH", data, data.rindex(b"PK\x05\x06") + 8, 2, 2)
+        case.zip = bytes(data)
+        case.rejected()
+        assert case.calls[-1][:2] == ["GET", DOWNLOAD]
+        assert "zip" in case.logs.lower()
+        messages.append(case.logs)
+    assert len(set(messages)) == 1

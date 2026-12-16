@@ -102,6 +102,28 @@ fragen:
     status: entschieden
     entscheidung: "B – Erst nach bestätigtem Merge des zugehörigen PR automatisch entfernen. Bei fehlgeschlagenen Aufträgen den Worktree erhalten."
     adr: docs/adr/0008-arbeitsverzeichnis.md
+  - id: LF-10
+    ebene: architektur
+    frage: Wie bearbeitet die Factory neue Review-Kommentare in ihren Ziel-PRs?
+    kritisch: true
+    runde: 1
+    optionen:
+      - "A – Manuell anstoßen. Volle Kontrolle, neue Kommentare können unbemerkt bleiben."
+      - "B – Automatisch bewerten und berechtigte Änderungen umsetzen. Weniger Wartezeit, keine Einzelentscheidung vor der Änderung."
+      - "C – Automatisch bewerten und Änderungen vorschlagen. Der Nutzer entscheidet, die Umsetzung wartet."
+    status: entschieden
+    entscheidung: "Firma C – Ich entscheide über die Umsetzung. Privat B – Die Factory bearbeitet neue Review-Kommentare selbstständig."
+    adr: docs/adr/0009-review-kommentare.md
+  - id: LF-11
+    ebene: architektur
+    frage: Wann soll die lokale Factory offene PRs auf neue Review-Kommentare prüfen?
+    kritisch: false
+    runde: 1
+    optionen:
+      - "A – Während einer aktiven Factory-Sitzung regelmäßig prüfen und beim nächsten Start nachholen. Kein Hintergrunddienst, dafür Pausen zwischen Sitzungen."
+      - "B – Lokaler Hintergrunddienst mit regelmäßigen Abfragen. Erkennt Kommentare auch bei geschlossenem Chat, erfordert Einrichtung und laufenden Rechner."
+    status: offen
+    entscheidung: ""
 # Beispiel:
 # - id: F-1
 #   ebene: architektur          # scope | architektur | features | tests | tasks

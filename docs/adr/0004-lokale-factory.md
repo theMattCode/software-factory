@@ -15,7 +15,7 @@ flowchart LR
   end
   subgraph remote [GitHub des Zielprojekts]
     publish --> branch[Zielbranch für die Änderung]
-    branch --> pr[Pull Request]
+    branch --> pr[Pull Request mit Review-Zusammenfassung]
     pr --> ci[Bestehende CI und Reviewregeln]
   end
   subgraph factory [GitHub der Factory]
@@ -40,7 +40,8 @@ Die vorhandene Ziel-CI reagiert auf Push und PR nach ihren eigenen Regeln.
 
 - Die Installation liefert Rollen, Standards und Werkzeuge. Git-Diff, Basis,
   Head und Branch gehören zum gewählten Zielprojekt. Laufdaten müssen je Projekt
-  und Durchlauf getrennt bleiben. Eine frühere Prüfung darf keinen anderen
+  und Durchlauf getrennt bleiben. [ADR-0005](0005-lokale-pruefergebnisse.md)
+  regelt Ablage und Veröffentlichung. Eine frühere Prüfung darf keinen anderen
   Stand oder ein anderes Repository freigeben.
 - Der lokale Prozess bindet das Ergebnis an Zielrepository, Basis und geprüften
   Head. Vor der Veröffentlichung prüft er diese Zuordnung erneut. Bei Abweichung

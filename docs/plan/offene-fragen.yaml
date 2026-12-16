@@ -18,8 +18,21 @@ fragen:
     optionen:
       - "A – Nur fachliche PR-Beschreibung. Alle Prüfdaten bleiben lokal. Reviewer brauchen für Details separat Zugang zum Dossier."
       - "B – Zusätzlich eine kurze Zusammenfassung mit geprüftem Commit und Ergebnis je Review. Bessere Nachvollziehbarkeit, diese Angaben werden im Zielrepo sichtbar. Keine Rohprotokolle, Prompts oder Quelltextauszüge."
-    status: offen
-    entscheidung: ""
+    status: entschieden
+    entscheidung: "B – Die PR-Beschreibung enthält zusätzlich den geprüften Commit und das Ergebnis je Review. Die vollständigen Prüfunterlagen bleiben lokal."
+    adr: docs/adr/0005-lokale-pruefergebnisse.md
+  - id: LF-3
+    ebene: architektur
+    frage: Wo werden Planung, Dossier und Review-Protokolle aufbewahrt?
+    kritisch: true
+    runde: 1
+    optionen:
+      - "1 – Lokales Dateisystem. Einfach und isoliert, ohne automatische Sicherung."
+      - "2 – Separates privates Git-Repository. Synchronisiert, aber zusätzliche Übertragung sensibler Projektdaten."
+      - "3 – Lokale Dateien mit optionalem Backup. Wiederherstellung möglich, zusätzlicher Einrichtungsaufwand."
+    status: entschieden
+    entscheidung: "1 – Dateien je Projekt und Lauf außerhalb der Git-Repositories lokal aufbewahren. Weitere Speicherlösungen bei Bedarf später prüfen."
+    adr: docs/adr/0005-lokale-pruefergebnisse.md
 # Beispiel:
 # - id: F-1
 #   ebene: architektur          # scope | architektur | features | tests | tasks

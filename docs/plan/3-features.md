@@ -37,7 +37,7 @@ stateDiagram-v2
 
 - AK-1 · CLI und beide Skills liefern für dasselbe Ziel und denselben Auftrag dieselben Profilregeln, Statusarten und Zugriff auf dieselbe Laufakte. Im Workspace mit mehreren Checkouts schlägt die CLI das zum Auftrag passende Repo lokal vor. Bei fehlenden oder widersprüchlichen Hinweisen fragt sie nach. Vor Bestätigung von Ziel und Standardbranch weder Factory-Modellaufruf noch Änderung am Projekt. Kein Einstieg umgeht ein Gate. Inkompatible Versionen stoppen vor dem Start. Fehler nennen Schritt, Ursache und Status nur im berechtigten Kontext.
 - AK-2 · Vor dem ersten Factory-Modellaufruf greift eine eindeutige lokale Repo- oder Org-Zuordnung. Bei fehlender Zuordnung nachfragen und Auswahl speichern. Bei Konflikt beide anzeigen und nur für diesen Lauf entscheiden lassen. Bis zur Klärung kein Modellaufruf. Privat nutzt Claude, Firma Codex.
-- AK-3 · Drei zeitgleiche Starts im selben sauberen Repo ergeben drei Branches ab vereinbarter Basis, einen bestehenden Checkout und zwei eigene Worktrees. Gleichnamige Repos verschiedener Eigentümer bleiben unabhängig.
+- AK-3 · Drei zeitgleiche Starts im selben sauberen Repo ergeben drei Branches ab vereinbarter Basis, einen bestehenden Checkout und zwei eigene Worktrees. Gleichnamige Repos verschiedener Eigentümer bleiben unabhängig. Bei gleichzeitigem Wiederanlauf setzt höchstens ein Prozess denselben Auftrag fort.
 - AK-4 · Bei vorgemerkten, weiteren oder neuen nicht ignorierten Änderungen einen eigenen Worktree anlegen. Branch, Index und Dateien des Originals bleiben unverändert, auch bei Fehler. Kein Stash, kein Sicherungscommit, kein Ausweichen bei Fehler.
 
 ## Als Auftraggeber möchte ich eine nachvollziehbare Prüfung
@@ -52,6 +52,9 @@ stateDiagram-v2
   oder fehlender Antwort bleibt ein darauf angewiesener Pflichtcheck offen
   und blockiert die Veröffentlichung, auch im Hintergrundbetrieb.
 - AK-8 · Je Lauf und Revision bleiben alle entstandenen Unterlagen einschließlich Rohantworten und Dossier mit passendem Vorher/Nachher lokal getrennt erhalten, auch bei Abbruch. Fehlende Daten werden ausgewiesen. Bei Schreibfehler sichtbar stoppen. Keine Prüfunterlagen oder Zugangsdaten in Git oder PR. Sicherheitsereignisse folgen dem minimalen Feldsatz in Ebene 2.
+  Nach einer Unterbrechung automatisch beim ersten nachweislich fehlenden,
+  zulässigen Schritt fortsetzen. Bei Unklarheiten anhalten und nachfragen.
+  Ohne Klärung keine Änderungen. Ausstehende Freigaben bleiben erforderlich.
 
 ## Als Projektteam möchte ich nur den geprüften Stand erhalten
 

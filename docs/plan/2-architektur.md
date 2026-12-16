@@ -29,7 +29,7 @@ flowchart LR
 
 # Grenzen und Datenfluss
 
-Die [ADRs 0004 bis 0012](../adr/0004-lokale-factory.md) bestimmen das Verhalten.
+Die [ADRs 0004 bis 0013](../adr/0004-lokale-factory.md) bestimmen das Verhalten.
 Die folgenden Bausteine beschreiben Verantwortlichkeiten. Konkrete Verträge
 und Schutzmechanismen stehen zum [Refinement](offene-fragen.yaml).
 
@@ -45,6 +45,11 @@ und Schutzmechanismen stehen zum [Refinement](offene-fragen.yaml).
    Lauf übernehmen. Bei unklarer Belegung bleibt der Arbeitsort gesperrt.
 3. **Laufakte** · Außerhalb beider Git-Bäume liegen je Projekt und Lauf
    Planung, Fragen, Prompts, Rohantworten, Prüfberichte, Gate und Dossier.
+   GitHub-Host und stabile Repo-ID verbinden die geschützten, versionierten
+   Laufdateien mit dem Ziel. Nach einer Unterbrechung gleicht die Factory
+   unter Betriebssystemsperre Journal und tatsächlichen Stand ab. Sie setzt
+   eindeutige Läufe automatisch fort und fragt bei Unklarheiten nach
+   ([ADR-0013](../adr/0013-wiederaufnahme.md)).
    Jede Revision bleibt getrennt. Nach Verlust gibt es keine Rekonstruktion
    aus GitHub. Ohne belegbare Zuordnung weder fortsetzen noch aufräumen.
 4. **Rollen** · Planung und Testdesign erstellen fünf Ebenen. Drei unabhängige
@@ -91,8 +96,7 @@ flowchart LR
   start[LF-13 entschieden] --> detect[B · Aus Kontext ermitteln und bestätigen]
   isolation[LF-14 entschieden] --> sandbox[A · Lokale Sandbox mit Netz auf Nachfrage]
   duration[LF-24 entschieden] --> sameRun[B · Gleicher Aufruf und Prüfstand im selben Lauf]
-  state[LF-15 Abbruch] --> manual[A · Manuell klären]
-  state --> resume[B · Geprüfter Wiederanlauf]
+  state[LF-15 entschieden] --> resume[B · Automatisch fortsetzen oder nachfragen]
   publish[LF-16 Veröffentlichung] --> confirm[A · Vor Push bestätigen]
   publish --> upfront[B · Bei Start autorisieren]
   approval[LF-17 Freigabe] --> list[A · Lokale Liste]

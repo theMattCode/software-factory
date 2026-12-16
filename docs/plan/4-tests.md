@@ -38,7 +38,7 @@ flowchart LR
 
 Die Versionen folgen dem [Lieferentwurf](1-ziel-scope.md). 0.2 wiederholt die
 Tests der gemeinsamen Funktionen aus 0.1. Die [offenen Entscheidungen](offene-fragen.yaml)
-LF-15 bis LF-23 betreffen Laufakte, Veröffentlichung,
+LF-16 bis LF-23 betreffen Veröffentlichung,
 Freigabe, Dienst, Vetos, Betriebsgrenzen, Empfänger, Eignung der Ziel-CI und PR-Schließung während des Pushs. Bis zur Klärung bleiben Schutzverfahren, Berechtigungsquellen und Fristen offen. Die Tests beschreiben
 beobachtbare Ergebnisse. Der Firmenpilot erteilt keine produktive Freigabe.
 
@@ -96,6 +96,17 @@ keine Kontrollwerte aus Nachbarrepositories das Modell erreichen.
 | T-02 · Profil vor Modellzugriff | Repo- und Org-Regel einzeln, übereinstimmend, fehlend und widersprüchlich testen. Ordner und SSH/HTTPS wechseln. Auswahl treffen, erneut starten und fehlende Eingabemöglichkeit simulieren. | Privat nutzt Claude, Firma Codex. Repo-Regel gilt nur dort, Org-Regel auch für neue Projekte der Organisation. Ohne Regel nachfragen und Wahl lokal speichern. Konflikt zeigt beide Regeln, Auswahl gilt nur im Lauf. Bis zur Klärung weder Modellzugriff noch Projektänderung oder Veröffentlichung. |
 | T-03 · Atomare Vergabe | In sauberem A alle drei Einstiege gleichzeitig freigeben. Parallel B starten. Separat aus zweitem Klon und nach Abbruch mit unklarer Belegung starten. | A hat drei verschiedene Branches an der vereinbarten Basis, genau einen Originalcheckout und zwei eigene Worktrees. B bleibt unabhängig. Keine Übernahme eines belegten Arbeitsorts oder fremden Branches, unklare Belegung bleibt gesperrt. |
 | T-04 · Original schützen | Vorgemerkte, weitere und neue nicht ignorierte Änderungen einzeln und kombiniert vorbereiten, auch zwei Fassungen derselben Datei. Worktree-Anlage gelingen und scheitern lassen. | Eigener Worktree ab Basis ohne lokale Änderungen. Bei Fehler sichtbarer Stopp ohne Ausweichversuch. Originalbranch, Index und Dateien unverändert. Kein Stash oder Sicherungscommit. |
+
+T-03 und T-11 prüfen LF-15 B mit geschützten, versionierten lokalen Laufdateien
+und lokalem Ereignisjournal. Zwei Klone desselben Projekts über GitHub-Host
+und stabile Repository-ID zuordnen. Nach Unterbrechung beide gleichzeitig
+denselben Lauf wiederaufnehmen lassen. Nur einer erhält die Betriebssystemsperre
+und setzt bei eindeutigem Stand automatisch am ersten fehlenden zulässigen
+Schritt fort. Keine Freigabe überspringen, keinen Push oder PR doppelt ausführen.
+
+Zuordnung, Nachweise und Remote-Stand jeweils einzeln unklar machen, außerdem
+Fremdänderung und widersprüchliches Journal simulieren. Jeweils anhalten und
+den Nutzer fragen. Ohne Antwort keine Änderung. Fehlgeschlagene Läufe behalten.
 
 ## 0.1 · Planung, Prüfung und Nachweise
 

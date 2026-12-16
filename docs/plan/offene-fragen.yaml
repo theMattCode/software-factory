@@ -166,8 +166,9 @@ fragen:
     optionen:
       - "A – GitHub-Host und stabile Repo-ID, geschützte versionierte Laufdateien, Betriebssystemsperre und manuelle Klärung unterbrochener Reservierungen. Einfach, erfordert Eingriff."
       - "B – Dieselbe Identität und Dateirechte, zusätzlich lokales Ereignisjournal und geprüfter Wiederanlauf. Weniger manuelle Arbeit, aufwendigere Konsistenzprüfung."
-    status: offen
-    entscheidung: ""
+    status: entschieden
+    entscheidung: "B – GitHub-Host und stabile Repo-ID, geschützte versionierte Laufdateien, Betriebssystemsperre und lokales Ereignisjournal. Unterbrochene Läufe nach eindeutigem Abgleich automatisch fortsetzen. Bei Unklarheiten anhalten und nachfragen."
+    adr: docs/adr/0013-wiederaufnahme.md
   - id: LF-16
     ebene: architektur
     frage: Wann darf die CLI mit dem lokal bestätigten GitHub-Konto den geprüften Branch und Entwurfs-PR im selben Zielrepo veröffentlichen?

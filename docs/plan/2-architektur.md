@@ -27,12 +27,14 @@ flowchart LR
 
 # Grenzen und Datenfluss
 
-Die [ADRs 0004 bis 0010](../adr/0004-lokale-factory.md) bestimmen das Verhalten.
+Die [ADRs 0004 bis 0011](../adr/0004-lokale-factory.md) bestimmen das Verhalten.
 Die folgenden Bausteine beschreiben Verantwortlichkeiten. Konkrete Verträge
 und Schutzmechanismen stehen zum [Refinement](offene-fragen.yaml).
 
-1. **Eingang** · Die CLI identifiziert Ziel, Basis und Auftrag. Die Skills
-   delegieren an sie. Nur lokale Zuordnungen bestimmen das Profil vor jedem
+1. **Eingang** · Die CLI ermittelt auch in einem Workspace mit mehreren Repos
+   lokal das passende Ziel aus Auftrag und Kontext. Sie klärt Mehrdeutigkeiten
+   und lässt Ziel und Standardbranch vor dem Start bestätigen
+   ([ADR-0011](../adr/0011-zielauswahl.md)). Nur lokale Zuordnungen bestimmen das Profil vor jedem
    Modellzugriff der Factory. Der aufrufende Chat ist kein Reviewer. Bereits
    an einen Chat übermittelte Inhalte kann die CLI nicht zurückholen.
 2. **Vergabe** · Alle Einstiege reservieren je Ziel atomar Branch und Arbeitsort.
@@ -84,8 +86,7 @@ den Bestand den Bausteinen zu.
 
 ```mermaid
 flowchart LR
-  start[LF-13 Start] --> explicit[A · Checkout und Basis angeben]
-  start --> detect[B · Ermitteln und bestätigen]
+  start[LF-13 entschieden] --> detect[B · Aus Kontext ermitteln und bestätigen]
   isolation[LF-14 Isolation] --> sandbox[A · Offline-Sandbox]
   isolation --> vm[B · VM je Lauf]
   state[LF-15 Abbruch] --> manual[A · Manuell klären]
@@ -124,7 +125,7 @@ flowchart LR
 
 Die folgenden Anforderungen sind Vorschläge zur Abnahme der offenen Verträge.
 
-- **LF-13** · Die CLI versioniert Aufruf und Antwort gemeinsam. Beide Skills
+- **Schnittstellenvorschlag zu LF-13 und LF-21** · Die CLI versioniert Aufruf und Antwort gemeinsam. Beide Skills
   prüfen vor jedem Auftrag die angebotene Hauptversion. Bei fehlender oder
   inkompatibler Version ohne Seiteneffekt stoppen. Innerhalb einer Hauptversion
   nur optionale Felder ergänzen. Unbekannte Zustände erlauben keine Aktion.

@@ -144,8 +144,9 @@ fragen:
     optionen:
       - "A – Bestehenden Checkout und Basis ausdrücklich wählen, Auftrag über Standardeingabe, strukturierte Antwort mit Lauf-ID und Status. Eindeutig, mehr Angaben beim Start."
       - "B – Aktuellen Checkout und Standardbranch ermitteln und vor Start bestätigen, sonst gleicher Vertrag. Bequemer, zusätzlicher Dialog bei mehreren Remotes."
-    status: offen
-    entscheidung: ""
+    status: entschieden
+    entscheidung: "B – Ziel aus Auftrag und lokalem Kontext auch in Workspaces mit mehreren Checkouts ermitteln. Bei Mehrdeutigkeit nachfragen. Ziel und Standardbranch vor dem Start bestätigen lassen."
+    adr: docs/adr/0011-zielauswahl.md
   - id: LF-14
     ebene: architektur
     frage: Wie isolieren wir Modellkontext und lokal genehmigte Pflichtchecks vom Rechner und von Zugangsdaten?

@@ -5,9 +5,9 @@ status: entwurf
 ```mermaid
 stateDiagram-v2
   [*] --> Auftrag
-  Auftrag --> Klaerung: Profil unklar
+  Auftrag --> Klaerung: Ziel, Basis oder Profil unklar
   Klaerung --> Auftrag: Entscheidung
-  Auftrag --> Planung: Arbeitsort reserviert
+  Auftrag --> Planung: Ziel und Basis bestätigt, Profil geklärt, Arbeitsort reserviert
   Planung --> Planreviews: Fuenf Ebenen
   Planreviews --> Planung: Refinement
   Planreviews --> Umsetzung: ready und gruen
@@ -35,7 +35,7 @@ stateDiagram-v2
 
 ## Als Entwickler möchte ich aus jedem Einstieg sicher starten
 
-- AK-1 · CLI und beide Skills liefern für dasselbe Ziel und denselben Auftrag dieselben Profilregeln, Statusarten und Zugriff auf dieselbe Laufakte. Kein Einstieg umgeht ein Gate. Inkompatible Versionen stoppen vor dem Start. Fehler nennen Schritt, Ursache und Status nur im berechtigten Kontext.
+- AK-1 · CLI und beide Skills liefern für dasselbe Ziel und denselben Auftrag dieselben Profilregeln, Statusarten und Zugriff auf dieselbe Laufakte. Im Workspace mit mehreren Checkouts schlägt die CLI das zum Auftrag passende Repo lokal vor. Bei fehlenden oder widersprüchlichen Hinweisen fragt sie nach. Vor Bestätigung von Ziel und Standardbranch weder Factory-Modellaufruf noch Änderung am Projekt. Kein Einstieg umgeht ein Gate. Inkompatible Versionen stoppen vor dem Start. Fehler nennen Schritt, Ursache und Status nur im berechtigten Kontext.
 - AK-2 · Vor dem ersten Factory-Modellaufruf greift eine eindeutige lokale Repo- oder Org-Zuordnung. Bei fehlender Zuordnung nachfragen und Auswahl speichern. Bei Konflikt beide anzeigen und nur für diesen Lauf entscheiden lassen. Bis zur Klärung kein Modellaufruf. Privat nutzt Claude, Firma Codex.
 - AK-3 · Drei zeitgleiche Starts im selben sauberen Repo ergeben drei Branches ab vereinbarter Basis, einen bestehenden Checkout und zwei eigene Worktrees. Gleichnamige Repos verschiedener Eigentümer bleiben unabhängig.
 - AK-4 · Bei vorgemerkten, weiteren oder neuen nicht ignorierten Änderungen einen eigenen Worktree anlegen. Branch, Index und Dateien des Originals bleiben unverändert, auch bei Fehler. Kein Stash, kein Sicherungscommit, kein Ausweichen bei Fehler.

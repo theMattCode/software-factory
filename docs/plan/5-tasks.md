@@ -22,7 +22,7 @@ flowchart LR
 
 # Umsetzungsreihenfolge und Bestand
 
-Zuerst LF-13 bis LF-17 und LF-19 bis LF-22 entscheiden, Verträge und konkrete Negativtests ergänzen,
+Zuerst LF-14 bis LF-17 und LF-19 bis LF-22 entscheiden, Verträge und konkrete Negativtests ergänzen,
 die Liefergrenze bestätigen und den Plan erneut prüfen. Für einen unabhängigen
 Start von 0.1 die Folgeversion samt LF-18 und LF-23 in einen eigenen Plan ausgliedern.
 Solange beide im selben Entwurf stehen, sperren alle offenen kritischen Fragen
@@ -30,7 +30,7 @@ die Umsetzung. Pro Aufgabe gilt der zugehörige [Testfall](4-tests.md).
 
 | ID | Abgeschlossen, sobald … | Abnahme | Grundlage |
 |---|---|---|---|
-| P1 | die versionierte CLI Auftrag, Ziel, Konto und Basis eindeutig erfasst und Rückfragen zurückgibt | AK-1, AK-9 | LF-1, LF-4, LF-13 |
+| P1 | die CLI das Ziel im Workspace aus dem Kontext ermittelt, bei Unklarheit fragt und Ziel und Standardbranch bestätigen lässt, bevor sie mit dem geprüften Konto startet | AK-1, AK-9 | LF-1, LF-4, LF-13 |
 | P2 | lokale Profilwahl, Konfliktstopp und Projekttrennung vor Modellzugriff greifen | AK-2, AK-8 | LF-5, LF-6 |
 | P3 | Laufakte und Reservierung konkurrierende Starts und Abbruch überstehen | AK-3, AK-8 | LF-3, LF-15, LF-20 |
 | P4 | Branch und Arbeitsort ohne Verlust lokaler Änderungen vergeben werden | AK-3, AK-4 | LF-7, LF-8 |

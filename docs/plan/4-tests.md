@@ -38,9 +38,8 @@ flowchart LR
 
 Die Versionen folgen dem [Lieferentwurf](1-ziel-scope.md). 0.2 wiederholt die
 Tests der gemeinsamen Funktionen aus 0.1. Die [offenen Entscheidungen](offene-fragen.yaml)
-LF-13 bis LF-23 betreffen Einstieg, Isolation, Laufakte, Veröffentlichung,
-Freigabe, Dienst, Vetos, Betriebsgrenzen, Empfänger, Eignung der Ziel-CI und PR-Schließung während des Pushs. Bis zur Klärung bleiben konkrete Aufruf- und Datenformate,
-Schutzverfahren, Berechtigungsquellen und Fristen offen. Die Tests beschreiben
+LF-14 bis LF-23 betreffen Isolation, Laufakte, Veröffentlichung,
+Freigabe, Dienst, Vetos, Betriebsgrenzen, Empfänger, Eignung der Ziel-CI und PR-Schließung während des Pushs. Bis zur Klärung bleiben Schutzverfahren, Berechtigungsquellen und Fristen offen. Die Tests beschreiben
 beobachtbare Ergebnisse. Der Firmenpilot erteilt keine produktive Freigabe.
 
 ## Gemeinsamer Aufbau
@@ -83,6 +82,13 @@ Vetofeld. In B die zusätzliche Vetoangabe ausdrücklich setzen.
 | A oder B · fehlendes, doppeltes, ungültiges oder fremdes Review | Stopp | Stopp | Stopp | Stopp |
 
 ## 0.1 · Einstieg und Arbeitsort
+
+T-01 prüft LF-13 B in einem Arbeitsbereich mit mehreren Repositories.
+Ein eindeutiger Dateipfad führt zum passenden Zielvorschlag. Bei fehlenden
+oder widersprüchlichen Hinweisen oder mehreren möglichen Zielen nachfragen.
+Ziel und Standardbranch vor dem Start bestätigen lassen. Ohne Bestätigung
+keine Auftragsaktionen oder Modellaufrufe. Auch nach Bestätigung dürfen
+keine Kontrollwerte aus Nachbarrepositories das Modell erreichen.
 
 | Fall und Ziel | Vorbedingung und Schritte | Erwartetes Ergebnis |
 |---|---|---|

@@ -70,7 +70,7 @@ def context(repo: str) -> tuple[dict, int]:
             and run["status"] == "completed" and run["conclusion"] in ("success", "failure")
             and run["name"] == "factory" and run["path"] == ".github/workflows/factory.yml"
             and run["event"] == "pull_request" and run["head_repository"]["full_name"] == repo
-            and re.fullmatch("[0-9a-f]{40}", run["head_sha"])
+            and re.fullmatch("[0-9a-f]{40}|[0-9a-f]{64}", run["head_sha"])
             and isinstance(run["pull_requests"], list) and len(run["pull_requests"]) == 1):
         raise PublishError("Kein abgeschlossener Factory-Lauf für genau einen internen PR.")
     for key in ("id", "run_number", "run_attempt"):

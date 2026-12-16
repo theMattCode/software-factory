@@ -815,3 +815,24 @@ def test_t1_11_deflate_trailing_byte_in_both_sizes(pub):
     pub.zip = bytes(data)
     pub.rejected()
     assert pub.calls[-1][:2] == ["GET", DOWNLOAD]
+
+
+def test_t1_09_sha256_head(pub):
+    head = SHA + "0123456789abcdef01234567"
+    pub.run["head_sha"] = pub.pr["head"]["sha"] = head
+    pub.success()
+    assert head in pub.rendered.split(chr(96) * 3, 1)[0]
+
+
+@pytest.mark.parametrize("head", ["a" * 41, "a" * 63, "a" * 65, "a" * 63 + "g"])
+def test_t1_09_invalid_head_format(pub, head):
+    # Matching values isolate format validation from the PR equality check.
+    pub.run["head_sha"] = pub.pr["head"]["sha"] = head
+    pub.rejected()
+
+
+def test_t1_09_sha256_head_mismatch(pub):
+    pub.run["head_sha"] = "a" * 64
+    pub.pr["head"]["sha"] = "a" * 63 + "b"
+    pub.rejected()
+    assert pub.calls and pub.calls[-1][:2] == ["GET", PR]

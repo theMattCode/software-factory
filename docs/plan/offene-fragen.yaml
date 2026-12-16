@@ -212,7 +212,7 @@ fragen:
     kritisch: true
     runde: 1
     optionen:
-      - "A – Einheitliche Grenzen als Pilotvorschlag. Je Modell oder Check 30 Minuten, je GitHub-Aufruf 60 Sekunden, Abfrage alle 5 Minuten, Eskalation nach 24 Stunden. Einfach prüfbar, für lange Builds knapp."
+      - "A – Einheitliche Grenzen als Pilotvorschlag. Je Modell oder Check 30 Minuten, sonst je automatischem Schritt einschließlich Git und GitHub 60 Sekunden, Abfrage alle 5 Minuten, Eskalation nach 24 Stunden. Einfach prüfbar, für lange Builds knapp."
       - "B – Lokale Vorgaben je Projekt vor dem ersten Lauf verlangen. Für große Builds anpassbar, mehr Einrichtungsaufwand."
     status: offen
     entscheidung: ""
@@ -228,11 +228,21 @@ fragen:
     entscheidung: ""
   - id: LF-22
     ebene: architektur
-    frage: Wie belegen wir vor dem Push die Eignung der bestehenden Ziel-CI für automatisch erzeugte Änderungen?
+    frage: Wie belegen wir vor jedem Push die Eignung der bestehenden Ziel-CI für automatisch erzeugte Änderungen?
     kritisch: true
     runde: 1
     optionen:
       - "A – Projektverantwortliche bestätigen lokal die geprüften Push- und PR-Ausführungspfade je Stand. Wenig Integration, manuelle Neubewertung bei Änderungen."
       - "B – Zunächst ausschließlich ausgewählte Testprojekte ohne privilegierte Ausführung zulassen. Kleinere Angriffsfläche, später weitere Projekte einzeln klären."
+    status: offen
+    entscheidung: ""
+  - id: LF-23
+    ebene: architektur
+    frage: Darf ab 0.2 ein geprüfter Folgecommit bereits übertragen sein, wenn der PR während des Pushs geschlossen wird?
+    kritisch: true
+    runde: 1
+    optionen:
+      - "A – Status direkt vor und nach dem Push prüfen. Bei Schließung Teilerfolg anzeigen und weitere Aktionen sperren. Automatische Nacharbeit möglich, ein Commit kann im geschlossenen Branch verbleiben."
+      - "B – Bei fehlender atomarer Absicherung Nacharbeit nur lokal vorbereiten und vor dem Push anhalten. Kein solches Zeitfenster durch die Factory, private Nacharbeit endet dann lokal."
     status: offen
     entscheidung: ""

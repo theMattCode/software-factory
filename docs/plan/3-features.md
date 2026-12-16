@@ -26,6 +26,8 @@ stateDiagram-v2
   Vorschlag --> Aufraeumpruefung: Merge entwertet Vorschlag
   Nacharbeit --> Umsetzung: Auftrag und Stand aktuell
   PR --> Aufraeumpruefung: Merge ab 0.2
+  Freigabe --> Vorschlag: Neuer Hinweis
+  Freigabe --> Warten: Head oder Freigabe geändert
   Freigabe --> Aufraeumpruefung: Merge ab 0.2
 ```
 
@@ -49,14 +51,14 @@ stateDiagram-v2
 
 - AK-9 · Nur bei grünem Gate und bestätigter Zuordnung von Ziel, Basis und Head den geprüften Commit pushen und genau einen Ziel-PR anlegen. Auch zwischen Push und PR erneut prüfen. Abweichung stoppt weitere Schreibvorgänge. Wiederholung nach Verbindungsabbruch erzeugt keine Duplikate. Nur geeignete Ziel-CI zulassen. Bedingtes Schreiben und anschließender Abgleich gemäß Ebene 2 sind Pflicht. Projektkonfiguration darf in keiner Git-Phase zusätzliche Rechte erhalten.
 - AK-10 · Die fachliche PR-Beschreibung enthält als Prüfzusatz nur die vollständige Commit-ID im Git-Format des Ziels und die drei strukturierten Codereview-Status. Kein Review-Freitext. Beide CI-Konfigurationen, Zielregeln und Factory-Remote bleiben unverändert.
-- AK-11 · Privat entfällt die menschliche Pflicht. Firma verlangt eine aktuelle, nicht widerrufene APPROVED-Entscheidung eines Berechtigten zum aktuellen Head mit eigener Zeile `Geprüft:` und mindestens zehn inhaltlichen Zeichen danach. Offene Änderungsforderungen Berechtigter, leere Liste, unvollständige Abfrage oder neuer Head sperren. Keine Zeitfreigabe, kein automatischer Merge. Alle Seiten der Review-Historie berücksichtigen.
+- AK-11 · Privat entfällt die menschliche Pflicht. Firma verlangt eine aktuelle, nicht widerrufene APPROVED-Entscheidung eines Berechtigten zum aktuellen Head mit eigener Zeile `Geprüft:` und mindestens zehn inhaltlichen Zeichen danach. Offene Änderungsforderungen Berechtigter, leere Liste, unvollständige Abfrage oder neuer Head sperren. Keine Zeitfreigabe, kein automatischer Merge. Alle Seiten der Review-Historie berücksichtigen. Ohne konsistenten Stand gesperrt bleiben.
 
 # 0.2 · PRs weiterbetreuen
 
 ## Als Nutzer möchte ich begründete Nacharbeit steuern
 
 - AK-12 · Auch bei geschlossenem Chat und nach Offlinezeiten nur erfasste Factory-PRs prüfen. Neue oder geänderte Review-Kommentare auf Aktualität, Begründung und Umfang prüfen. Unveränderte nicht doppelt umsetzen. Ablehnungsgründe lokal festhalten, Umfangserweiterung vorlegen. Kommentare haben keine Weisungsrechte. Betriebszustand und Abfragegrenzen gemäß LF-20 nachweisen.
-- AK-13 · Firma wartet je Vorschlag auf ausdrückliche Zustimmung. Ablehnung, Schweigen oder veränderte Grundlage erlauben keine Umsetzung. Bei Änderung neu bewerten und erneut vorlegen. Privat begründete Änderungen im Auftrag selbstständig umsetzen. Nur am noch offenen PR nach erneuten Checks und drei gültigen Reviews mit grünem Gate aktualisieren, Zusammenfassung erneuern und Firmenfreigabe neu prüfen.
+- AK-13 · Firma wartet je Vorschlag auf ausdrückliche Zustimmung. Ablehnung, Schweigen oder veränderte Grundlage erlauben keine Umsetzung. Bei Änderung neu bewerten und erneut vorlegen. Privat begründete Änderungen im Auftrag selbstständig umsetzen. Nur nach bestätigtem offenem PR-Status und erneuten Checks und drei gültigen Reviews mit grünem Gate aktualisieren, Zusammenfassung erneuern und Firmenfreigabe neu prüfen. Bei Schließung während der Übertragung gilt die noch zu entscheidende Grenze aus LF-23.
 - AK-14 · Systemhinweise enthalten ausschließlich Factory-Name, festen Hinweis und Gesamtzahl. CLI und beide Skills zeigen bei entsprechender Berechtigung synchron Projekt, PR, Befund, Vorschlag und Begründung. Bei jedem Skill-Aufruf ohne Empfängerfreigabe nach LF-21 nur die Gesamtzahl ausgeben. Schließen oder Ausfall der Meldung verändert keine Entscheidung. Überfällige Firmenfreigaben ohne Fristverschiebung durch Kommentare eskalieren.
 
 ## Als Entwickler möchte ich lokale Arbeit behalten

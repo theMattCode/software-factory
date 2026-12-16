@@ -174,3 +174,36 @@ Gate-Regel wertet die konkreten Befunde aus. Inkonsistente Urteile sperren.
 Bei A ist ausschließlich ein Blocker das Veto. Bei B erfordert der versionierte
 Ergebnisvertrag eine ausdrückliche Angabe je Rolle. Ein fehlender oder ungültiger
 Nachweis sperrt unabhängig von dieser Tabelle. Alle übrigen Gates gelten weiter.
+
+## Grenzen vor der Entscheidung
+
+```mermaid
+flowchart LR
+  race[LF-23 · PR-Status und Branch getrennt] --> check[A · Beidseitig prüfen und Teilerfolg melden]
+  race --> stop[B · Bei fehlender Garantie vor Push anhalten]
+```
+
+- **LF-16 und LF-23** · Auch bei unverändertem Head kann ein PR während der
+  Nacharbeit schließen. Bei A vor jedem Schreiben und unmittelbar danach
+  zusätzlich den offenen Status prüfen. Ein schon erfolgter Push kann die CI
+  ausgelöst haben. Bei Schließung den Teilerfolg melden, weitere Änderungen
+  sperren und den Arbeitsort bis zur Klärung behalten. B würde bei fehlender
+  Garantie die automatische Veröffentlichung aus ADR-0009 einschränken.
+- **LF-17** · Vor einer positiven Aussage müssen alle Seiten, Widerrufe,
+  Berechtigungen und Head einen konsistenten Stand belegen. Bei Änderungen
+  während der Abfrage vollständig neu bewerten. Fehlt der Nachweis, bleibt
+  die Freigabe gesperrt. Die technische Nachweismethode gehört zum Vertrag.
+- **LF-20** · Für beide Varianten ist eine Auffanggrenze auch für lokale
+  Unterprozesse nötig. Vorschlag für die Dienstabnahme mit zehn offenen PRs
+  und jeweils einer Sekunde Antwortzeit pro vollständiger PR-Prüfung.
+  Höchstens zwei PRs gleichzeitig, zuerst die am längsten ungeprüften.
+  Innerhalb eines Intervalls plus fünf Sekunden sind alle zehn aktualisiert.
+  Wartezeiten des externen Dienstes haben Vorrang. Rückstand lokal ausweisen
+  und in derselben Reihenfolge abarbeiten, ohne mehr Prozesse zu starten.
+- **LF-21** · ADR-0010 beschreibt eine gemeinsame vollständige Übersicht.
+  Eine nach Empfänger eingeschränkte Ausgabe ist ein Änderungsvorschlag.
+  Nach der Entscheidung ADR und Abnahme gemeinsam fortschreiben. Weder ein
+  CLI-Schalter noch der lokale Prozessstart beweist eine menschliche Sitzung.
+  Der Vermittler muss den Benutzer technisch von aufrufenden Skills trennen,
+  auch bei direktem CLI- oder Dateizugriff. Ohne Nachweis ausschließlich die
+  Gesamtzahl, selbst bei Fehlern. Vor Klärung keine Detailfreigabe an Skills.

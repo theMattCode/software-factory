@@ -24,7 +24,7 @@ flowchart LR
 
 Zuerst LF-13 bis LF-17 und LF-19 bis LF-22 entscheiden, Verträge und konkrete Negativtests ergänzen,
 die Liefergrenze bestätigen und den Plan erneut prüfen. Für einen unabhängigen
-Start von 0.1 die Folgeversion samt LF-18 in einen eigenen Plan ausgliedern.
+Start von 0.1 die Folgeversion samt LF-18 und LF-23 in einen eigenen Plan ausgliedern.
 Solange beide im selben Entwurf stehen, sperren alle offenen kritischen Fragen
 die Umsetzung. Pro Aufgabe gilt der zugehörige [Testfall](4-tests.md).
 
@@ -43,8 +43,8 @@ die Umsetzung. Pro Aufgabe gilt der zugehörige [Testfall](4-tests.md).
 | P11 | beide lokal installierten Einstiegsskills dieselbe CLI bedienen | AK-1 | LF-4, LF-21 |
 | P12 | der Pilot aus Ebene 1 über alle Einstiege und mit absichtlich fehlendem Review belegt ist | AK-1, AK-7, AK-9, AK-10 | LF-1 |
 | D1 | der Dienst nach Neustart alle erfassten PRs vollständig abgleicht | AK-12, AK-15 | LF-11, LF-18, LF-20 |
-| D2 | Kommentare versionsbezogen ausgewertet und Entscheidungen vorgemerkt werden | AK-12, AK-13 | LF-10 |
-| D3 | Nacharbeit nach Profil und erneuter Prüfung denselben PR aktualisiert | AK-13 | LF-10 |
+| D2 | Kommentare versionsbezogen ausgewertet und Entscheidungen vorgemerkt werden | AK-12, AK-13 | LF-10, LF-23 |
+| D3 | Nacharbeit nach Profil und erneuter Prüfung denselben PR aktualisiert | AK-13 | LF-10, LF-23 |
 | D4 | Übersicht, neutrale Hinweise und fristgerechte Eskalation zusammen funktionieren | AK-14 | LF-12, LF-20, LF-21, E9 |
 | D5 | nur nachweislich entbehrliche eigene Worktrees nach Merge entfernt werden | AK-15 | LF-9 |
 

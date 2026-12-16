@@ -27,7 +27,7 @@ Umfang und geschäftliche Nacharbeit. Berechtigte Personen geben Firmenänderung
    starten denselben lokalen Ablauf. Er endet mit PR-Link und lokalem Prüfstatus
    oder einem nachvollziehbaren Stopp. Die Firmenfreigabe lässt sich danach
    explizit abfragen. Alle Worktrees bleiben in dieser Version erhalten.
-2. **0.2 · Offene PRs weiterbetreuen.** Der Dienst verarbeitet Kommentare,
+2. **0.2 · Offene PRs weiterbetreuen.** Der über CLI oder Chat gestartete Dienst verarbeitet Kommentare,
    überwacht ausstehende Freigaben, meldet Entscheidungen und räumt nach Merge auf.
    Bis dahin läuft keine unbeaufsichtigte Nacharbeit oder automatische Eskalation.
    Der Firmenpilot darf daher keine produktive Freigabe erteilen.

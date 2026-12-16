@@ -2,7 +2,11 @@
 
 ```mermaid
 flowchart TD
-  service[Lokaler Hintergrunddienst] --> list[Lokal erfasste Factory-PRs]
+  chat[Codex oder Claude] -->|Skill| cli[Factory-CLI]
+  terminal[Terminal] --> cli
+  cli -->|Explizit starten| service[Lokaler Hintergrunddienst]
+  cli -->|Explizit stoppen| stopped[Dienst beendet]
+  service --> list[Lokal erfasste Factory-PRs]
   list --> status{Status des zugehörigen PR auf GitHub}
   status -->|Offen| review[Neue Kommentare gemäß Profil bearbeiten]
   review -->|Entscheidung erforderlich| pending[Offene Entscheidung lokal vormerken]
@@ -15,12 +19,21 @@ flowchart TD
   status -->|Abfrage fehlgeschlagen| retry[Unverändert lassen und später erneut prüfen]
 ```
 
-Am 16.12.2026 vom Auftraggeber entschieden. Siehe [LF-11 und LF-12](../plan/offene-fragen.yaml).
+Am 16.12.2026 vom Auftraggeber entschieden. Siehe [LF-11, LF-12 und LF-18](../plan/offene-fragen.yaml).
 
 ## Betrieb
 
-Ein lokaler Dienst fragt regelmäßig den Status der von der Factory erstellten
-Pull Requests ab. Er arbeitet unabhängig von offenen Chats und Terminals.
+Der Nutzer startet und stoppt den lokalen Dienst im Terminal oder per Chat
+in Codex oder Claude. Beide [Skills](0006-cli-und-skills.md) bedienen dafür
+dieselbe CLI. Ein erneuter Start bei laufendem Dienst erzeugt keine zweite
+Instanz. Der Dienst fragt regelmäßig den Status der von der Factory erstellten
+Pull Requests ab. Er läuft nach dem Schließen des Chats oder Terminals weiter.
+
+Nach einem Stopp oder Rechnerneustart bleibt der Dienst bis zum ausdrücklichen
+Start beendet. Weder die Anmeldung noch ein gewöhnlicher CLI- oder Chat-Aufruf
+startet ihn. Die [automatische Wiederaufnahme](0013-wiederaufnahme.md)
+unterbrochener Aufträge richtet keinen Autostart für den Dienst ein.
+
 Nach einer Unterbrechung prüft er die lokal erfassten PRs erneut, einschließlich
 zwischenzeitlich gemergter PRs. Dafür benötigt das Zielrepository weder einen
 Webhook noch einen zusätzlichen CI-Workflow.

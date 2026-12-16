@@ -6,7 +6,8 @@ status: entwurf
 flowchart LR
   subgraph local [Lokaler Rechner]
     skills[Terminal und beide Skills] --> cli[Factory-CLI]
-    service[PR-Dienst ab 0.2] --> core[Ablaufsteuerung]
+    cli -->|Manueller Start und Stopp| service[PR-Dienst ab 0.2]
+    service --> core[Ablaufsteuerung]
     cli --> core
     core --> store[(Lokale Laufakten und Zuordnungen)]
     core --> gate[Prüfung und Dossier]
@@ -71,7 +72,9 @@ und Schutzmechanismen stehen zum [Refinement](offene-fragen.yaml).
    [CODEOWNERS im Basisbranch](../adr/0015-codeowners.md). Im Firmenprofil bleibt der Release separat gesperrt,
    bis die menschliche Prüfung für den aktuellen Head belegt ist. Die Factory
    kann manuelle GitHub-Merges weder verhindern noch als Freigabe werten.
-7. **Dienst** · Ab 0.2 nutzt er dieselbe Vergabe, Nachweisprüfung und Laufakte.
+7. **Dienst** · Ab 0.2 starten und stoppen Nutzer den [Dienst](../adr/0010-hintergrunddienst.md)
+   über die CLI oder die Skills in Codex und Claude. Er nutzt dieselbe
+   Vergabe, Nachweisprüfung und Laufakte.
    Vor jeder Nacharbeit Status, Zuordnung und Vorschlagsgrundlage aktualisieren.
    Ein zwischenzeitlicher Merge beendet offene Vorschläge. Entscheidungen und
    Bereinigung müssen nach Unterbrechung wiederholbar sein.
@@ -103,8 +106,7 @@ flowchart LR
   publish[LF-16 entschieden] --> confirm[A · Vor erstem Push bestätigen]
   approval[LF-17 entschieden] --> owners[C · CODEOWNERS im Zielrepo]
   draft[LF-25 entschieden] --> choice[C · Draft oder Ready for review in der Vorschau]
-  daemon[LF-18 Dienst] --> login[A · Bei Anmeldung]
-  daemon --> process[B · Explizit starten]
+  daemon[LF-18 entschieden] --> process[B · Manuell über CLI oder Chat]
 ```
 
 Unabhängig von der Variante muss die Umsetzung vor dem Pilot belegen, dass

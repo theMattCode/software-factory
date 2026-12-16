@@ -200,8 +200,9 @@ fragen:
     optionen:
       - "A – Benutzerweiter macOS-LaunchAgent mit Zugriff auf das angemeldete Profil und lokaler Eskalation. Start bei Anmeldung, zunächst nur macOS."
       - "B – Explizit gestarteter Benutzerprozess mit denselben lokalen Hinweisen. Einfacher portierbar, nach Neustart manuell starten."
-    status: offen
-    entscheidung: ""
+    status: entschieden
+    entscheidung: "B – Den lokalen Hintergrunddienst ausdrücklich über die CLI oder den Chat in Codex oder Claude starten und stoppen. Nach dem Schließen des Clients läuft er weiter. Nach Rechnerneustart manuell starten."
+    adr: docs/adr/0010-hintergrunddienst.md
   - id: LF-19
     ebene: architektur
     frage: Wie drückt eine einzelne Review-Rolle ihr Veto aus?

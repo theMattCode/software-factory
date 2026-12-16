@@ -2,16 +2,74 @@
 ebene: 5
 status: entwurf
 ---
-# Ebene 5: Tasks
-
 ```mermaid
 flowchart LR
-  task1[TASK-1 Datenmodell] --> task2[TASK-2 API-Endpunkt]
-  task2 --> task3[TASK-3 UI]
+  subgraph pilot [0.1]
+    P1 --> P2 --> P3 --> P4
+    P2 --> P5
+    P4 --> P6
+    P5 --> P6 --> P7 --> P8 --> P9 --> P10
+    P1 --> P11
+    P10 --> P12
+    P11 --> P12
+  end
+  subgraph service [0.2]
+    P12 --> D1 --> D2 --> D3
+    D2 --> D4
+    D1 --> D5
+  end
 ```
 
-| ID | Beschreibung | Bezug | Abhängig von |
+# Umsetzungsreihenfolge und Bestand
+
+Zuerst LF-13 bis LF-17 entscheiden, Verträge und konkrete Negativtests ergänzen,
+die Liefergrenze bestätigen und den Plan erneut prüfen. Für einen unabhängigen
+Start von 0.1 die Folgeversion samt LF-18 in einen eigenen Plan ausgliedern.
+Solange beide im selben Entwurf stehen, sperren alle offenen kritischen Fragen
+die Umsetzung. Pro Aufgabe gilt der zugehörige [Testfall](4-tests.md).
+
+| ID | Abgeschlossen, sobald … | Abnahme | Grundlage |
 |---|---|---|---|
-| TASK-1 | | AK-1 | – |
-| TASK-2 | | AK-1, AK-2 | TASK-1 |
-| TASK-3 | | AK-2 | TASK-2 |
+| P1 | die CLI Auftrag, Ziel, Konto und Basis eindeutig erfasst und Rückfragen zurückgibt | AK-1, AK-9 | LF-1, LF-4, LF-13 |
+| P2 | lokale Profilwahl, Konfliktstopp und Projekttrennung vor Modellzugriff greifen | AK-2, AK-8 | LF-5, LF-6 |
+| P3 | Laufakte und Reservierung konkurrierende Starts und Abbruch überstehen | AK-3, AK-8 | LF-3, LF-15 |
+| P4 | Branch und Arbeitsort ohne Verlust lokaler Änderungen vergeben werden | AK-3, AK-4 | LF-7, LF-8 |
+| P5 | Rollen und Prüfprozesse in isolierten Umgebungen nur zulässige Daten sehen und schreiben | AK-6, AK-7 | LF-14 |
+| P6 | Planung, Testdesign und drei Planreviews einen nachweisbaren Planstand liefern oder stoppen | AK-5, AK-6 | E1–E7 |
+| P7 | die Umsetzung einen Auftrag committen kann und alle Pflichtchecks am Commit laufen | AK-7 | LF-1, LF-14 |
+| P8 | drei Codeprüfungen, Nachweisabgleich und Dossier auch bei Teilausfall sicher abschließen | AK-6, AK-7, AK-8 | E5, E8, E10 |
+| P9 | der autorisierte Push und die PR-Anlage bei Wiederholung und Standwechsel sicher bleiben | AK-9, AK-10 | LF-1, LF-2, LF-16 |
+| P10 | die CLI die Firmenfreigabe zum aktuellen Stand getrennt ausweist | AK-11 | E4, E9, LF-17 |
+| P11 | beide lokal installierten Einstiegsskills dieselbe CLI bedienen | AK-1 | LF-4 |
+| P12 | der Pilot aus Ebene 1 über alle Einstiege und mit absichtlich fehlendem Review belegt ist | AK-1, AK-7, AK-9, AK-10 | LF-1 |
+| D1 | der Dienst nach Neustart alle erfassten PRs vollständig abgleicht | AK-12, AK-15 | LF-11, LF-18 |
+| D2 | Kommentare versionsbezogen ausgewertet und Entscheidungen vorgemerkt werden | AK-12, AK-13 | LF-10 |
+| D3 | Nacharbeit nach Profil und erneuter Prüfung denselben PR aktualisiert | AK-13 | LF-10 |
+| D4 | Übersicht, neutrale Hinweise und fristgerechte Eskalation zusammen funktionieren | AK-14 | LF-12, E9 |
+| D5 | nur nachweislich entbehrliche eigene Worktrees nach Merge entfernt werden | AK-15 | LF-9 |
+
+## Was aus dem Template bleibt
+
+Dateien ohne Pfad liegen unter `factory/scripts/`. Die Tabelle beschreibt
+den geplanten Umbau. Die heutige Vorlage kann den Pilot noch nicht ausführen.
+
+| Bestand | Verwendung |
+|---|---|
+| Rollen, Standards, Ergebnisschema, `factory/profiles.yaml` | Rollen und Schweregrade behalten. Keine private Standardwahl für unbekannte Ziele. Risikoausnahmen im Pilot zurückstellen. |
+| `common.py`, `local_review.sh`, `risk.py` | P1–P4 ersetzen festes Factory-Arbeitsverzeichnis und geteilte Ausgabe durch Ziel- und Laufkontext. Risikoklassifikation behalten, Phase ausdrücklich wählen. |
+| `sync_adapters.py` | Rollen weiter aus einer Quelle erzeugen. P11 ergänzt zwei Benutzer-Skills außerhalb der Projekte. |
+| `check_plan.py`, `build_prompt.py` | P6 nutzt externen Planpfad durchgängig, vergleicht vollständige AK-IDs und fordert ready in beiden Profilen. |
+| `checks.sh`, `run_agent.sh` | P5/P7 trennen Factory-Selbsttests von genehmigten Zielchecks. Übersprungene Pflichtwerkzeuge sperren. Werkzeugoptionen allein belegen keine Isolation. |
+| `extract_result.py`, `gate.py` | P8 nutzt Validierung und Schweregrade. Falsche Phase vor Normalisierung abweisen und Nachweise an den Lauf binden. |
+| `dossier.py`, `mermaid_diff.py` | P8 übernimmt Vorher/Nachher und lokale Darstellung. Fragen und Berichte aus der Laufakte lesen. |
+| `check_approval.py`, `escalate.py` | P10 übernimmt die Freigaberegel mit vollständiger Seitennavigation. D4 ersetzt die Abhängigkeit vom Factory-Statuscheck und PR-Änderungsdatum durch die lokale Wartefrist. |
+| Template-Setup, Beispielpläne, Actions | Als interne Beispiele und Selbsttests behalten. Keine Verteilung in Zielprojekte. Leere Testvorlagen liegen in `docs/vorlagen/plan/`. |
+
+## Frühere Aufgaben aus HANDOVER.md
+
+T1 bleibt ein separater Entwurf für die Factory selbst. Sein Kommentar- und
+Artefakttransport entfällt im Zielablauf. T2 wird für lokale Agentenaufrufe und
+Ergebnisprüfung in P5/P8 relevant. T3 (SBOM) und T4 (Diagrammvergleich) sind
+spätere Dossierverbesserungen. T5 geht in D4 ein. T6 bleibt bei der eigenen
+CI der Factory. T7 (GitLab) liegt außerhalb des Umfangs. T8 (Metriken) bleibt
+zurückgestellt.

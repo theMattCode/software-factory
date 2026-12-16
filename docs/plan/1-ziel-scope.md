@@ -1,23 +1,55 @@
 ---
 ebene: 1
-status: entwurf
+status: ready
 ---
-# Ebene 1: Ziel und Scope
-
 ```mermaid
 flowchart LR
-  nutzer([Nutzer])
-  system[Unser System]
-  extern[[Externes System]]
-  nutzer --> system
-  system --> extern
+  user([Entwickler]) -->|Terminal oder Skill| factory[Lokale Software Factory]
+  factory -->|Getrennte Rollen| models[[Codex oder Claude]]
+  factory -->|Auftragsbranch| checkout[[Lokales Zielprojekt]]
+  factory -->|Geprüfter Stand und PR| github[[GitHub des Zielprojekts]]
+  github --> ci[[Bestehende Ziel-CI]]
+  team([Projektteam]) -->|Review und Merge| github
+  github -->|Kommentare und Merge-Status| factory
 ```
 
-## Ziel
-<!-- Was soll erreicht werden? Ein bis drei Sätze. -->
+# Vom Auftrag zum geprüften Pull Request
 
-## Nicht-Ziele
-<!-- Was ausdrücklich nicht. -->
+Entwickler wählen ein bestehendes GitHub-Projekt und beschreiben eine Änderung.
+Die lokale Factory plant, implementiert und prüft sie. Das Projektteam erhält
+einen PR, der den geprüften Stand benennt. Die Verantwortung für CI, Branchregeln
+und Merge bleibt beim Projektteam. Der Auftraggeber entscheidet über Konflikte,
+Umfang und geschäftliche Nacharbeit. Berechtigte Personen geben Firmenänderungen frei.
 
-## Stakeholder
-<!-- Wer ist betroffen, wer entscheidet? -->
+## Vorgeschlagene Lieferfolge
+
+1. **0.1 · Einen Auftrag bis zum Entwurfs-PR führen.** Terminal, Codex und Claude
+   starten denselben lokalen Ablauf. Er endet mit PR-Link und lokalem Prüfstatus
+   oder einem nachvollziehbaren Stopp. Die Firmenfreigabe lässt sich danach
+   explizit abfragen. Alle Worktrees bleiben in dieser Version erhalten.
+2. **0.2 · Offene PRs weiterbetreuen.** Der Dienst verarbeitet Kommentare,
+   überwacht ausstehende Freigaben, meldet Entscheidungen und räumt nach Merge auf.
+   Bis dahin läuft keine unbeaufsichtigte Nacharbeit oder automatische Eskalation.
+   Der Firmenpilot darf daher keine produktive Freigabe erteilen.
+
+## Pilot für 0.1
+
+Zwei freigegebene Testprojekte mit gleichnamigen Branches stehen bereit. Im
+ersten soll ein Parser eine leere Eingabe mit einer klaren Fehlermeldung
+ablehnen. Die Factory liefert Änderung und Regressionstest auf einem eigenen
+Branch. Im PR stehen die fachliche Änderung, die volle Commit-ID und drei
+Review-Ergebnisse. Das zweite Projekt und beide CI-Konfigurationen bleiben
+bytegleich. Ein zweiter Versuch mit fehlendem Security-Review endet lokal
+mit Fehlerdossier und ohne weiteren Push. Die Abnahme erfordert beide Ergebnisse.
+
+## Grenzen
+
+Kein GitLab, kein automatischer Merge, keine Installation im Zielprojekt,
+keine neuen Hooks, Workflows, Secrets oder Pflichtchecks. Die Factory-CI
+prüft allein die Factory. Keine zentrale Datenbank, Synchronisation oder
+Sicherung der Laufakten. Modellaufrufe können externe Dienste erreichen.
+
+Die [Architektur](2-architektur.md), [Stories](3-features.md),
+[Testfälle](4-tests.md) und [Aufgaben](5-tasks.md) konkretisieren die
+[Entscheidungen LF-1 bis LF-12](offene-fragen.yaml). Der Zielrahmen steht.
+Die Versionsgrenzen sind ein Vorschlag. Die Umsetzung wartet auf das Refinement.

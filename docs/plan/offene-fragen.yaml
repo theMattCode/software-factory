@@ -136,15 +136,63 @@ fragen:
     status: entschieden
     entscheidung: "A – Native Systembenachrichtigungen ohne Projektdetails. Eine gemeinsame Übersicht über offene Entscheidungen ist über die CLI und die Skills für Codex und Claude verfügbar."
     adr: docs/adr/0010-hintergrunddienst.md
-# Beispiel:
-# - id: F-1
-#   ebene: architektur          # scope | architektur | features | tests | tasks
-#   frage: "Wo werden Sessions gespeichert?"
-#   kritisch: true              # Security, Datenmodell, Schnittstellen: nie annehmen
-#   runde: 1
-#   optionen:
-#     - "A: Redis – schnell, zusätzlicher Dienst (ADR nötig)"
-#     - "B: Datenbank – kein neuer Dienst, mehr Last auf der DB"
-#   status: offen
-#   entscheidung: ""
-#   adr: ""
+  - id: LF-13
+    ebene: architektur
+    frage: Wie sollen Terminal und Skills Ziel, Basis und Auftrag an die lokale CLI übergeben?
+    kritisch: true
+    runde: 1
+    optionen:
+      - "A – Bestehenden Checkout und Basis ausdrücklich wählen, Auftrag über Standardeingabe, strukturierte Antwort mit Lauf-ID und Status. Eindeutig, mehr Angaben beim Start."
+      - "B – Aktuellen Checkout und Standardbranch ermitteln und vor Start bestätigen, sonst gleicher Vertrag. Bequemer, zusätzlicher Dialog bei mehreren Remotes."
+    status: offen
+    entscheidung: ""
+  - id: LF-14
+    ebene: architektur
+    frage: Wie isolieren wir Modellkontext und lokal genehmigte Pflichtchecks vom Rechner und von Zugangsdaten?
+    kritisch: true
+    runde: 1
+    optionen:
+      - "A – Pro Rolle bereinigter Dateiausschnitt, separate lokale Sandbox für freigegebene Prüfkommandos ohne Netz. Kleiner Pilot, manche Builds scheitern offline."
+      - "B – Pro Lauf isolierte VM mit getrennten Rollen und freigegebenen Abhängigkeitsquellen. Mehr Builds möglich, höherer Betriebsaufwand."
+    status: offen
+    entscheidung: ""
+  - id: LF-15
+    ebene: architektur
+    frage: Wie sollen wir lokale Projektidentität, Nachweise und die exklusive Vergabe nach einem Absturz sichern?
+    kritisch: true
+    runde: 1
+    optionen:
+      - "A – GitHub-Host und stabile Repo-ID, geschützte versionierte Laufdateien, Betriebssystemsperre und manuelle Klärung unterbrochener Reservierungen. Einfach, erfordert Eingriff."
+      - "B – Dieselbe Identität und Dateirechte, zusätzlich lokales Ereignisjournal und geprüfter Wiederanlauf. Weniger manuelle Arbeit, aufwendigere Konsistenzprüfung."
+    status: offen
+    entscheidung: ""
+  - id: LF-16
+    ebene: architektur
+    frage: Wann darf die CLI mit dem lokal bestätigten GitHub-Konto den geprüften Branch und Entwurfs-PR im selben Zielrepo veröffentlichen?
+    kritisch: true
+    runde: 1
+    optionen:
+      - "A – Nach grünem Gate Ziel, Konto, Diff, Commit und PR-Text anzeigen und einmalig bestätigen lassen. Kontrolle über Veröffentlichung, zusätzlicher Schritt."
+      - "B – Beim Start für genau diesen Auftrag autorisieren, bei grünem Gate ohne weiteren Dialog veröffentlichen. Weniger Unterbrechungen, keine letzte Sichtprüfung."
+    status: offen
+    entscheidung: ""
+  - id: LF-17
+    ebene: architektur
+    frage: Wer darf im Firmenprofil freigeben und woher stammt die verbindliche Liste?
+    kritisch: true
+    runde: 1
+    optionen:
+      - "A – Berechtigte GitHub-Identitäten lokal je Projekt hinterlegen. Keine Teamabfrage, manuelle Pflege bei Wechseln."
+      - "B – Mitgliedschaft in einem ausdrücklich ausgewählten GitHub-Team prüfen. Zentrale Pflege, zusätzliche Leserechte und Abhängigkeit von GitHub."
+    status: offen
+    entscheidung: ""
+  - id: LF-18
+    ebene: architektur
+    frage: Wie soll der Dienst ab 0.2 mit lokalen Rechten starten und ausstehende Entscheidungen vorlegen?
+    kritisch: true
+    runde: 1
+    optionen:
+      - "A – Benutzerweiter macOS-LaunchAgent mit Zugriff auf das angemeldete Profil und lokaler Eskalation. Start bei Anmeldung, zunächst nur macOS."
+      - "B – Explizit gestarteter Benutzerprozess mit denselben lokalen Hinweisen. Einfacher portierbar, nach Neustart manuell starten."
+    status: offen
+    entscheidung: ""

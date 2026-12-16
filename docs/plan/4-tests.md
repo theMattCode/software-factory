@@ -38,8 +38,7 @@ flowchart LR
 
 Die Versionen folgen dem [Lieferentwurf](1-ziel-scope.md). 0.2 wiederholt die
 Tests der gemeinsamen Funktionen aus 0.1. Die [offenen Entscheidungen](offene-fragen.yaml)
-LF-16 bis LF-23 betreffen Veröffentlichung,
-Freigabe, Dienst, Vetos, Betriebsgrenzen, Empfänger, Eignung der Ziel-CI und PR-Schließung während des Pushs. Bis zur Klärung bleiben Schutzverfahren, Berechtigungsquellen und Fristen offen. Die Tests beschreiben
+LF-17 bis LF-23 betreffen Freigabe, Dienst, Vetos, Betriebsgrenzen, Empfänger, Eignung der Ziel-CI und PR-Schließung während des Pushs. Bis zur Klärung bleiben Schutzverfahren, Berechtigungsquellen und Fristen offen. Die Tests beschreiben
 beobachtbare Ergebnisse. Der Firmenpilot erteilt keine produktive Freigabe.
 
 ## Gemeinsamer Aufbau
@@ -147,6 +146,15 @@ zeigen, dass keine Erweiterung privilegiert läuft und ausschließlich der jewei
 genehmigte Remote-Schreibzugriff Veröffentlichungsrechte erhält.
 
 ## 0.1 · Veröffentlichung und Pilotabnahme
+
+T-10 und T-11 prüfen die erste Veröffentlichung nach LF-16 A in beiden Profilen.
+Nach grünem Gate Zielrepository, Konto, Branch, Basis, Diff, Commit und PR-Text
+vorlegen und einmal ausdrücklich bestätigen lassen. Auftrag oder Skill-Aufruf
+allein, Ablehnung, Schweigen und Neustart ohne Bestätigungsnachweis erlauben
+keinen Schreibzugriff. Jede Angabe einzeln ändern und erneute Vorschau und
+Bestätigung verlangen. Bei Teilerfolg nur den fehlenden Schritt nach eindeutigem
+Abgleich mit dem bestätigten Stand ausführen. Die Bestätigung ersetzt keine
+Firmenfreigabe. Für spätere Nacharbeit gilt weiterhin LF-10.
 
 | Fall und Ziel | Vorbedingung und Schritte | Erwartetes Ergebnis |
 |---|---|---|

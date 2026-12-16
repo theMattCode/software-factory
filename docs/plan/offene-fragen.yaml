@@ -177,8 +177,9 @@ fragen:
     optionen:
       - "A – Nach grünem Gate Ziel, Konto, Diff, Commit und PR-Text anzeigen und einmalig bestätigen lassen. Kontrolle über Veröffentlichung, zusätzlicher Schritt."
       - "B – Beim Start für genau diesen Auftrag autorisieren, bei grünem Gate ohne weiteren Dialog veröffentlichen. Weniger Unterbrechungen, keine letzte Sichtprüfung."
-    status: offen
-    entscheidung: ""
+    status: entschieden
+    entscheidung: "A – Nach grünem Gate Ziel, Konto, Branches, Basis, Diff, Commit und PR-Text vorlegen. Erst nach ausdrücklicher Bestätigung den geprüften Branch pushen und den Entwurfs-PR anlegen."
+    adr: docs/adr/0014-veroeffentlichung.md
   - id: LF-17
     ebene: architektur
     frage: Wer darf im Firmenprofil freigeben und woher stammt die verbindliche Liste?

@@ -37,7 +37,8 @@ Umfang und geschäftliche Nacharbeit. Berechtigte Personen geben Firmenänderung
 Zwei freigegebene Testprojekte mit gleichnamigen Branches stehen bereit. Im
 ersten soll ein Parser eine leere Eingabe mit einer klaren Fehlermeldung
 ablehnen. Die Factory liefert Änderung und Regressionstest auf einem eigenen
-Branch. Im PR stehen die fachliche Änderung, die volle Commit-ID und drei
+Branch. Der Nutzer prüft die Vorschau und bestätigt die Veröffentlichung
+vor dem ersten Push. Im PR stehen die fachliche Änderung, die volle Commit-ID und drei
 Review-Ergebnisse. Das zweite Projekt und beide CI-Konfigurationen bleiben
 bytegleich. Ein zweiter Versuch mit fehlendem Security-Review endet lokal
 mit Fehlerdossier und ohne weiteren Push. Die Abnahme erfordert beide Ergebnisse.

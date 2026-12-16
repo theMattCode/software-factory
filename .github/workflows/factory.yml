@@ -42,7 +42,7 @@ jobs:
         run: >
           python factory/scripts/risk.py --base "$BASE_SHA" --head "$HEAD_SHA"
           --labels "$LABELS" --out .factory/work/risk.json --github-output "$GITHUB_OUTPUT"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: risk
           path: .factory/work/risk.json
@@ -73,7 +73,7 @@ jobs:
         env:
           FACTORY_STAGE: ${{ needs.setup.outputs.stage }}
         run: bash factory/scripts/checks.sh "$BASE_SHA" "$HEAD_SHA"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: checks
@@ -132,7 +132,7 @@ jobs:
         run: >
           python factory/scripts/extract_result.py --reviewer "$R" --stage "$STAGE" --engine "$ENGINE"
           --raw ".factory/work/raw-$R.md" --out ".factory/results/$R.json"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: result-${{ matrix.reviewer }}
@@ -178,12 +178,12 @@ jobs:
           python factory/scripts/dossier.py --results .factory/results --gate .factory/work/gate.json \
             --risk .factory/work/risk.json --base "$BASE_SHA" --head "$HEAD_SHA" \
             --checks-status "$CHECKS" --checks-report .factory/work/checks.md --out .factory/work/dossier.md
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: dossier-comment-${{ github.run_attempt }}
           path: .factory/work/dossier-kommentar.md
           if-no-files-found: error
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: dossier

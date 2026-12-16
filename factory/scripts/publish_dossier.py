@@ -9,7 +9,9 @@ import stat
 import subprocess
 import sys
 import zipfile
+from copy import copy
 from datetime import datetime
+from itertools import count
 from pathlib import Path
 
 MARKER = "<!-- factory-dossier -->"
@@ -28,7 +30,8 @@ def positive(value: int) -> int:
     return value
 
 
-def api(path: str, *, pages: bool = False, method: str = "GET", body: str | None = None):
+def api(path: str, *, pages: bool = False, method: str = "GET", body: str | None = None,
+        expected: type = dict):
     args = ["gh", "api", "--method", method, path]
     if pages:
         args += ["--paginate", "--slurp"]
@@ -49,7 +52,7 @@ def api(path: str, *, pages: bool = False, method: str = "GET", body: str | None
     if pages:
         if not isinstance(data, list) or not data:
             raise PublishError("GitHub lieferte keine gültigen Seiten.")
-    elif not isinstance(data, dict):
+    elif not isinstance(data, expected):
         raise PublishError("Ungültige GitHub-Antwort.")
     return data
 
@@ -107,7 +110,13 @@ def read_comment(data: bytes) -> str:
                 or entry.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED)
                 or entry.file_size > MAX_TEXT or entry.flag_bits & 1):
             raise PublishError("Unerlaubter ZIP-Eintrag.")
-        with archive.open(entry) as stream:
+        if entry.compress_type == zipfile.ZIP_STORED and entry.compress_size != entry.file_size:
+            raise PublishError("Widersprüchliche Größen im unkomprimierten ZIP-Eintrag.")
+        # ZipExtFile schneidet vor der CRC-Prüfung bei file_size ab. Ein Byte
+        # Überlauf zulassen, damit ein gültiges Präfix keine Überlänge verdeckt.
+        bounded = copy(entry)
+        bounded.file_size = MAX_TEXT + 1
+        with archive.open(bounded) as stream:
             raw = stream.read(MAX_TEXT + 1)
         if len(raw) != entry.file_size:
             raise PublishError("Ungültige Dateigröße im ZIP.")
@@ -128,22 +137,24 @@ def render(run: dict, text: str) -> str:
 
 
 def existing(path: str) -> tuple[int | None, tuple[int, int]]:
-    matches = []
-    for page in api(path, pages=True):
-        if not isinstance(page, list):
-            raise PublishError("Ungültige Kommentarliste.")
+    matches = 0
+    comment_id = None
+    version = ""
+    for number in count(1):
+        page = api(f"{path}?per_page=100&page={number}", expected=list)
+        if not page:
+            break
         for comment in page:
             lines = comment["body"].split("\n", 2)
             if comment["user"]["login"] == "github-actions[bot]" and lines[0].removesuffix("\r") == MARKER:
-                matches.append((positive(comment["id"]), lines))
-    if len(matches) > 1:
+                matches += 1
+                comment_id = positive(comment["id"])
+                version = lines[1].removesuffix("\r") if len(lines) > 1 else ""
+    if matches > 1:
         raise PublishError("Mehrere passende Dossier-Kommentare im PR.")
-    if not matches:
-        return None, (0, 0)
-    comment_id, lines = matches[0]
-    if len(lines) < 2 or not lines[1].startswith("<!-- factory-run"):
+    if not version.startswith("<!-- factory-run"):
         return comment_id, (0, 0)
-    match = re.fullmatch(r"<!-- factory-run: ([1-9][0-9]*):([1-9][0-9]*) -->", lines[1].removesuffix("\r"))
+    match = re.fullmatch(r"<!-- factory-run: ([1-9][0-9]*):([1-9][0-9]*) -->", version)
     if not match:
         raise PublishError("Beschädigte Versionszeile im Dossier-Kommentar.")
     return comment_id, (int(match[1]), int(match[2]))

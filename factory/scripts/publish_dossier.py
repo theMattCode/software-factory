@@ -118,44 +118,86 @@ def download(base: str, run: dict) -> bytes:
 LOCAL_HEADER = struct.Struct("<4s2xHH4xIIIHH")
 END_RECORD = struct.Struct("<4sHHHHIIH")
 DESCRIPTOR = 0x08
+CENTRAL_HEADER = struct.Struct("<4s16xIIHHHH6xI")
+END64 = struct.Struct("<4sQ4xIIQQQQ")
+LOCATOR = struct.Struct("<4sIQI")
 
 
-def check_directory(data: bytes, archive: zipfile.ZipFile) -> None:
-    # zipfile liest das Verzeichnis nach Bytezahl und ignoriert die Eintragszahlen.
-    end = len(data) - len(archive.comment) - END_RECORD.size
+def directory_bounds(data: bytes, end: int) -> tuple[int, int]:
     sig, disk, first, here, total, length, offset, comment = END_RECORD.unpack_from(data, end)
-    if sig != b"PK\x05\x06" or disk or first or comment != len(archive.comment):
-        raise PublishError("Ungültiger ZIP-Abschluss.")
-    if data[end - 20:end - 16] == b"PK\x06\x07":
-        # ZIP64-Abschluss und Locator vor dem klassischen Abschluss.
-        end -= 56 + 20
-        signature, d, start, n, count64, size64, pos64 = struct.unpack_from("<4s12xIIQQQQ", data, end)
-        if (signature != b"PK\x06\x06" or d or start or n != 1 or count64 != 1
-                or here not in (1, 0xffff) or total not in (1, 0xffff)
-                or length not in (size64, 0xffffffff) or offset not in (pos64, 0xffffffff)):
-            raise PublishError("Widersprüchlicher ZIP64-Abschluss.")
-        length = size64
-    elif here != 1 or total != 1:
-        raise PublishError("Ungültige Eintragszahl im ZIP.")
-    if archive.start_dir + length != end:
-        raise PublishError("Ungültige Länge des ZIP-Verzeichnisses.")
+    if (sig != b"PK\x05\x06" or disk or first
+            or end + END_RECORD.size + comment != len(data)):
+        raise ValueError
+    # Erst die Grenzen prüfen. Auch ein Eintragskommentar kann die
+    # Locator-Signatur an der vermeintlichen Locator-Position enthalten.
+    if offset + length == end:
+        if here != 1 or total != 1:
+            raise ValueError
+        return offset, end
+
+    locator = end - LOCATOR.size
+    if locator < END64.size:
+        raise ValueError
+    sig, disk, pos, disks = LOCATOR.unpack_from(data, locator)
+    if sig != b"PK\x06\x07" or disk or disks != 1 or pos + END64.size > locator:
+        raise ValueError
+    sig, size, disk, first, n, count64, length64, offset64 = END64.unpack_from(data, pos)
+    if (sig != b"PK\x06\x06" or size < END64.size - 12 or pos + 12 + size != locator
+            or disk or first or n != 1 or count64 != 1 or offset64 + length64 != pos
+            or here not in (1, 0xffff) or total not in (1, 0xffff)
+            or length not in (length64, 0xffffffff) or offset not in (offset64, 0xffffffff)):
+        raise ValueError
+    return offset64, pos
 
 
-def local_zip64(extra: bytes) -> tuple[int, int]:
-    # APPNOTE 4.5.3 verlangt im lokalen ZIP64-Feld beide Größen.
+def zip64_extra(extra: bytes) -> bytes:
+    """Alle Zusatzfelder auf Vollständigkeit prüfen und ZIP64-Daten isolieren."""
     pos = 0
-    sizes = None
+    values = b""
     while pos < len(extra):
         kind, length = struct.unpack_from("<HH", extra, pos)
         pos += 4
-        if pos + length > len(extra) or (kind == 1 and sizes is not None):
-            raise PublishError("Ungültige ZIP-Zusatzfelder.")
+        if pos + length > len(extra):
+            raise ValueError
         if kind == 1:
-            sizes = struct.unpack("<QQ", extra[pos:pos + length])
+            if values or not length:
+                raise ValueError
+            values = extra[pos:pos + length]
         pos += length
-    if sizes is None:
-        raise PublishError("Fehlende ZIP64-Größen.")
-    return sizes
+    return values
+
+
+def checked_entry(data: bytes) -> tuple[zipfile.ZipInfo, int]:
+    # Ein Eintrag, ein Datenträger, lokaler Kopf am Anfang des Archivs.
+    end = data.rindex(b"PK\x05\x06")
+    directory, stop = directory_bounds(data, end)
+    sig, packed, size, name, extra, comment, disk, local = CENTRAL_HEADER.unpack_from(data, directory)
+    fields = directory + CENTRAL_HEADER.size
+    if (sig != b"PK\x01\x02" or fields + name + extra + comment != stop
+            or data[fields:fields + name] != b"dossier-kommentar.md"
+            or disk not in (0, 0xffff) or local not in (0, 0xffffffff)):
+        raise ValueError
+
+    # zipfile interpretiert Signaturen im Eintragskommentar ggf. als Locator.
+    # Nur für das Einlesen der Metadaten die geprüften Kommentarbereiche maskieren.
+    metadata = data[:stop - comment] + bytes(comment) + data[stop:end + END_RECORD.size]
+    with zipfile.ZipFile(io.BytesIO(metadata + bytes(len(data) - len(metadata)))) as archive:
+        entry, = archive.infolist()
+        if archive.start_dir != directory or entry.header_offset != 0:
+            raise ValueError
+    # ZIP64 enthält genau die per Platzhalter ausgewiesenen Werte in dieser Reihenfolge.
+    expected = b""
+    if size == 0xffffffff:
+        expected += struct.pack("<Q", entry.file_size)
+    if packed == 0xffffffff:
+        expected += struct.pack("<Q", entry.compress_size)
+    if local == 0xffffffff:
+        expected += bytes(8)
+    if disk == 0xffff:
+        expected += bytes(4)
+    if zip64_extra(entry.extra) != expected:
+        raise ValueError
+    return entry, directory
 
 
 def zip_payload(data: bytes, entry: zipfile.ZipInfo, directory: int) -> bytes:
@@ -166,13 +208,16 @@ def zip_payload(data: bytes, entry: zipfile.ZipInfo, directory: int) -> bytes:
     end = start + entry.compress_size
     if (signature != b"PK\x03\x04" or flags != entry.flag_bits or method != entry.compress_type
             or data[name:name + name_len] != b"dossier-kommentar.md" or end > directory):
-        raise PublishError("Ungültiger lokaler ZIP-Dateikopf.")
+        raise ValueError
 
+    sizes = zip64_extra(data[name + name_len:start])
     zip64 = 0xffffffff in (packed, size)
     if zip64:
         if packed != size:
-            raise PublishError("Unvollständige ZIP64-Platzhalter.")
-        size, packed = local_zip64(data[name + name_len:start])
+            raise ValueError
+        size, packed = struct.unpack("<QQ", sizes)
+    elif sizes:
+        raise ValueError
     expected = (entry.CRC, entry.compress_size, entry.file_size)
     # Bei genau einem Eintrag folgt direkt der optionale Deskriptor und
     # anschließend das Zentralverzeichnis. Auch die Signatur ist optional.
@@ -181,9 +226,9 @@ def zip_payload(data: bytes, entry: zipfile.ZipInfo, directory: int) -> bytes:
         values = struct.pack("<IQQ" if zip64 else "<III", *expected)
         if (descriptor not in (values, b"PK\x07\x08" + values)
                 or any(v not in (0, want) for v, want in zip((crc, packed, size), expected))):
-            raise PublishError("Ungültiger ZIP-Datendeskriptor.")
+            raise ValueError
     elif descriptor or (crc, packed, size) != expected:
-        raise PublishError("Widersprüchliche ZIP-Metadaten.")
+        raise ValueError
 
     # ZipExtFile schneidet bei der deklarierten Größe ab. Hier das tatsächliche
     # Ende des DEFLATE-Stroms prüfen, mit höchstens einem Byte Überlauf.
@@ -192,27 +237,26 @@ def zip_payload(data: bytes, entry: zipfile.ZipInfo, directory: int) -> bytes:
         decoder = zlib.decompressobj(-zlib.MAX_WBITS)
         raw = decoder.decompress(raw, MAX_TEXT + 1)
         if not decoder.eof or decoder.unused_data or decoder.unconsumed_tail:
-            raise PublishError("Ungültiger ZIP-Datenstrom.")
+            raise ValueError
     if len(raw) != entry.file_size or zlib.crc32(raw) != entry.CRC:
-        raise PublishError("Ungültige Größe oder Prüfsumme im ZIP.")
+        raise ValueError
     return raw
 
 
 def read_comment(data: bytes) -> str:
-    if len(data) > MAX_ARCHIVE:
-        raise PublishError("ZIP-Archiv ist zu groß.")
     try:
-        with zipfile.ZipFile(io.BytesIO(data)) as archive:
-            entry, = archive.infolist()
-            check_directory(data, archive)
-            # Nur DEFLATE-Optionen, Datendeskriptor und UTF-8-Flag zulassen.
-            if (entry.orig_filename != "dossier-kommentar.md" or entry.external_attr & 0x10
-                    or stat.S_IFMT(entry.external_attr >> 16) not in (0, stat.S_IFREG)
-                    or entry.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED)
-                    or entry.file_size > MAX_TEXT or entry.flag_bits & ~0x80e
-                    or not 0 <= entry.header_offset < archive.start_dir <= len(data)):
-                raise PublishError("Unerlaubter ZIP-Eintrag.")
-            raw = zip_payload(data, entry, archive.start_dir)
+        if len(data) > MAX_ARCHIVE:
+            raise ValueError
+        # Nullfüllung vor dem Archiv ist zulässig, weitere Nutzdaten sind es nicht.
+        data = data.lstrip(b"\0")
+        entry, directory = checked_entry(data)
+        # Nur DEFLATE-Optionen, Datendeskriptor und UTF-8-Flag zulassen.
+        if (entry.orig_filename != "dossier-kommentar.md" or entry.external_attr & 0x10
+                or stat.S_IFMT(entry.external_attr >> 16) not in (0, stat.S_IFREG)
+                or entry.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED)
+                or entry.file_size > MAX_TEXT or entry.flag_bits & ~0x80e):
+            raise ValueError
+        raw = zip_payload(data, entry, directory)
     except (zipfile.BadZipFile, ValueError, OSError, struct.error, zlib.error, NotImplementedError):
         raise PublishError("Ungültiges ZIP-Archiv.") from None
     try:

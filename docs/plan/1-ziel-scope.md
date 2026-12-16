@@ -1,23 +1,17 @@
 ---
 ebene: 1
-status: entwurf
+status: ready
 ---
-# Ebene 1: Ziel und Scope
-
 ```mermaid
 flowchart LR
-  nutzer([Nutzer])
-  system[Unser System]
-  extern[[Externes System]]
-  nutzer --> system
-  system --> extern
+  author([PR-Autor]) -->|Änderung| github[GitHub]
+  github -->|Workflow| factory[Software Factory]
+  factory -->|Dossier-Kommentar| github
+  reader([Reviewer]) -->|liest Dossier| github
 ```
 
-## Ziel
-<!-- Was soll erreicht werden? Ein bis drei Sätze. -->
+# T1 · Dossier im GitHub-PR
 
-## Nicht-Ziele
-<!-- Was ausdrücklich nicht. -->
-
-## Stakeholder
-<!-- Wer ist betroffen, wer entscheidet? -->
+Reviewer und PR-Autoren sollen nach jedem abgeschlossenen internen PR-Lauf mit Dossier das aktuelle Dossier
+am selben Kommentar finden. Andere Bot-Kommentare und Beiträge von Menschen bleiben erhalten.
+GitLab, das Löschen alter Kommentare und Änderungen an Gate und Freigabe sind ausgeschlossen.

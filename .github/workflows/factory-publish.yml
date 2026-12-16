@@ -1,0 +1,31 @@
+name: factory-publish
+
+on:
+  workflow_run:
+    workflows: [factory]
+    types: [completed]
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: write
+    concurrency:
+      group: factory-publish-${{ github.event.workflow_run.pull_requests[0].number || github.run_id }}
+      queue: max
+    steps:
+      - name: Dossier vom Standardbranch aus veröffentlichen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          if ! gh api -H 'Accept: application/vnd.github.raw+json' \
+              "repos/$GITHUB_REPOSITORY/contents/factory/scripts/publish_dossier.py?ref=$GITHUB_SHA" \
+              > "$RUNNER_TEMP/publish_dossier.py" 2>/dev/null; then
+            echo "Publisher konnte nicht geladen werden." >&2
+            exit 1
+          fi
+          python3 -I "$RUNNER_TEMP/publish_dossier.py"

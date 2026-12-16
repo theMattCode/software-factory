@@ -14,6 +14,8 @@ import yaml
 from common import SEVERITIES, active_profile, git, load_config, load_results, match_any
 from mermaid_diff import diff_markdown
 
+MARKER = "<!-- factory-dossier -->"
+TRUNCATED = "\n\n_… gekürzt. Vollständiges Dossier im Workflow-Artefakt `dossier`._\n"
 ICON = {"pass": "✅", "fail": "❌", "missing": "⚠️"}
 SEV_ICON = {"blocker": "🛑", "major": "🟠", "minor": "🔹"}
 LEVEL_NAME = {"scope": "Ebene 1 · Ziel und Scope", "architektur": "Ebene 2 · Architektur",
@@ -210,9 +212,9 @@ def section_approval(profile: dict) -> list[str]:
 
 
 def build(source, results: dict, gate: dict, risk: dict, cfg: dict, profile: dict,
-          checks_ok: bool = True, checks_report: str = "") -> str:
+          checks_ok: bool = True, checks_report: str = "") -> tuple[str, str]:
     full = profile.get("dossier") == "full"
-    out = [f"# Review-Dossier · Profil `{profile['name']}` · Stufe `{risk.get('stage', '?')}`", ""]
+    out = [MARKER, f"# Review-Dossier · Profil `{profile['name']}` · Stufe `{risk.get('stage', '?')}`", ""]
     out += section_ampel(results, cfg["reviewers"], gate, risk, checks_ok)
     out += section_vorher_nachher(source, cfg, full)
     out += section_findings(results, {a["id"] for a in gate.get("accepted", [])})
@@ -223,12 +225,13 @@ def build(source, results: dict, gate: dict, risk: dict, cfg: dict, profile: dic
         out += section_scope(results)
     if risk.get("human_review"):
         out += section_approval(profile)
+    report = []
     if checks_report:
-        out += ["<details><summary>Bericht der deterministischen Checks</summary>", "", checks_report[:15_000], "",
+        report = ["<details><summary>Bericht der deterministischen Checks</summary>", "", checks_report[:15_000], "",
                 "</details>", ""]
-    out += ["<details><summary>Code-Diff (Übersicht)</summary>", "", "```", source.stat().rstrip(), "```", "",
+    diff = ["<details><summary>Code-Diff (Übersicht)</summary>", "", "```", source.stat().rstrip(), "```", "",
             "</details>", ""]
-    return "\n".join(out)
+    return "\n".join(out + report + diff), "\n".join(out + diff)
 
 
 def main() -> None:
@@ -253,15 +256,16 @@ def main() -> None:
     load = lambda p: json.loads(Path(p).read_text(encoding="utf-8")) if p and Path(p).exists() else {}
     report = Path(args.checks_report).read_text(encoding="utf-8") if args.checks_report and Path(args.checks_report).exists() else ""
 
-    text = build(source, load_results(args.results), load(args.gate), load(args.risk), cfg, prof,
-                 args.checks_status == "success", report)
+    limit = min(args.max_chars, 60_000)
+    if limit < len(MARKER) + len(TRUNCATED):
+        ap.error("--max-chars zu klein für Marker und Kürzungshinweis")
+    text, comment = build(source, load_results(args.results), load(args.gate), load(args.risk), cfg, prof,
+                          args.checks_status == "success", report)
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out).write_text(text, encoding="utf-8")
-    if len(text) > args.max_chars:
-        short = text[: args.max_chars] + "\n\n_… gekürzt. Vollständiges Dossier im Workflow-Artefakt `dossier`._\n"
-        Path(args.out).with_name("dossier-kommentar.md").write_text(short, encoding="utf-8")
-    else:
-        Path(args.out).with_name("dossier-kommentar.md").write_text(text, encoding="utf-8")
+    if len(comment) > limit:
+        comment = comment[:limit - len(TRUNCATED)] + TRUNCATED
+    Path(args.out).with_name("dossier-kommentar.md").write_text(comment, encoding="utf-8")
     print(f"Dossier geschrieben: {args.out} ({len(text)} Zeichen)")
 
 

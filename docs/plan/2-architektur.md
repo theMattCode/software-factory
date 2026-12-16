@@ -31,7 +31,7 @@ flowchart LR
 
 # Grenzen und Datenfluss
 
-Die [ADRs 0004 bis 0014](../adr/0004-lokale-factory.md) bestimmen das Verhalten.
+Die [ADRs 0004 bis 0015](../adr/0004-lokale-factory.md) bestimmen das Verhalten.
 Die folgenden Bausteine beschreiben Verantwortlichkeiten. Konkrete Verträge
 und Schutzmechanismen stehen zum [Refinement](offene-fragen.yaml).
 
@@ -67,7 +67,8 @@ und Schutzmechanismen stehen zum [Refinement](offene-fragen.yaml).
    Bei Teilerfolg den tatsächlichen Remote-Zustand feststellen. Niemals einen
    fremden Branch überschreiben oder einen zweiten PR auf Verdacht erzeugen.
 6. **Freigabe** · Nach grünem Gate bestätigt der Nutzer in beiden Profilen
-   die Vorschau vor dem ersten Push ([ADR-0014](../adr/0014-veroeffentlichung.md)). Im Firmenprofil bleibt der Release separat gesperrt,
+   die Vorschau vor dem ersten Push ([ADR-0014](../adr/0014-veroeffentlichung.md)). Die Zuständigkeit folgt
+   [CODEOWNERS im Basisbranch](../adr/0015-codeowners.md). Im Firmenprofil bleibt der Release separat gesperrt,
    bis die menschliche Prüfung für den aktuellen Head belegt ist. Die Factory
    kann manuelle GitHub-Merges weder verhindern noch als Freigabe werten.
 7. **Dienst** · Ab 0.2 nutzt er dieselbe Vergabe, Nachweisprüfung und Laufakte.
@@ -100,8 +101,9 @@ flowchart LR
   duration[LF-24 entschieden] --> sameRun[B · Gleicher Aufruf und Prüfstand im selben Lauf]
   state[LF-15 entschieden] --> resume[B · Automatisch fortsetzen oder nachfragen]
   publish[LF-16 entschieden] --> confirm[A · Vor erstem Push bestätigen]
-  approval[LF-17 Freigabe] --> list[A · Lokale Liste]
-  approval --> team[B · GitHub-Team]
+  approval[LF-17 entschieden] --> owners[C · CODEOWNERS im Zielrepo]
+  draft[LF-25 Ready for review] --> manual[A · Nutzer auf GitHub]
+  draft --> factory[B · Factory nach gesonderter Bestätigung]
   daemon[LF-18 Dienst] --> login[A · Bei Anmeldung]
   daemon --> process[B · Explizit starten]
 ```

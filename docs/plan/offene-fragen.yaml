@@ -188,8 +188,10 @@ fragen:
     optionen:
       - "A – Berechtigte GitHub-Identitäten lokal je Projekt hinterlegen. Keine Teamabfrage, manuelle Pflege bei Wechseln."
       - "B – Mitgliedschaft in einem ausdrücklich ausgewählten GitHub-Team prüfen. Zentrale Pflege, zusätzliche Leserechte und Abhängigkeit von GitHub."
-    status: offen
-    entscheidung: ""
+      - "C – Bestehende CODEOWNERS im Zielrepo nutzen. Pfadabhängige Zuständigkeit ohne doppelte Pflege, automatische Anforderung erst bei Ready for review."
+    status: entschieden
+    entscheidung: "C – GitHub ermittelt die Zuständigen automatisch über CODEOWNERS im Zielrepository. Keine zusätzliche Factory-Liste oder separate Teamkonfiguration."
+    adr: docs/adr/0015-codeowners.md
   - id: LF-18
     ebene: architektur
     frage: Wie soll der Dienst ab 0.2 mit lokalen Rechten starten und ausstehende Entscheidungen vorlegen?
@@ -261,3 +263,13 @@ fragen:
     status: entschieden
     entscheidung: "B – Nur im aktuellen Factory-Lauf bei identischem Prüfkommando, identischen Argumenten, Netzwerkziel, Zweck und Prüfstand wiederverwenden. Vor jeder Wiederholung abgleichen, sonst erneut fragen."
     adr: docs/adr/0012-lokale-sandbox.md
+  - id: LF-25
+    ebene: architektur
+    frage: Wer setzt den geschäftlichen Entwurfs-PR auf Ready for review und löst damit die CODEOWNERS-Anfragen aus?
+    kritisch: true
+    runde: 1
+    optionen:
+      - "A – Der Nutzer wechselt selbst auf GitHub. Volle Kontrolle über den Zeitpunkt, zusätzlicher manueller Schritt."
+      - "B – Die Factory wechselt nach gesonderter ausdrücklicher Bestätigung für den aktuellen PR und Head. Direkt über die CLI möglich, zusätzlicher GitHub-Schreibzugriff."
+    status: offen
+    entscheidung: ""

@@ -1,15 +1,17 @@
 """Veröffentlicht genau ein Dossier aus einem abgeschlossenen Factory-Lauf."""
 from __future__ import annotations
 
+import hashlib
 import io
 import json
 import os
 import re
 import stat
+import struct
 import subprocess
 import sys
 import zipfile
-from copy import copy
+import zlib
 from datetime import datetime
 from itertools import count
 from pathlib import Path
@@ -48,12 +50,15 @@ def api(path: str, *, pages: bool = False, method: str = "GET", body: str | None
         raise PublishError("GitHub-API-Aufruf fehlgeschlagen.") from None
     if path.endswith("/zip"):
         return result.stdout
-    data = json.loads(result.stdout.decode("utf-8"))
+    try:
+        data = json.loads(result.stdout.decode("utf-8"))
+    except (ValueError, RecursionError):
+        raise PublishError("Ungültiges JSON in der GitHub-API-Antwort.") from None
     if pages:
         if not isinstance(data, list) or not data:
             raise PublishError("GitHub lieferte keine gültigen Seiten.")
     elif not isinstance(data, expected):
-        raise PublishError("Ungültige GitHub-Antwort.")
+        raise PublishError("Ungültige JSON-Struktur in der GitHub-API-Antwort.")
     return data
 
 
@@ -68,6 +73,10 @@ def context(repo: str) -> tuple[dict, int]:
             and re.fullmatch("[0-9a-f]{40}", run["head_sha"])
             and isinstance(run["pull_requests"], list) and len(run["pull_requests"]) == 1):
         raise PublishError("Kein abgeschlossener Factory-Lauf für genau einen internen PR.")
+    for key in ("id", "run_number", "run_attempt"):
+        positive(run[key])
+    if timestamp(run["run_started_at"]) > timestamp(run["updated_at"]):
+        raise PublishError("Ungültiges Zeitfenster.")
     return run, positive(run["pull_requests"][0]["number"])
 
 
@@ -78,7 +87,7 @@ def timestamp(value: str) -> datetime:
 
 
 def download(base: str, run: dict) -> bytes:
-    pages = api(f"{base}/actions/runs/{positive(run['id'])}/artifacts", pages=True)
+    pages = api(f"{base}/actions/runs/{run['id']}/artifacts", pages=True)
     name = f"dossier-comment-{run['run_attempt']}"
     artifacts = []
     for page in pages:
@@ -99,28 +108,66 @@ def download(base: str, run: dict) -> bytes:
     return api(f"{base}/actions/artifacts/{positive(item['id'])}/zip")
 
 
+# Lokaler Dateikopf nach ZIP APPNOTE 4.3.7, ohne Version und Zeitstempel.
+LOCAL_HEADER = struct.Struct("<4s2xHH4xIIIHH")
+DESCRIPTOR = 0x08
+
+
+def zip_payload(data: bytes, entry: zipfile.ZipInfo, directory: int) -> bytes:
+    signature, flags, method, crc, packed, size, name_len, extra_len = LOCAL_HEADER.unpack_from(
+        data, entry.header_offset)
+    name = entry.header_offset + LOCAL_HEADER.size
+    start = name + name_len + extra_len
+    end = start + entry.compress_size
+    if (signature != b"PK\x03\x04" or flags != entry.flag_bits or method != entry.compress_type
+            or data[name:name + name_len] != b"dossier-kommentar.md" or end > directory):
+        raise PublishError("Ungültiger lokaler ZIP-Dateikopf.")
+
+    expected = (entry.CRC, entry.compress_size, entry.file_size)
+    # Bei genau einem Eintrag folgt direkt der optionale Deskriptor und
+    # anschließend das Zentralverzeichnis. Auch die Signatur ist optional.
+    descriptor = data[end:directory]
+    if flags & DESCRIPTOR:
+        values = struct.pack("<III", *expected)
+        if (descriptor not in (values, b"PK\x07\x08" + values)
+                or any(v not in (0, want) for v, want in zip((crc, packed, size), expected))):
+            raise PublishError("Ungültiger ZIP-Datendeskriptor.")
+    elif descriptor or (crc, packed, size) != expected:
+        raise PublishError("Widersprüchliche ZIP-Metadaten.")
+
+    # ZipExtFile schneidet bei der deklarierten Größe ab. Hier das tatsächliche
+    # Ende des DEFLATE-Stroms prüfen, mit höchstens einem Byte Überlauf.
+    raw = data[start:end]
+    if method == zipfile.ZIP_DEFLATED:
+        decoder = zlib.decompressobj(-zlib.MAX_WBITS)
+        raw = decoder.decompress(raw, MAX_TEXT + 1)
+        if not decoder.eof or decoder.unused_data or decoder.unconsumed_tail:
+            raise PublishError("Ungültiger ZIP-Datenstrom.")
+    if len(raw) != entry.file_size or zlib.crc32(raw) != entry.CRC:
+        raise PublishError("Ungültige Größe oder Prüfsumme im ZIP.")
+    return raw
+
+
 def read_comment(data: bytes) -> str:
     if len(data) > MAX_ARCHIVE:
-        raise PublishError("Kommentararchiv ist zu groß.")
-    with zipfile.ZipFile(io.BytesIO(data)) as archive:
-        entry, = archive.infolist()
-        # GitHub-ZIPs können ohne Unix-Dateityp geliefert werden.
-        if (entry.orig_filename != "dossier-kommentar.md" or entry.external_attr & 0x10
-                or stat.S_IFMT(entry.external_attr >> 16) not in (0, stat.S_IFREG)
-                or entry.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED)
-                or entry.file_size > MAX_TEXT or entry.flag_bits & 1):
-            raise PublishError("Unerlaubter ZIP-Eintrag.")
-        if entry.compress_type == zipfile.ZIP_STORED and entry.compress_size != entry.file_size:
-            raise PublishError("Widersprüchliche Größen im unkomprimierten ZIP-Eintrag.")
-        # ZipExtFile schneidet vor der CRC-Prüfung bei file_size ab. Ein Byte
-        # Überlauf zulassen, damit ein gültiges Präfix keine Überlänge verdeckt.
-        bounded = copy(entry)
-        bounded.file_size = MAX_TEXT + 1
-        with archive.open(bounded) as stream:
-            raw = stream.read(MAX_TEXT + 1)
-        if len(raw) != entry.file_size:
-            raise PublishError("Ungültige Dateigröße im ZIP.")
-    text = raw.decode("utf-8")
+        raise PublishError("ZIP-Archiv ist zu groß.")
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as archive:
+            entry, = archive.infolist()
+            # Nur DEFLATE-Optionen, Datendeskriptor und UTF-8-Flag zulassen.
+            if (entry.orig_filename != "dossier-kommentar.md" or entry.external_attr & 0x10
+                    or stat.S_IFMT(entry.external_attr >> 16) not in (0, stat.S_IFREG)
+                    or entry.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED)
+                    or entry.file_size > MAX_TEXT or entry.flag_bits & ~0x80e
+                    or not 0 <= entry.header_offset < archive.start_dir <= len(data)):
+                raise PublishError("Unerlaubter ZIP-Eintrag.")
+            raw = zip_payload(data, entry, archive.start_dir)
+    except (zipfile.BadZipFile, ValueError, OSError, struct.error, zlib.error, NotImplementedError):
+        raise PublishError("Ungültiges ZIP-Archiv.") from None
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        raise PublishError("Ungültiges UTF-8 im Kommentar.") from None
     first, _, rest = text.partition("\n")
     if len(text) > MAX_CHARS or first.removesuffix("\r") != MARKER:
         raise PublishError("Dossiermarker fehlt oder Kommentar ist zu lang.")
@@ -136,34 +183,52 @@ def render(run: dict, text: str) -> str:
     return header + content[:MAX_CHARS - len(header) - len(footer)] + footer
 
 
-def existing(path: str) -> tuple[int | None, tuple[int, int]]:
-    matches = 0
+def scan(path: str) -> tuple[bytes, int | None, tuple[int, int]]:
+    ids = hashlib.sha256()
     comment_id = None
-    version = ""
+    version = (0, 0)
     for number in count(1):
         page = api(f"{path}?per_page=100&page={number}", expected=list)
         if not page:
             break
         for comment in page:
+            current_id = positive(comment["id"])
+            ids.update(f"{current_id}\n".encode("ascii"))
             lines = comment["body"].split("\n", 2)
-            if comment["user"]["login"] == "github-actions[bot]" and lines[0].removesuffix("\r") == MARKER:
-                matches += 1
-                comment_id = positive(comment["id"])
-                version = lines[1].removesuffix("\r") if len(lines) > 1 else ""
-    if matches > 1:
-        raise PublishError("Mehrere passende Dossier-Kommentare im PR.")
+            if comment["user"]["login"] != "github-actions[bot]" or lines[0].removesuffix("\r") != MARKER:
+                continue
+            if comment_id is not None:
+                raise PublishError("Mehrere passende Dossier-Kommentare im PR.")
+            comment_id = current_id
+            if len(lines) > 1:
+                version = parse_version(lines[1].removesuffix("\r"))
+    return ids.digest(), comment_id, version
+
+
+def parse_version(version: str) -> tuple[int, int]:
     if not version.startswith("<!-- factory-run"):
-        return comment_id, (0, 0)
+        return (0, 0)
     match = re.fullmatch(r"<!-- factory-run: ([1-9][0-9]*):([1-9][0-9]*) -->", version)
     if not match:
         raise PublishError("Beschädigte Versionszeile im Dossier-Kommentar.")
-    return comment_id, (int(match[1]), int(match[2]))
+    return int(match[1]), int(match[2])
+
+
+def existing(path: str) -> tuple[int | None, tuple[int, int]]:
+    first = scan(path)
+    if first != scan(path):
+        raise PublishError("Die Kommentarliste hat sich während der Suche geändert.")
+    _, comment_id, version = first
+    return comment_id, version
 
 
 def publish() -> None:
-    repo = os.environ["GITHUB_REPOSITORY"]
-    run, number = context(repo)
-    version = positive(run["run_number"]), positive(run["run_attempt"])
+    try:
+        repo = os.environ["GITHUB_REPOSITORY"]
+        run, number = context(repo)
+    except (KeyError, TypeError, OSError, ValueError, RecursionError, PublishError):
+        raise PublishError("Ungültiges oder unvollständiges GitHub-Ereignis.") from None
+    version = run["run_number"], run["run_attempt"]
     base = f"repos/{repo}"
     body = render(run, read_comment(download(base, run)))
     path = f"{base}/issues/{number}/comments"
@@ -192,4 +257,4 @@ if __name__ == "__main__":
         sys.exit(str(error))
     except Exception:
         # Auch Parser- und ZIP-Fehler können fremden Text enthalten.
-        sys.exit("Veröffentlichung fehlgeschlagen. Ereignis, API-Antwort oder ZIP ungültig.")
+        sys.exit("Veröffentlichung fehlgeschlagen. Unerwartete API-Antwort.")

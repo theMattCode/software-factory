@@ -54,4 +54,5 @@ einen Hinweis verworfen hat.
 Für beide Profile gelten die Regeln aus [ADR-0004](0004-lokale-factory.md).
 Nach Änderungen prüft die Factory den neuen Stand lokal. Nur bei grünem Gate
 aktualisiert sie den bestehenden PR und dessen [Zusammenfassung](0005-lokale-pruefergebnisse.md).
-Die Ziel-CI bleibt unverändert. Der Zeitpunkt der Abfragen ist unter LF-11 offen.
+Die Ziel-CI bleibt unverändert. Der [lokale Hintergrunddienst](0010-hintergrunddienst.md)
+fragt die offenen PRs regelmäßig ab, auch wenn der Chat geschlossen ist.

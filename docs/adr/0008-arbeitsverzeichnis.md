@@ -44,6 +44,8 @@ eines anderen Laufs wird nicht automatisch zur Basis.
 ## Aufbewahrung und Bereinigung
 
 Nach der PR-Erstellung bleibt der Worktree für Nacharbeiten verfügbar.
+Der [lokale Hintergrunddienst](0010-hintergrunddienst.md) prüft den Merge-Status
+und übernimmt die Bereinigung.
 Die Factory entfernt ihn automatisch erst, wenn der Auftrag erfolgreich war
 und sie den Merge des zugehörigen PR im richtigen Zielrepository bestätigt hat.
 Ein ohne Merge geschlossener PR oder ein unbekannter GitHub-Status reicht

@@ -122,6 +122,17 @@ fragen:
     optionen:
       - "A – Während einer aktiven Factory-Sitzung regelmäßig prüfen und beim nächsten Start nachholen. Kein Hintergrunddienst, dafür Pausen zwischen Sitzungen."
       - "B – Lokaler Hintergrunddienst mit regelmäßigen Abfragen. Erkennt Kommentare auch bei geschlossenem Chat, erfordert Einrichtung und laufenden Rechner."
+    status: entschieden
+    entscheidung: "B – Ein lokaler Hintergrunddienst erkennt neue Review-Kommentare und bestätigte Merges. Er räumt die zugehörigen Factory-Worktrees nach LF-9 auf."
+    adr: docs/adr/0010-hintergrunddienst.md
+  - id: LF-12
+    ebene: features
+    frage: Wie erfährt der Nutzer bei geschlossenem Chat von ausstehenden Entscheidungen im Firmenprofil?
+    kritisch: false
+    runde: 1
+    optionen:
+      - "A – Lokale Benachrichtigung ohne Projektdetails und Wiedervorlage über CLI oder Skill. Zeitnah sichtbar, benötigt Systembenachrichtigungen."
+      - "B – Nur Wiedervorlage über CLI oder Skill. Keine Unterbrechung, Entscheidungen warten bis zum nächsten Aufruf."
     status: offen
     entscheidung: ""
 # Beispiel:

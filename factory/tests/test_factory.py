@@ -167,7 +167,7 @@ def test_human_review_modes():
 
 
 # ---------- Planung ----------
-PLAN = Path(__file__).resolve().parents[2] / "docs" / "plan"
+PLAN = Path(__file__).resolve().parents[2] / "docs" / "vorlagen" / "plan"
 
 
 def test_template_plan_ok_in_plan_stage():

@@ -196,3 +196,43 @@ fragen:
       - "B – Explizit gestarteter Benutzerprozess mit denselben lokalen Hinweisen. Einfacher portierbar, nach Neustart manuell starten."
     status: offen
     entscheidung: ""
+  - id: LF-19
+    ebene: architektur
+    frage: Wie drückt eine einzelne Review-Rolle ihr Veto aus?
+    kritisch: true
+    runde: 1
+    optionen:
+      - "A – Blocker ist das Veto. Bestehendes Schema genügt, privat bleibt Major eine Warnung. Keine separate Vetokennzeichnung."
+      - "B – Zusätzlich ein ausdrückliches Vetofeld. Auch ohne Blocker möglich, erfordert neue Schemaversion und angepasste Rollen."
+    status: offen
+    entscheidung: ""
+  - id: LF-20
+    ebene: architektur
+    frage: Welche Zeitgrenzen gelten für automatische Schritte und später für die Überwachung?
+    kritisch: true
+    runde: 1
+    optionen:
+      - "A – Einheitliche Grenzen als Pilotvorschlag. Je Modell oder Check 30 Minuten, je GitHub-Aufruf 60 Sekunden, Abfrage alle 5 Minuten, Eskalation nach 24 Stunden. Einfach prüfbar, für lange Builds knapp."
+      - "B – Lokale Vorgaben je Projekt vor dem ersten Lauf verlangen. Für große Builds anpassbar, mehr Einrichtungsaufwand."
+    status: offen
+    entscheidung: ""
+  - id: LF-21
+    ebene: architektur
+    frage: Welche Details dürfen die Skills aus der gemeinsamen Übersicht und aus Laufakten an Chats geben?
+    kritisch: true
+    runde: 1
+    optionen:
+      - "A – Je Profil freigegebene Empfänger und Felder. Andere Chats sehen nur die Anzahl, Details bleiben über die lokale CLI verfügbar. Geringe Streuung, eingeschränkte Ansicht."
+      - "B – Je Abruf lokal Empfänger und konkrete Felder bestätigen. Feine Kontrolle, wiederholte Dialoge. Ohne Bestätigung nur die Anzahl."
+    status: offen
+    entscheidung: ""
+  - id: LF-22
+    ebene: architektur
+    frage: Wie belegen wir vor dem Push die Eignung der bestehenden Ziel-CI für automatisch erzeugte Änderungen?
+    kritisch: true
+    runde: 1
+    optionen:
+      - "A – Projektverantwortliche bestätigen lokal die geprüften Push- und PR-Ausführungspfade je Stand. Wenig Integration, manuelle Neubewertung bei Änderungen."
+      - "B – Zunächst ausschließlich ausgewählte Testprojekte ohne privilegierte Ausführung zulassen. Kleinere Angriffsfläche, später weitere Projekte einzeln klären."
+    status: offen
+    entscheidung: ""

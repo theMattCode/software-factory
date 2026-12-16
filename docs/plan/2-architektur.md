@@ -107,3 +107,70 @@ des zulässigen Kontexts je Profil. Bei unklarer Datenfreigabe anhalten.
 Die genaue Auswahl der Dateien, Prüfkommandos und erlaubten Empfänger gehört
 zur Ausarbeitung von LF-14. Ein grüner Test mit synthetischen Projekten
 autorisiert keine Übertragung echter Projektdaten.
+
+## Refinement nach den ersten Planreviews
+
+```mermaid
+flowchart LR
+  veto[LF-19 Veto] --> blocker[A · Blocker]
+  veto --> field[B · Zusätzliches Feld]
+  time[LF-20 Fristen] --> fixed[A · Einheitlich]
+  time --> perproject[B · Pro Projekt]
+  data[LF-21 Skill-Ausgabe] --> policy[A · Profilregel]
+  data --> once[B · Einzelfreigabe]
+  ci[LF-22 Ziel-CI] --> owner[A · Projektbestätigung]
+  ci --> pilot[B · Beschränkter Pilot]
+```
+
+Die folgenden Anforderungen sind Vorschläge zur Abnahme der offenen Verträge.
+
+- **LF-13** · Die CLI versioniert Aufruf und Antwort gemeinsam. Beide Skills
+  prüfen vor jedem Auftrag die angebotene Hauptversion. Bei fehlender oder
+  inkompatibler Version ohne Seiteneffekt stoppen. Innerhalb einer Hauptversion
+  nur optionale Felder ergänzen. Unbekannte Zustände erlauben keine Aktion.
+  Fehler zeigen Schritt, sichere Ursache und Auftragsstatus im erlaubten Kontext.
+- **LF-14 und LF-21** · Rückgaben an Chats sind eigene Datenübermittlungen,
+  auch bei Statusabfragen. Der lokale Vermittler prüft Empfänger und Felder pro
+  Projekt vor Ausgabe. Ohne belastbare Berechtigung nur eine Gesamtzahl, keine
+  identifizierenden Fehlertexte. Die vollständige Übersicht bleibt lokal.
+  Ein Skill darf diese Sperre auch über direkte Dateizugriffe nicht umgehen.
+- **LF-15** · Vergabe, Grenzverletzung, Gate, Zustimmung, Veröffentlichung und
+  Bereinigung mit Laufreferenz, Typ, Zeitpunkt, Ergebnis und festem Grundcode
+  protokollieren. Keine Freitexte, Personen oder Zugangsdaten im Ereignisprotokoll.
+- **LF-16 und LF-22** · Vom ersten Git-Aufruf bis zur Bereinigung kontrolliert
+  die Factory Konfiguration und Ausführung. Keine projektspezifischen Hooks,
+  Filter oder externen Helfer im privilegierten Kontext. Schreibrechte nur
+  für den autorisierten Remote-Schritt. Bereits ein Push kann die Ziel-CI
+  mit eigenen Rechten ausführen. Unbekannte, geänderte oder ungeeignete
+  Ausführungspfade sperren die Veröffentlichung bis zur Prüfung.
+- **Konkurrenz** · Nur die geprüfte Commit-ID übertragen. Branch serverseitig
+  nur bei Abwesenheit anlegen, später nur vom erwarteten Remote-Head aus
+  fortschreiben, ohne fremde Commits zu verwerfen. Push und PR bilden keine
+  atomare Einheit. Ziel, Basis, Head, PR-Zuordnung und Zusammenfassung nach
+  jedem Schreiben erneut lesen. Bei Konflikt möglichen Teilerfolg anzeigen,
+  alle weiteren Schreibaktionen sperren und erneut prüfen. Keine automatische
+  Rücknahme fremder Änderungen. Bei unklarer Antwort zuerst abgleichen.
+- **LF-20** · Bei Ablauf der jeweiligen Grenze den Aufruf abbrechen, lokale
+  Unterprozesse beenden, Nachweis als unvollständig markieren und Fehlerdossier
+  sichern. Bis zum belegten Ende bleibt die Reservierung gesperrt. Externe
+  Teilerfolge abgleichen. Menschliche Entscheidungen verfallen dadurch nicht.
+  Ab 0.2 je PR höchstens eine aktive Abfrage, nächster Versuch frühestens im
+  Folgeintervall und unter Beachtung vorgegebener Wartezeiten. Letzten Erfolg
+  und Störung lokal anzeigen. Bei erreichbarem Dienst einmal je Intervall prüfen.
+  Eskalation ab erstmaligem Warten auf Freigabe des jeweiligen Head messen.
+
+### LF-19 · Entscheidungstabelle für beide Phasen einschließlich Nacharbeit
+
+Das Rollenurteil `fail` fasst Major und Blocker zusammen. Die vorgeschlagene
+Gate-Regel wertet die konkreten Befunde aus. Inkonsistente Urteile sperren.
+
+| Gültiges Ergebnis aller Rollen | Privat | Firma |
+|---|---|---|
+| Nur Minor oder keine Befunde | weiter | weiter |
+| Major ohne Blocker und ohne zusätzliches Veto | Warnung, weiter | Stopp |
+| Blocker einer Rolle | Stopp | Stopp |
+| Zusätzliches Veto einer Rolle, nur Option B | Stopp | Stopp |
+
+Bei A ist ausschließlich ein Blocker das Veto. Bei B erfordert der versionierte
+Ergebnisvertrag eine ausdrückliche Angabe je Rolle. Ein fehlender oder ungültiger
+Nachweis sperrt unabhängig von dieser Tabelle. Alle übrigen Gates gelten weiter.

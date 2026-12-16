@@ -19,7 +19,11 @@ stateDiagram-v2
   PR --> Warten: Firma
   Warten --> Freigabe: gueltiges Review
   PR --> Nacharbeit: privat ab 0.2
-  Warten --> Nacharbeit: Vorschlag angenommen ab 0.2
+  Warten --> Vorschlag: Hinweis ab 0.2
+  Vorschlag --> Nacharbeit: Zustimmung bei aktuellem Stand
+  Vorschlag --> Warten: Ablehnung
+  Warten --> Aufraeumpruefung: Merge ohne Freigabe
+  Vorschlag --> Aufraeumpruefung: Merge entwertet Vorschlag
   Nacharbeit --> Umsetzung: Auftrag und Stand aktuell
   PR --> Aufraeumpruefung: Merge ab 0.2
   Freigabe --> Aufraeumpruefung: Merge ab 0.2
@@ -29,7 +33,7 @@ stateDiagram-v2
 
 ## Als Entwickler möchte ich aus jedem Einstieg sicher starten
 
-- AK-1 · CLI und beide Skills liefern für dasselbe Ziel und denselben Auftrag dieselben Profilregeln, Statusarten und Zugriff auf dieselbe Laufakte. Kein Einstieg umgeht ein Gate.
+- AK-1 · CLI und beide Skills liefern für dasselbe Ziel und denselben Auftrag dieselben Profilregeln, Statusarten und Zugriff auf dieselbe Laufakte. Kein Einstieg umgeht ein Gate. Inkompatible Versionen stoppen vor dem Start. Fehler nennen Schritt, Ursache und Status nur im berechtigten Kontext.
 - AK-2 · Vor dem ersten Factory-Modellaufruf greift eine eindeutige lokale Repo- oder Org-Zuordnung. Bei fehlender Zuordnung nachfragen und Auswahl speichern. Bei Konflikt beide anzeigen und nur für diesen Lauf entscheiden lassen. Bis zur Klärung kein Modellaufruf. Privat nutzt Claude, Firma Codex.
 - AK-3 · Drei zeitgleiche Starts im selben sauberen Repo ergeben drei Branches ab vereinbarter Basis, einen bestehenden Checkout und zwei eigene Worktrees. Gleichnamige Repos verschiedener Eigentümer bleiben unabhängig.
 - AK-4 · Bei vorgemerkten, weiteren oder neuen nicht ignorierten Änderungen einen eigenen Worktree anlegen. Branch, Index und Dateien des Originals bleiben unverändert, auch bei Fehler. Kein Stash, kein Sicherungscommit, kein Ausweichen bei Fehler.
@@ -37,23 +41,23 @@ stateDiagram-v2
 ## Als Auftraggeber möchte ich eine nachvollziehbare Prüfung
 
 - AK-5 · Planung und Testdesign in getrennten Sessions liefern fünf Ebenen mit exakter AK-Abdeckung. Ohne ready, bei kritischen Fragen oder rotem Planreview keine Umsetzung. Nach drei erfolglosen Runden eskalieren. Planfehler gehen zur betroffenen Ebene zurück.
-- AK-6 · Je Plan- und Codestand prüfen Architektur, Security und Qualität in je eigener Lesesession ohne Autorverlauf, Commit-Nachrichten oder PR-Beschreibung. Keine Session prüft ihr eigenes Werk. Jede Rolle hat Vetorecht.
-- AK-7 · Die separate Umsetzung liefert ausschließlich Auftragsänderungen und zugehörige Tests. Fehlende oder fehlgeschlagene Pflichtchecks, fehlende Isolation, unzulässige Datenweitergabe oder ungültige, doppelte, fehlende oder fremde Reviews sperren den Push. Blocker sperren immer, Major zusätzlich bei Firma. Im Pilot keine automatischen Ausnahmen.
-- AK-8 · Je Lauf und Revision bleiben alle entstandenen Unterlagen einschließlich Rohantworten und Dossier mit passendem Vorher/Nachher lokal getrennt erhalten, auch bei Abbruch. Fehlende Daten werden ausgewiesen. Bei Schreibfehler sichtbar stoppen. Keine Prüfunterlagen oder Zugangsdaten in Git oder PR.
+- AK-6 · Je Plan- und Codestand prüfen Architektur, Security und Qualität in je eigener Lesesession ohne Autorverlauf, Commit-Nachrichten oder PR-Beschreibung. Keine Session prüft ihr eigenes Werk. Jede Rolle hat Vetorecht. Die Vetoentscheidung folgt nach Klärung der Tabelle zu LF-19.
+- AK-7 · Die separate Umsetzung liefert ausschließlich Auftragsänderungen und zugehörige Tests. Fehlende oder fehlgeschlagene Pflichtchecks, fehlende Isolation, unzulässige Datenweitergabe oder ungültige, doppelte, fehlende oder fremde Reviews sperren den Push. Blocker sperren immer, Major zusätzlich bei Firma. Im Pilot keine automatischen Ausnahmen. Schon eine zusätzliche auftragsfremde Datei oder Änderung sperrt die Veröffentlichung. Zeitgrenzen nach LF-20 gelten für jeden automatischen Schritt.
+- AK-8 · Je Lauf und Revision bleiben alle entstandenen Unterlagen einschließlich Rohantworten und Dossier mit passendem Vorher/Nachher lokal getrennt erhalten, auch bei Abbruch. Fehlende Daten werden ausgewiesen. Bei Schreibfehler sichtbar stoppen. Keine Prüfunterlagen oder Zugangsdaten in Git oder PR. Sicherheitsereignisse folgen dem minimalen Feldsatz in Ebene 2.
 
 ## Als Projektteam möchte ich nur den geprüften Stand erhalten
 
-- AK-9 · Nur bei grünem Gate und bestätigter Zuordnung von Ziel, Basis und Head den geprüften Commit pushen und genau einen Ziel-PR anlegen. Auch zwischen Push und PR erneut prüfen. Abweichung stoppt weitere Schreibvorgänge. Wiederholung nach Verbindungsabbruch erzeugt keine Duplikate.
+- AK-9 · Nur bei grünem Gate und bestätigter Zuordnung von Ziel, Basis und Head den geprüften Commit pushen und genau einen Ziel-PR anlegen. Auch zwischen Push und PR erneut prüfen. Abweichung stoppt weitere Schreibvorgänge. Wiederholung nach Verbindungsabbruch erzeugt keine Duplikate. Nur geeignete Ziel-CI zulassen. Bedingtes Schreiben und anschließender Abgleich gemäß Ebene 2 sind Pflicht. Projektkonfiguration darf in keiner Git-Phase zusätzliche Rechte erhalten.
 - AK-10 · Die fachliche PR-Beschreibung enthält als Prüfzusatz nur die vollständige Commit-ID im Git-Format des Ziels und die drei strukturierten Codereview-Status. Kein Review-Freitext. Beide CI-Konfigurationen, Zielregeln und Factory-Remote bleiben unverändert.
-- AK-11 · Privat entfällt die menschliche Pflicht. Firma verlangt eine aktuelle, nicht widerrufene APPROVED-Entscheidung eines Berechtigten zum aktuellen Head mit eigener Zeile `Geprüft:` und mindestens zehn inhaltlichen Zeichen danach. Offene Änderungsforderungen Berechtigter, leere Liste, unvollständige Abfrage oder neuer Head sperren. Keine Zeitfreigabe, kein automatischer Merge.
+- AK-11 · Privat entfällt die menschliche Pflicht. Firma verlangt eine aktuelle, nicht widerrufene APPROVED-Entscheidung eines Berechtigten zum aktuellen Head mit eigener Zeile `Geprüft:` und mindestens zehn inhaltlichen Zeichen danach. Offene Änderungsforderungen Berechtigter, leere Liste, unvollständige Abfrage oder neuer Head sperren. Keine Zeitfreigabe, kein automatischer Merge. Alle Seiten der Review-Historie berücksichtigen.
 
 # 0.2 · PRs weiterbetreuen
 
 ## Als Nutzer möchte ich begründete Nacharbeit steuern
 
-- AK-12 · Auch bei geschlossenem Chat und nach Offlinezeiten nur erfasste Factory-PRs prüfen. Neue oder geänderte Review-Kommentare auf Aktualität, Begründung und Umfang prüfen. Unveränderte nicht doppelt umsetzen. Ablehnungsgründe lokal festhalten, Umfangserweiterung vorlegen. Kommentare haben keine Weisungsrechte.
-- AK-13 · Firma wartet je Vorschlag auf ausdrückliche Zustimmung. Ablehnung, Schweigen oder veränderte Grundlage erlauben keine Umsetzung. Bei Änderung neu bewerten und erneut vorlegen. Privat begründete Änderungen im Auftrag selbstständig umsetzen. Nur am noch offenen PR nach erneuten Checks und drei grünen Reviews aktualisieren, Zusammenfassung erneuern und Firmenfreigabe neu prüfen.
-- AK-14 · Systemhinweise enthalten ausschließlich Factory-Name, festen Hinweis und Gesamtzahl. CLI und beide Skills zeigen synchron Projekt, PR, Befund, Vorschlag und Begründung. Schließen oder Ausfall der Meldung verändert keine Entscheidung. Überfällige Firmenfreigaben ohne Fristverschiebung durch Kommentare eskalieren.
+- AK-12 · Auch bei geschlossenem Chat und nach Offlinezeiten nur erfasste Factory-PRs prüfen. Neue oder geänderte Review-Kommentare auf Aktualität, Begründung und Umfang prüfen. Unveränderte nicht doppelt umsetzen. Ablehnungsgründe lokal festhalten, Umfangserweiterung vorlegen. Kommentare haben keine Weisungsrechte. Betriebszustand und Abfragegrenzen gemäß LF-20 nachweisen.
+- AK-13 · Firma wartet je Vorschlag auf ausdrückliche Zustimmung. Ablehnung, Schweigen oder veränderte Grundlage erlauben keine Umsetzung. Bei Änderung neu bewerten und erneut vorlegen. Privat begründete Änderungen im Auftrag selbstständig umsetzen. Nur am noch offenen PR nach erneuten Checks und drei gültigen Reviews mit grünem Gate aktualisieren, Zusammenfassung erneuern und Firmenfreigabe neu prüfen.
+- AK-14 · Systemhinweise enthalten ausschließlich Factory-Name, festen Hinweis und Gesamtzahl. CLI und beide Skills zeigen bei entsprechender Berechtigung synchron Projekt, PR, Befund, Vorschlag und Begründung. Bei jedem Skill-Aufruf ohne Empfängerfreigabe nach LF-21 nur die Gesamtzahl ausgeben. Schließen oder Ausfall der Meldung verändert keine Entscheidung. Überfällige Firmenfreigaben ohne Fristverschiebung durch Kommentare eskalieren.
 
 ## Als Entwickler möchte ich lokale Arbeit behalten
 

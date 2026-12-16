@@ -22,7 +22,7 @@ flowchart LR
 
 # Umsetzungsreihenfolge und Bestand
 
-Zuerst LF-13 bis LF-17 entscheiden, Verträge und konkrete Negativtests ergänzen,
+Zuerst LF-13 bis LF-17 und LF-19 bis LF-22 entscheiden, Verträge und konkrete Negativtests ergänzen,
 die Liefergrenze bestätigen und den Plan erneut prüfen. Für einen unabhängigen
 Start von 0.1 die Folgeversion samt LF-18 in einen eigenen Plan ausgliedern.
 Solange beide im selben Entwurf stehen, sperren alle offenen kritischen Fragen
@@ -30,22 +30,22 @@ die Umsetzung. Pro Aufgabe gilt der zugehörige [Testfall](4-tests.md).
 
 | ID | Abgeschlossen, sobald … | Abnahme | Grundlage |
 |---|---|---|---|
-| P1 | die CLI Auftrag, Ziel, Konto und Basis eindeutig erfasst und Rückfragen zurückgibt | AK-1, AK-9 | LF-1, LF-4, LF-13 |
+| P1 | die versionierte CLI Auftrag, Ziel, Konto und Basis eindeutig erfasst und Rückfragen zurückgibt | AK-1, AK-9 | LF-1, LF-4, LF-13 |
 | P2 | lokale Profilwahl, Konfliktstopp und Projekttrennung vor Modellzugriff greifen | AK-2, AK-8 | LF-5, LF-6 |
-| P3 | Laufakte und Reservierung konkurrierende Starts und Abbruch überstehen | AK-3, AK-8 | LF-3, LF-15 |
+| P3 | Laufakte und Reservierung konkurrierende Starts und Abbruch überstehen | AK-3, AK-8 | LF-3, LF-15, LF-20 |
 | P4 | Branch und Arbeitsort ohne Verlust lokaler Änderungen vergeben werden | AK-3, AK-4 | LF-7, LF-8 |
 | P5 | Rollen und Prüfprozesse in isolierten Umgebungen nur zulässige Daten sehen und schreiben | AK-6, AK-7 | LF-14 |
-| P6 | Planung, Testdesign und drei Planreviews einen nachweisbaren Planstand liefern oder stoppen | AK-5, AK-6 | E1–E7 |
-| P7 | die Umsetzung einen Auftrag committen kann und alle Pflichtchecks am Commit laufen | AK-7 | LF-1, LF-14 |
-| P8 | drei Codeprüfungen, Nachweisabgleich und Dossier auch bei Teilausfall sicher abschließen | AK-6, AK-7, AK-8 | E5, E8, E10 |
-| P9 | der autorisierte Push und die PR-Anlage bei Wiederholung und Standwechsel sicher bleiben | AK-9, AK-10 | LF-1, LF-2, LF-16 |
+| P6 | Planung, Testdesign und drei Planreviews einen nachweisbaren Planstand liefern oder stoppen | AK-5, AK-6 | E1–E7, LF-19 |
+| P7 | die Umsetzung einen Auftrag committen kann und alle Pflichtchecks am Commit laufen | AK-7 | LF-1, LF-14, LF-20 |
+| P8 | drei Codeprüfungen, Nachweisabgleich und Dossier auch bei Teilausfall sicher abschließen | AK-6, AK-7, AK-8 | E5, E8, E10, LF-19 |
+| P9 | der autorisierte Push und die PR-Anlage bei Wiederholung und Standwechsel sicher bleiben | AK-9, AK-10 | LF-1, LF-2, LF-16, LF-22 |
 | P10 | die CLI die Firmenfreigabe zum aktuellen Stand getrennt ausweist | AK-11 | E4, E9, LF-17 |
-| P11 | beide lokal installierten Einstiegsskills dieselbe CLI bedienen | AK-1 | LF-4 |
+| P11 | beide lokal installierten Einstiegsskills dieselbe CLI bedienen | AK-1 | LF-4, LF-21 |
 | P12 | der Pilot aus Ebene 1 über alle Einstiege und mit absichtlich fehlendem Review belegt ist | AK-1, AK-7, AK-9, AK-10 | LF-1 |
-| D1 | der Dienst nach Neustart alle erfassten PRs vollständig abgleicht | AK-12, AK-15 | LF-11, LF-18 |
+| D1 | der Dienst nach Neustart alle erfassten PRs vollständig abgleicht | AK-12, AK-15 | LF-11, LF-18, LF-20 |
 | D2 | Kommentare versionsbezogen ausgewertet und Entscheidungen vorgemerkt werden | AK-12, AK-13 | LF-10 |
 | D3 | Nacharbeit nach Profil und erneuter Prüfung denselben PR aktualisiert | AK-13 | LF-10 |
-| D4 | Übersicht, neutrale Hinweise und fristgerechte Eskalation zusammen funktionieren | AK-14 | LF-12, E9 |
+| D4 | Übersicht, neutrale Hinweise und fristgerechte Eskalation zusammen funktionieren | AK-14 | LF-12, LF-20, LF-21, E9 |
 | D5 | nur nachweislich entbehrliche eigene Worktrees nach Merge entfernt werden | AK-15 | LF-9 |
 
 ## Was aus dem Template bleibt

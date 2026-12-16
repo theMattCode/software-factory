@@ -33,6 +33,28 @@ fragen:
     status: entschieden
     entscheidung: "1 – Dateien je Projekt und Lauf außerhalb der Git-Repositories lokal aufbewahren. Weitere Speicherlösungen bei Bedarf später prüfen."
     adr: docs/adr/0005-lokale-pruefergebnisse.md
+  - id: LF-4
+    ebene: architektur
+    frage: Wie wird die lokale Factory gestartet?
+    kritisch: true
+    runde: 1
+    optionen:
+      - "A – Nur CLI. Direkt automatisierbar, ohne Einstieg aus dem Chat."
+      - "B – Nur Skills. Bequem im Chat, ohne eigenständigen Terminal-Aufruf."
+      - "C – Gemeinsame CLI und je ein Skill für Codex und Claude. Einheitlicher Ablauf, zwei zusätzliche Adapter zu pflegen."
+    status: entschieden
+    entscheidung: "C – Die CLI steuert den Ablauf. Die Skills für Codex und Claude rufen dieselbe CLI auf."
+    adr: docs/adr/0006-cli-und-skills.md
+  - id: LF-5
+    ebene: architektur
+    frage: Wie bestimmt die CLI das Profil für ein Zielrepository?
+    kritisch: true
+    runde: 1
+    optionen:
+      - "A – Bei der ersten Nutzung explizit wählen und außerhalb des Repos lokal zuordnen. Wiederholbar, benötigt eine lokale Zuordnung."
+      - "B – Bei jedem Auftrag explizit wählen. Keine gespeicherte Zuordnung, dafür wiederholte Eingabe und Risiko einer Fehlwahl."
+    status: offen
+    entscheidung: ""
 # Beispiel:
 # - id: F-1
 #   ebene: architektur          # scope | architektur | features | tests | tasks

@@ -3,7 +3,7 @@
 ```mermaid
 flowchart LR
   subgraph local [Rechner des Entwicklers]
-    rules[Factory mit Rollen und Standards] --> run[Lokaler Auftrag]
+    rules[Factory mit Rollen und Standards] --> run[Lokale Factory-CLI]
     target[Ziel-Checkout] -->|Basis und geprüfter Commit| run
     run --> plan[Plan und drei Plan-Reviews]
     plan --> impl[Testdesign und Umsetzung im Zielprojekt]
@@ -59,7 +59,9 @@ Die vorhandene Ziel-CI reagiert auf Push und PR nach ihren eigenen Regeln.
 
 ## Umsetzung
 
-Der bisherige lokale Einstieg wechselt ins Factory-Verzeichnis. Die Git-Helfer
+[ADR-0006](0006-cli-und-skills.md) beschreibt den direkten Aufruf und die
+Skills für Codex und Claude. Der bisherige lokale Einstieg wechselt ins
+Factory-Verzeichnis. Die Git-Helfer
 verwenden dasselbe Verzeichnis als Standard. Der Umbau beginnt damit, diese
 Kopplung zu lösen. Für die spätere Abnahme sollen zwei unabhängige Test-Repos
 mit gleichnamigen Branches nachweisen, dass nur das gewählte Ziel beschrieben

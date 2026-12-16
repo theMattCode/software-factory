@@ -4,9 +4,11 @@ import json
 from pathlib import Path
 import re
 import stat
+import struct
 import subprocess
 import sys
 import zipfile
+import zlib
 
 import pytest
 import yaml
@@ -86,16 +88,23 @@ method = "GET"
 for flag in ("--method", "-X"):
     if flag in args:
         method = args[args.index(flag)+1]
-path = next(x for x in args if x.lstrip("/").startswith("repos/")).lstrip("/").split("?")[0]
+endpoint = next(x for x in args if x.lstrip("/").startswith("repos/")).lstrip("/")
+path, _, query = endpoint.partition("?")
 payload = sys.stdin.read() if "--input" in args else None
 with open("calls", "a") as f:
     print(json.dumps([method, path, payload, args]), file=f)
 data = json.loads(Path("responses").read_text())
 key = method + " " + path
+if path.endswith("/comments") and method == "GET":
+    assert "--slurp" not in args and "--paginate" not in args
+    params = dict(pair.split("=") for pair in query.split("&"))
+    page = int(params["page"])
+    assert params["per_page"] == "100" and page > 0
+    data[key] = [(data[key] + [[]])[page - 1]]
+    if page != 2:
+        data["error"] = data["invalid"] = None
+print("WarnungProbe" + method + endpoint, file=sys.stderr)
 if key == data["error"]:
-    if path.endswith("/comments") and method == "GET":
-        first = data[key][0]
-        print(json.dumps([first] if "--slurp" in args else first))
     print("FehlerProbe" + key, file=sys.stderr)
     print("RohdatenProbe" + key)
     sys.exit(1)
@@ -117,10 +126,11 @@ else:
 """
 
 
-def archive(body=BODY, name=FILE, extra=False, link=False):
+def archive(body=BODY, name=FILE, extra=False, link=False, compression=zipfile.ZIP_STORED):
     stream = io.BytesIO()
     with zipfile.ZipFile(stream, "w") as z:
         entry = zipfile.ZipInfo(name)
+        entry.compress_type = compression
         entry.external_attr = ((stat.S_IFLNK if link else stat.S_IFREG) | 0o644) << 16
         z.writestr(entry, body)
         if extra:
@@ -173,13 +183,20 @@ class Publisher:
         assert "Traceback" not in self.logs
         self.calls = [json.loads(line) for line in calls.read_text().splitlines()]
         self.writes = [call for call in self.calls if call[0] != "GET"]
-        for secret in (TOKEN, "RohdatenProbe", "FehlerProbe", "DossierProbe", "AutorProbe", MARKER):
+        for secret in (TOKEN, "WarnungProbe", "RohdatenProbe", "FehlerProbe", "DossierProbe", "AutorProbe", MARKER):
             assert secret not in self.logs
         assert not (self.path / FILE).exists()
         return process.returncode
 
+    def check_pages(self, count):
+        queries = [arg.split("?")[1] for method, path, _, args in self.calls
+                   if (method, path) == ("GET", LIST) for arg in args if "?" in arg]
+        assert [sorted(q.split("&")) for q in queries] == [
+            [f"page={i}", "per_page=100"] for i in range(1, count + 1)]
+
     def success(self, method="POST", body=BODY):
         assert self.execute() == 0, self.logs
+        self.check_pages(len(self.pages) + bool(self.pages[-1]))
         assert len(self.writes) == 1
         verb, path, payload, args = self.writes[0]
         assert (verb, path) == (method, LIST if method == "POST" else PATCH)
@@ -226,7 +243,6 @@ def test_t1_03_exact_marker(pub):
     pub.pages = [[comment(1, "<!-- factory-report -->"), comment(2, "Text\n" + MARKER)],
                  [comment(3, MARKER + "Text"), comment(4, " " + MARKER), comment(5, MARKER + " ")]]
     pub.success()
-    assert "--paginate" in next(c[3] for c in pub.calls if c[:2] == ["GET", LIST])
 
 
 @pytest.mark.parametrize("page", [0, 1])
@@ -254,10 +270,10 @@ def test_t1_05_duplicates(pub, same_page):
 @pytest.mark.parametrize("match", [False, True])
 @pytest.mark.parametrize("failure", ["error", "invalid"])
 def test_t1_06_and_12_partial_search(pub, match, failure):
-    pub.pages = [[comment(17)] if match else [], []]
+    pub.pages = [[comment(17)] if match else [comment(1, "Alt")], []]
     setattr(pub, failure, "GET " + LIST)
     pub.rejected()
-    assert any(c[:2] == ["GET", LIST] for c in pub.calls)
+    pub.check_pages(2)
 
 
 @pytest.mark.parametrize("method, path", [("POST", LIST), ("PATCH", PATCH)])
@@ -486,6 +502,7 @@ def run_bootstrap(path, commands, failure):
     gh = path / "gh"
     gh.write_text("""#!/bin/bash
 echo "$*" >> gh.calls
+echo "ProbeWarn$FAILURE" >&2
 printf '# ProbeOut%s\\nprint("Unverändert")\\n\\n' "$FAILURE"
 if [[ "$FAILURE" != 0 ]]; then
     echo "ProbeErr$FAILURE" >&2
@@ -514,7 +531,7 @@ Path("received").write_bytes(Path(sys.argv[2]).read_bytes())
     assert re.search(r"Accept:\s*application/vnd\.github\.raw\+json(?:\s|$)", calls[0], re.I)
     assert not re.search("POST|PATCH|DELETE|PUT", calls[0])
     logs = proc.stdout + proc.stderr
-    assert not any(value in logs for value in (TOKEN, "ProbeOut", "ProbeErr"))
+    assert not any(value in logs for value in (TOKEN, "ProbeOut", "ProbeErr", "ProbeWarn"))
     started = path / "python.calls"
     if failure:
         assert proc.returncode != 0 and not started.exists() and logs.strip()
@@ -585,3 +602,53 @@ def test_t1_14_equal_version_updates_same_comment(pub):
     pub.success("PATCH")
     assert "Vorheriger Inhalt" not in pub.rendered
     assert "neuere version" not in pub.logs.lower()
+
+
+def test_t1_04_many_pages(pub):
+    pub.pages = [[comment(i, "Andere Nachricht")] for i in range(1, 25) if i != 17]
+    pub.pages[-1].append(comment(17))
+    pub.success("PATCH")
+
+
+def test_t1_11_deflated(pub):
+    pub.zip = archive(compression=zipfile.ZIP_DEFLATED)
+    pub.success()
+
+
+@pytest.mark.parametrize("compression", [zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED])
+def test_t1_11_understated_size(pub, compression):
+    # Both headers describe only the valid prefix, including its matching CRC.
+    data = bytearray(archive(BODY + "extra", compression=compression))
+    central = data.index(b"PK\x01\x02")
+    prefix = BODY.encode()
+    for crc_offset in (14, central + 16):
+        struct.pack_into("<I", data, crc_offset, zlib.crc32(prefix))
+        struct.pack_into("<I", data, crc_offset + 8, len(prefix))
+    pub.zip = bytes(data)
+    pub.rejected()
+    assert pub.calls[-1][:2] == ["GET", DOWNLOAD]
+
+
+def test_t1_11_check_size_before_read(monkeypatch):
+    from publish_dossier import PublishError, read_comment
+
+    # UTF-8 needs at most four bytes per character, fewer for the ASCII marker.
+    # An oversized text always exceeds the character limit too, so observe access.
+    data = archive(BODY.ljust(256 * 1024 + 1), compression=zipfile.ZIP_DEFLATED)
+    def unexpected_read(*args, **kwargs):
+        pytest.fail("oversized entry opened or decompressed")
+
+    monkeypatch.setattr(zipfile.ZipFile, "open", unexpected_read)
+    monkeypatch.setattr(zlib, "decompressobj", unexpected_read)
+    monkeypatch.setattr(zlib, "decompress", unexpected_read)
+    with pytest.raises(PublishError):
+        read_comment(data)
+
+
+def test_t1_16_group_by_pr():
+    workflow = yaml.safe_load((WORKFLOWS / "factory-publish.yml").read_text())
+    job, = workflow["jobs"].values()
+    group = job.get("concurrency", workflow.get("concurrency"))["group"]
+    # Allow a constant prefix/suffix and a fallback only for missing PR numbers.
+    expression = r"\$\{\{\s*github\.event\.workflow_run\.pull_requests\[0\]\.number\s*(?:\|\|\s*github\.run_id\s*)?}}"
+    assert re.fullmatch(r"[^$]*" + expression + r"[^$]*", group)

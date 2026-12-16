@@ -155,8 +155,9 @@ fragen:
     optionen:
       - "A – Pro Rolle bereinigter Dateiausschnitt, separate lokale Sandbox für freigegebene Prüfkommandos ohne Netz. Kleiner Pilot, manche Builds scheitern offline."
       - "B – Pro Lauf isolierte VM mit getrennten Rollen und freigegebenen Abhängigkeitsquellen. Mehr Builds möglich, höherer Betriebsaufwand."
-    status: offen
-    entscheidung: ""
+    status: entschieden
+    entscheidung: "A – Bereinigter Kontext je Rolle und separate lokale Sandbox für Prüfkommandos. Standardmäßig kein Netz. Bei Bedarf vor dem Zugriff um ausdrückliche Zustimmung bitten."
+    adr: docs/adr/0012-lokale-sandbox.md
   - id: LF-15
     ebene: architektur
     frage: Wie sollen wir lokale Projektidentität, Nachweise und die exklusive Vergabe nach einem Absturz sichern?
@@ -245,5 +246,15 @@ fragen:
     optionen:
       - "A – Status direkt vor und nach dem Push prüfen. Bei Schließung Teilerfolg anzeigen und weitere Aktionen sperren. Automatische Nacharbeit möglich, ein Commit kann im geschlossenen Branch verbleiben."
       - "B – Bei fehlender atomarer Absicherung Nacharbeit nur lokal vorbereiten und vor dem Push anhalten. Kein solches Zeitfenster durch die Factory, private Nacharbeit endet dann lokal."
+    status: offen
+    entscheidung: ""
+  - id: LF-24
+    ebene: architektur
+    frage: Wie lange darf eine ausdrücklich erteilte Netzwerkfreigabe für eine Projektprüfung gelten?
+    kritisch: true
+    runde: 1
+    optionen:
+      - "A – Nur für eine Ausführung des Prüfkommandos. Enge Begrenzung, erneute Rückfrage bei Wiederholung."
+      - "B – Für dasselbe Prüfkommando mit identischen Argumenten, Ziel, Zweck und Prüfstand im selben Lauf. Weniger Rückfragen, erfordert zuverlässigen Abgleich vor jeder Wiederholung."
     status: offen
     entscheidung: ""

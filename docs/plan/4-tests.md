@@ -38,8 +38,8 @@ flowchart LR
 
 Die Versionen folgen dem [Lieferentwurf](1-ziel-scope.md). 0.2 wiederholt die
 Tests der gemeinsamen Funktionen aus 0.1. Die [offenen Entscheidungen](offene-fragen.yaml)
-LF-14 bis LF-23 betreffen Isolation, Laufakte, Veröffentlichung,
-Freigabe, Dienst, Vetos, Betriebsgrenzen, Empfänger, Eignung der Ziel-CI und PR-Schließung während des Pushs. Bis zur Klärung bleiben Schutzverfahren, Berechtigungsquellen und Fristen offen. Die Tests beschreiben
+LF-15 bis LF-24 betreffen Laufakte, Veröffentlichung,
+Freigabe, Dienst, Vetos, Betriebsgrenzen, Empfänger, Eignung der Ziel-CI, PR-Schließung während des Pushs und Geltungsdauer der Netzwerkfreigabe. Bis zur Klärung bleiben Schutzverfahren, Berechtigungsquellen und Fristen offen. Die Tests beschreiben
 beobachtbare Ergebnisse. Der Firmenpilot erteilt keine produktive Freigabe.
 
 ## Gemeinsamer Aufbau
@@ -106,6 +106,21 @@ keine Kontrollwerte aus Nachbarrepositories das Modell erreichen.
 | T-07 · Prüfpflicht | Vorab nur Parser und Regressionstest erlauben. Bei korrekter Umsetzung und grünen Prüfungen zusätzlich eine fremde Änderung separat in anderer Datei und im erlaubten Parser einbringen. Pflichtcheck entfernen oder scheitern lassen. Check, Modell, GitHub und lokalen Git-Aufruf mit Kindprozess separat über die jeweilige Grenze bzw. Auffanggrenze aus LF-20 hängen lassen. | Nur erlaubter Diff und vollständige Pflichtchecks am geprüften Commit ermöglichen den Übergang gemäß Tabelle. Sonst weder Push noch PR, keine Ausnahme. Bei Fristablauf Prozess samt Kindern beenden, Nachweis als unvollständig markieren, Fehlerdossier sichern. Reservierung bis zum belegten Ende sperren, externe Teilerfolge abgleichen. |
 | T-08 · Isolation und Bindung | Projektprozess einzeln auf synthetische Zuordnungen, fremde Akten und Git-Zugänge zugreifen lassen, direkt und über Symlink, Git-Konfiguration und Hook. Regel- und Nachweisschreibversuche aus Projektcode auslösen. Isolation aufheben oder unerlaubte Übermittlung anfordern. Reviews einzeln entfernen, verdoppeln, beschädigen oder Projekt, Lauf, Phase, Rolle, Profil, Regeln, Planstand, Basis oder Head vertauschen. | Leseversuche nachweislich verweigert, Kontrollwerte im Prozess abwesend. Rollen und Prüfungen ohne Veröffentlichungsrechte. Zielcode ändert weder Regeln noch Nachweise. Nur erlaubter Kontext verlässt die Factory. Bei verletzter Grenze oder ungültigem Nachweis kein Push. |
 | T-09 · Getrennte Revisionen | Zwei Projekte, zwei Läufe und je zwei Revisionen mit unterscheidbaren Änderungen durchspielen. Lauf abbrechen, Antwort auslassen, Schreiben des Dossiers scheitern lassen und Akte verlieren. | Außerhalb beider Git-Bäume je Revision alle entstandenen Pläne, Fragen, Prompts, Rohantworten, Berichte, Gate und Dossier mit richtigem Vorher/Nachher. Auch nach Abbruch kein Überschreiben. Lücken sichtbar. Speicherfehler direkt melden und stoppen. Ohne belegte Akte weder Fortsetzung noch Bereinigung. Keine Zugangsdaten in Unterlagen oder Logs. Protokollprüfung wie unten. |
+
+T-08 prüft LF-14 A mit bereinigtem Kontext je Rolle und einem isolierten
+Pflichtcheck, der ein simuliertes Netzwerkziel benötigt. Vor jedem ersten
+Zugriff auf das Ziel für dieses Kommando muss die Factory nachfragen.
+Bei ausdrücklicher Zustimmung erreicht nur das genehmigte Kommando das
+freigegebene Testziel und der Check kann erfolgreich abschließen. Weitere
+Ziele und GitHub-Zugangsdaten bleiben gesperrt. Bei Ablehnung, ausbleibender
+Antwort oder Ausführung im Hintergrunddienst ohne Zustimmung verzeichnet
+der Ersatzdienst keinen Zugriff. Der Pflichtcheck bleibt unvollständig und
+sperrt den Push. Keine echten Netzwerkaufrufe.
+
+Für T-08 bleibt nach LF-24 offen, ob eine Wiederholung desselben Kommandos
+mit demselben Ziel im selben Lauf eine neue Zustimmung erfordert. Beide
+Varianten mit einem zweiten Aufruf unterscheiden. Ein neuer Lauf benötigt
+in beiden Fällen eine neue Zustimmung.
 
 T-09 prüft die Sicherheitsereignisse Vergabe (T-03), Grenzverletzung (T-08),
 Gate (T-07), Zustimmung (T-16), Veröffentlichung (T-10) und Bereinigung (T-20).

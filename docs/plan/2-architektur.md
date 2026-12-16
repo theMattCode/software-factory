@@ -14,9 +14,11 @@ flowchart LR
     core --> roles[Getrennte Rollen]
     service -->|Nur Anzahl| os[Systemhinweis]
     subgraph isolated [Unvertrauenswürdige Projektinhalte]
-      checkout[Zielcheckout oder Worktree] --> checks[Projektprüfungen]
+      checkout[Zielcheckout oder Worktree] --> checks[Projektprüfungen in lokaler Sandbox]
     end
     roles -->|Nur Umsetzung schreibt| checkout
+    checks -->|Netzbedarf| core
+    core -->|Netz nur nach Zustimmung| checks
     checks -->|Ergebnis| gate
     roles -->|Reviews| gate
   end
@@ -27,7 +29,7 @@ flowchart LR
 
 # Grenzen und Datenfluss
 
-Die [ADRs 0004 bis 0011](../adr/0004-lokale-factory.md) bestimmen das Verhalten.
+Die [ADRs 0004 bis 0012](../adr/0004-lokale-factory.md) bestimmen das Verhalten.
 Die folgenden Bausteine beschreiben Verantwortlichkeiten. Konkrete Verträge
 und Schutzmechanismen stehen zum [Refinement](offene-fragen.yaml).
 
@@ -87,8 +89,9 @@ den Bestand den Bausteinen zu.
 ```mermaid
 flowchart LR
   start[LF-13 entschieden] --> detect[B · Aus Kontext ermitteln und bestätigen]
-  isolation[LF-14 Isolation] --> sandbox[A · Offline-Sandbox]
-  isolation --> vm[B · VM je Lauf]
+  isolation[LF-14 entschieden] --> sandbox[A · Lokale Sandbox mit Netz auf Nachfrage]
+  duration[LF-24 Netzwerkfreigabe] --> oncePerCheck[A · Eine Ausführung]
+  duration --> sameRun[B · Gleicher Aufruf im selben Lauf]
   state[LF-15 Abbruch] --> manual[A · Manuell klären]
   state --> resume[B · Geprüfter Wiederanlauf]
   publish[LF-16 Veröffentlichung] --> confirm[A · Vor Push bestätigen]
@@ -105,8 +108,10 @@ Projektprozesse weder diese Dateien noch Git-Zugangsdaten lesen können.
 Auch Symlinks, Git-Konfiguration und Hooks des Ziels sind unvertrauenswürdig.
 Vor der Übermittlung an Modelldienste braucht es eine explizite Freigabe
 des zulässigen Kontexts je Profil. Bei unklarer Datenfreigabe anhalten.
-Die genaue Auswahl der Dateien, Prüfkommandos und erlaubten Empfänger gehört
-zur Ausarbeitung von LF-14. Ein grüner Test mit synthetischen Projekten
+Jede Rolle erhält einen bereinigten Kontext. Projektprüfungen starten
+in einer lokalen Sandbox ohne Netzwerkzugriff. Ausnahmen benötigen vorherige
+Zustimmung gemäß [ADR-0012](../adr/0012-lokale-sandbox.md). LF-24 klärt,
+wie lange sie gilt. Ein grüner Test mit synthetischen Projekten
 autorisiert keine Übertragung echter Projektdaten.
 
 ## Refinement nach den ersten Planreviews

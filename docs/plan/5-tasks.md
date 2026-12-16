@@ -22,7 +22,7 @@ flowchart LR
 
 # Umsetzungsreihenfolge und Bestand
 
-Zuerst LF-14 bis LF-17 und LF-19 bis LF-22 entscheiden, Verträge und konkrete Negativtests ergänzen,
+Zuerst LF-15 bis LF-17, LF-19 bis LF-22 und LF-24 entscheiden, Verträge und konkrete Negativtests ergänzen,
 die Liefergrenze bestätigen und den Plan erneut prüfen. Für einen unabhängigen
 Start von 0.1 die Folgeversion samt LF-18 und LF-23 in einen eigenen Plan ausgliedern.
 Solange beide im selben Entwurf stehen, sperren alle offenen kritischen Fragen
@@ -34,7 +34,7 @@ die Umsetzung. Pro Aufgabe gilt der zugehörige [Testfall](4-tests.md).
 | P2 | lokale Profilwahl, Konfliktstopp und Projekttrennung vor Modellzugriff greifen | AK-2, AK-8 | LF-5, LF-6 |
 | P3 | Laufakte und Reservierung konkurrierende Starts und Abbruch überstehen | AK-3, AK-8 | LF-3, LF-15, LF-20 |
 | P4 | Branch und Arbeitsort ohne Verlust lokaler Änderungen vergeben werden | AK-3, AK-4 | LF-7, LF-8 |
-| P5 | Rollen und Prüfprozesse in isolierten Umgebungen nur zulässige Daten sehen und schreiben | AK-6, AK-7 | LF-14 |
+| P5 | Rollen nur bereinigten Kontext erhalten und die lokale Sandbox Netz nur nach ausdrücklicher Zustimmung im erlaubten Umfang zulässt | AK-6, AK-7 | LF-14, LF-24 |
 | P6 | Planung, Testdesign und drei Planreviews einen nachweisbaren Planstand liefern oder stoppen | AK-5, AK-6 | E1–E7, LF-19 |
 | P7 | die Umsetzung einen Auftrag committen kann und alle Pflichtchecks am Commit laufen | AK-7 | LF-1, LF-14, LF-20 |
 | P8 | drei Codeprüfungen, Nachweisabgleich und Dossier auch bei Teilausfall sicher abschließen | AK-6, AK-7, AK-8 | E5, E8, E10, LF-19 |

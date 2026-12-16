@@ -45,6 +45,10 @@ stateDiagram-v2
 - AK-5 · Planung und Testdesign in getrennten Sessions liefern fünf Ebenen mit exakter AK-Abdeckung. Ohne ready, bei kritischen Fragen oder rotem Planreview keine Umsetzung. Nach drei erfolglosen Runden eskalieren. Planfehler gehen zur betroffenen Ebene zurück.
 - AK-6 · Je Plan- und Codestand prüfen Architektur, Security und Qualität in je eigener Lesesession ohne Autorverlauf, Commit-Nachrichten oder PR-Beschreibung. Keine Session prüft ihr eigenes Werk. Jede Rolle hat Vetorecht. Die Vetoentscheidung folgt nach Klärung der Tabelle zu LF-19.
 - AK-7 · Die separate Umsetzung liefert ausschließlich Auftragsänderungen und zugehörige Tests. Fehlende oder fehlgeschlagene Pflichtchecks, fehlende Isolation, unzulässige Datenweitergabe oder ungültige, doppelte, fehlende oder fremde Reviews sperren den Push. Blocker sperren immer, Major zusätzlich bei Firma. Im Pilot keine automatischen Ausnahmen. Schon eine zusätzliche auftragsfremde Datei oder Änderung sperrt die Veröffentlichung. Zeitgrenzen nach LF-20 gelten für jeden automatischen Schritt.
+  Projektprüfungen laufen standardmäßig ohne Netz in der lokalen Sandbox.
+  Nur ausdrücklich genehmigte Verbindungen sind zulässig. Bei Ablehnung
+  oder fehlender Antwort bleibt ein darauf angewiesener Pflichtcheck offen
+  und blockiert die Veröffentlichung, auch im Hintergrundbetrieb.
 - AK-8 · Je Lauf und Revision bleiben alle entstandenen Unterlagen einschließlich Rohantworten und Dossier mit passendem Vorher/Nachher lokal getrennt erhalten, auch bei Abbruch. Fehlende Daten werden ausgewiesen. Bei Schreibfehler sichtbar stoppen. Keine Prüfunterlagen oder Zugangsdaten in Git oder PR. Sicherheitsereignisse folgen dem minimalen Feldsatz in Ebene 2.
 
 ## Als Projektteam möchte ich nur den geprüften Stand erhalten

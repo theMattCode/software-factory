@@ -8,6 +8,8 @@ flowchart LR
   publish[Kommentar auswählen und schreiben] --> workflow
   isolation[Schreibrecht isolieren] --> workflow
   log[Protokollierung] --> publish
+  consistency[Suchläufe vergleichen] --> publish
+  archive[Archiv prüfen] --> publish
 ```
 
 | Aufgabe | Ergebnis | Bezug |

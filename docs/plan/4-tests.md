@@ -100,9 +100,9 @@ in der Erfolgsmeldung mit dem Aufruf und der API-Antwort übereinstimmen.
 ## T1-07 · Schreibfehler
 
 - **Ziel** — Fehler beim Anlegen und Aktualisieren an den Job weitergeben.
-- **Vorbedingung** — Bei T1-02 schlägt der POST fehl, bei T1-04 der PATCH. Die Suche gelingt jeweils.
-- **Schritte** — Beide Varianten ausführen. Schrittstatus, Aufrufprotokoll und Fehlermeldung prüfen.
-- **Erwartung** — Jeweils genau ein fehlgeschlagener Schreibversuch, kein Ersatz-POST. Der Schritt meldet den Fehler ohne den Testwert von GH_TOKEN auszugeben und endet mit Fehlerstatus.
+- **Vorbedingung** — Bei T1-02 schlägt der POST fehl, bei T1-04 der PATCH. Zusätzlich für beide Methoden einen API-Aufruf mit Exitcode null und ungültiger JSON-Antwort simulieren. Die Suche gelingt jeweils.
+- **Schritte** — Alle vier Varianten ausführen. Schrittstatus, Aufrufprotokoll und Fehlermeldung prüfen.
+- **Erwartung** — Jeweils genau ein Schreibversuch, keine Wiederholung und kein Ersatz-POST. Auch bei ungültiger Antwort nur eine bereinigte Fehlermeldung, keine Erfolgsmeldung. Der Schritt meldet den Fehler ohne den Testwert von GH_TOKEN auszugeben und endet mit Fehlerstatus.
 
 ## T1-08 · Workflow-Isolation
 
@@ -129,8 +129,8 @@ in der Erfolgsmeldung mit dem Aufruf und der API-Antwort übereinstimmen.
 
 - **Ziel** — Ausschließlich gültigen Text aus dem Speicher übernehmen.
 - **Vorbedingung** — ZIP mit genau einer regulären Datei `dossier-kommentar.md` in UTF-8 und exakter erster Markerzeile.
-- **Schritte** — Gültige Grenzwerte und Überschreitungen für 1 MiB ZIP (Metadaten `size_in_bytes` sowie tatsächliche Länge), 256 KiB Text und 65.536 Zeichen prüfen, soweit mit dem Marker vereinbar. Defektes ZIP, Zusatzdatei, Pfadwechsel, Symlink, ungültiges UTF-8 und falschen Marker einzeln einspielen. Bei Stored und Deflate jeweils nur CRC, komprimierte oder unkomprimierte Größe, Methode oder Flags im lokalen Header gegenüber dem Zentralverzeichnis verändern. Zusätzlich Archiv mit zu kleiner deklarierter Länge in beiden Headern und gültiger CRC des Präfixes prüfen. Als Kontrollen reguläre sowie im Streaming-Verfahren erzeugte Archive mit Datendeskriptor und lokalen Platzhaltern verwenden.
-- **Erwartung** — Nur gültige Archive einschließlich zulässiger Datendeskriptoren führen zum Schreiben nach T1-13. Widersprüche führen zum Abbruch. Die Größenprüfung vor dem Öffnen oder Dekomprimieren des Eintrags separat instrumentieren. Bei übergroßem size_in_bytes kein Download. Separat bei zulässigen Metadaten und mehr als 1 MiB tatsächlichen Daten nach dem Download abbrechen. Alle ungültigen Varianten einschließlich beschädigtem ZIP und ungültigem UTF-8 führen zu Fehlerstatus und verständlicher bereinigter Meldung ohne Schreibversuch. Keine Extraktion auf Platte oder Ausführung fremder Dateien.
+- **Schritte** — Gültige Grenzwerte und Überschreitungen für 1 MiB ZIP (Metadaten `size_in_bytes` sowie tatsächliche Länge), 256 KiB Text und 65.536 Zeichen prüfen, soweit mit dem Marker vereinbar. Defektes ZIP, Zusatzdatei, Pfadwechsel, Symlink, ungültiges UTF-8 und falschen Marker einzeln einspielen. Bei Stored und Deflate jeweils nur CRC, komprimierte oder unkomprimierte Größe, Methode oder Flags im lokalen Header gegenüber dem Zentralverzeichnis verändern. Zusätzlich Archiv mit zu kleiner deklarierter Länge in beiden Headern und gültiger CRC des Präfixes prüfen. Als Kontrollen reguläre sowie im Streaming-Verfahren erzeugte Archive mit Datendeskriptor und lokalen Platzhaltern verwenden. Separat im Datendeskriptor jeweils nur CRC, komprimierte Größe oder unkomprimierte Größe ändern.
+- **Erwartung** — Nur gültige Archive einschließlich zulässiger Datendeskriptoren führen zum Schreiben nach T1-13. Jeder Widerspruch einschließlich eines abweichenden Datendeskriptors führt zum Fehlerstatus mit bereinigter Meldung ohne Schreibversuch. Die Größenprüfung vor dem Öffnen oder Dekomprimieren des Eintrags separat instrumentieren. Bei übergroßem size_in_bytes kein Download. Separat bei zulässigen Metadaten und mehr als 1 MiB tatsächlichen Daten nach dem Download abbrechen. Alle ungültigen Varianten einschließlich beschädigtem ZIP und ungültigem UTF-8 führen zu Fehlerstatus und verständlicher bereinigter Meldung ohne Schreibversuch. Keine Extraktion auf Platte oder Ausführung fremder Dateien.
 
 ## T1-12 · Sichere Protokollierung
 
@@ -178,12 +178,12 @@ in der Erfolgsmeldung mit dem Aufruf und der API-Antwort übereinstimmen.
 
 - **Ziel** — Den Speicherbedarf auf einzelne Seiten begrenzen und Änderungen während der Suche erkennen. Die technische Abrufstrategie separat von der fachlichen Kommentarauswahl prüfen.
 - **Vorbedingung** — Unveränderte Listen mit null, 100 und mehreren hundert Kommentaren. Im Änderungsfall folgen auf 100 fremde Kommentare die Dossier-ID 101 und nach Abruf von Seite eins die Löschung der ID 1.
-- **Schritte** — Zwei vollständige Durchläufe über nummerierte Seiten mit `per_page=100` ab Seite 1 bis jeweils zur ersten leeren Seite prüfen. Im Änderungsfall ist Seite zwei bereits leer und ID 101 erst beim erneuten Abruf auf Seite eins sichtbar. Zusätzlich Reihenfolge, einzelne IDs, Treffer oder Version isoliert zwischen den Durchläufen ändern.
-- **Erwartung** — Kein Sammeln aller Seiten mit `--paginate` oder `--slurp`. Vor dem abschließenden PR-GET müssen die fortlaufend berechneten SHA-256-Werte der IDs in Empfangsreihenfolge ohne Sortierung sowie Treffer und Version übereinstimmen. Bei jeder Abweichung oder jedem Lesefehler Fehlerstatus mit bereinigter Meldung ohne Schreibversuch. Nur bei stabilem Ergebnis folgt die PR-Prüfung.
+- **Schritte** — Zwei vollständige Durchläufe über nummerierte Seiten mit `per_page=100` ab Seite 1 bis jeweils zur ersten leeren Seite prüfen. Im Änderungsfall ist Seite zwei bereits leer und ID 101 erst beim erneuten Abruf auf Seite eins sichtbar. Zusätzlich Reihenfolge, einzelne IDs, Treffer oder Version isoliert zwischen den Durchläufen ändern. Ohne Treffer die ID-Folgen `[1, 234]` und `[12, 34]` vergleichen, deren Dezimaldarstellung ohne Trennzeichen übereinstimmt. Unabhängig davon bei konstanter Seitengröße und wachsender Seitenzahl gleichzeitig gehaltene Kommentardaten instrumentieren.
+- **Erwartung** — Kein Sammeln aller Seiten mit `--paginate` oder `--slurp`. Vor dem abschließenden PR-GET müssen die fortlaufend berechneten SHA-256-Werte der IDs in Empfangsreihenfolge ohne Sortierung sowie Treffer und Version übereinstimmen. Bei jeder Abweichung oder jedem Lesefehler Fehlerstatus mit bereinigter Meldung ohne Schreibversuch. Nur bei stabilem Ergebnis folgt die PR-Prüfung. Auch die unterschiedlich abgegrenzten ID-Folgen müssen vor dem PR-GET zum Abbruch führen. Die Zahl gleichzeitig gehaltener Kommentardaten bleibt unabhängig von der Seitenzahl begrenzt.
 
 ## T1-19 · Fehlerphasen
 
 - **Ziel** — Den betroffenen Verarbeitungsschritt ohne fremde Daten erkennen.
 - **Vorbedingung** — Fehlende Ereignisfelder, ungültiges API-JSON, beschädigtes ZIP und ungültiges UTF-8 jeweils einzeln.
-- **Schritte** — Jede Fehlerphase mit unterschiedlichen Eingabewerten auslösen und Ausgaben vergleichen.
-- **Erwartung** — Fehlerstatus ohne Schreibversuch. Die bereinigten Meldungen sind je Phase konstant und benennen eindeutig Ereignis, API-JSON, ZIP oder UTF-8.
+- **Schritte** — Jede Fehlerphase mit unterschiedlichen Eingabewerten auslösen und Ausgaben vergleichen. Ungültiges API-JSON sowohl beim Lesen als auch nach POST und PATCH nach T1-07 prüfen.
+- **Erwartung** — Immer Fehlerstatus. Bei vorgelagerten Fehlern einschließlich ungültiger Leseantwort kein Schreibversuch. Bei ungültiger Schreibantwort genau ein Schreibversuch ohne Wiederholung und ohne Erfolgsmeldung. Die bereinigten Meldungen sind je Phase konstant und benennen eindeutig Ereignis, API-JSON, ZIP oder UTF-8.

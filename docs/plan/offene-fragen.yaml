@@ -87,8 +87,9 @@ fragen:
     optionen:
       - "A – Anhalten und nachfragen. Der Nutzer behält die Kontrolle, der Start wartet auf eine Antwort."
       - "B – Automatisch einen eigenen Worktree von der vereinbarten Basis anlegen. Der Auftrag kann sofort starten, lokale Änderungen sind dort nicht enthalten."
-    status: offen
-    entscheidung: ""
+    status: entschieden
+    entscheidung: "B – Bei nicht committeten Änderungen automatisch einen separaten Worktree mit eigenem Branch von der vereinbarten Basis anlegen. Lokale Änderungen bleiben unangetastet."
+    adr: docs/adr/0008-arbeitsverzeichnis.md
 # Beispiel:
 # - id: F-1
 #   ebene: architektur          # scope | architektur | features | tests | tasks

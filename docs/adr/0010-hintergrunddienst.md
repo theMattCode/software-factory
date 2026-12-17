@@ -2,7 +2,7 @@
 
 ```mermaid
 flowchart TD
-  chat[Codex oder Claude] -->|Skill| cli[Factory-CLI]
+  chat[Gebundene App] -->|Geprüfte Anfrage| cli[Lokale Steuerung]
   terminal[Terminal] --> cli
   cli -->|Explizit starten| service[Lokaler Hintergrunddienst]
   cli -->|Explizit stoppen| stopped[Dienst beendet]
@@ -27,7 +27,7 @@ Am 16.12.2026 vom Auftraggeber entschieden. Siehe [LF-11, LF-12 und LF-18](../pl
 
 Der Nutzer startet und stoppt den lokalen Dienst im Terminal oder per Chat
 in Codex oder Claude. Beide [Skills](0006-cli-und-skills.md) bedienen dafür
-dieselbe CLI. Ein erneuter Start bei laufendem Dienst erzeugt keine zweite
+dieselbe lokal gestartete Steuerung gemäß [ADR-0019](0019-vermittler.md). Ein erneuter Start bei laufendem Dienst erzeugt keine zweite
 Instanz. Der Dienst fragt regelmäßig den Status der von der Factory erstellten
 Pull Requests ab. Er läuft nach dem Schließen des Chats oder Terminals weiter.
 

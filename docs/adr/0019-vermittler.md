@@ -95,6 +95,7 @@ Die Factory öffnet pro autorisiertem Zugriff nur die passende Ablage.
 Jede Akte und jedes Laufereignis trägt das Profil in der
 [Speicherhülle](0020-json.md). Ein
 vertauschter Datensatz scheitert auch bei identischem Projekt und Lauf.
+
 ## Gleichzeitige Aufträge
 
 CLI und PR-Dienst nutzen dieselben nicht blockierenden Betriebssystemsperren.
@@ -118,6 +119,18 @@ Vor Änderungen Journal und Sollstand prüfen. Es gibt keinen direkten Ersatzweg
 zu den Dateien. Für Ausgaben gilt [ADR-0018](0018-profiltrennung.md).
 
 ## Protokollierung der Dienststeuerung
+
+Ab 0.2 verwenden alle lokalen Steuerungen eine eigene dienstweite
+Steuerungssperre unabhängig von Profil, Projekt und Lauf. Sie serialisiert
+den gesicherten Empfang, den Abgleich von Dienstzustand und Dienstjournal,
+die Entscheidung, die Steueraktion und die Protokollierung ihres Ergebnisses.
+Sie gilt auch ohne betreute PRs. Vor jeder neuen Aktion nach Unterbrechung
+den realen Prozesszustand und die letzte protokollierte Wirkung prüfen.
+Bei Unklarheit keine weitere Aktion. Nur der Dienst selbst hält von
+seinem Start vor der ersten Verarbeitung bis zum Ende eine gesonderte
+exklusive Instanzsperre. Der Dienst benötigt die Steuerungssperre weder
+zum Start noch zum Beenden. Nur die Steuerung schreibt das Dienstjournal.
+Kein automatischer Neustart.
 
 Erst mit dem gesicherten Empfang eines Start- oder Stoppauftrags bei der geprüften
 lokalen Steuerung beginnt die Protokollpflicht. Der Vermittler vergibt eine eigene

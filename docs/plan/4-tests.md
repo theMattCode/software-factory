@@ -97,7 +97,8 @@ Skill können weder Isolation noch Nutzeridentität selbst bestätigen.
 Keine Ersatzablage, Rechteausweitung, Nutzdatenübergabe oder geschützte Aktion.
 
 Für die reale native Abnahme Codex und Claude getrennt prüfen. Der Nutzer
-startet die lokale Steuerung interaktiv unabhängig vom App-Prozess. Nur sie
+startet die lokale Steuerung interaktiv unabhängig vom App-Prozess. Sie
+startet als vertrauenswürdiger Elternprozess die gebundene App-Sitzung. Nur sie
 prüft vor jeder Aktion Herkunft, Aktualität und Bindung der unabhängig
 ermittelten nativen Rechte an Empfänger, Sitzung, Auftrag und Profil.
 Die App erhält nur den reduzierten Auftrag und ausdrücklich zugelassene
@@ -151,7 +152,8 @@ Laufsperre freigeben. Erneuten Zugriff bei fortdauerndem Vorgang und nach
 Freigabe prüfen. Nach Neustart vor Änderungen das Journal abgleichen.
 
 Verschiedene Läufe desselben Profils sowohl im selben Projekt als auch in
-verschiedenen Projekten prozessübergreifend parallel ausführen. Getrennte
+verschiedenen Projekten parallel ausführen, jeweils innerhalb eines Prozesses
+und über mehrere Prozesse hinweg. In jeder Variante getrennte
 Laufsperren und Journalschreiber nachweisen. Ereignisse abwechselnd schreiben,
 exakte Reihenfolge je Lauf prüfen. Einen Lauf schließen, während der andere
 weiter protokolliert und gesperrt bleibt. Das andere Profil bleibt unabhängig.
@@ -246,6 +248,13 @@ und speichern. Beides im Aufrufprotokoll nachweisen. Direkte Lese- und
 Schreibversuche aus beiden Chats müssen nativ scheitern. Ohne sicheren
 Zugriff keine direkte Ersatzablage, Profilwahl oder Modellübermittlung.
 
+T-02 belegt die zentrale Regelsperre unabhängig von allen anderen Sperren.
+Zwei lokale Steuerungen in kontrollierter Reihenfolge konkurrierende
+Zuordnungen speichern lassen. Nach erneutem Sperrerwerb Regeln neu lesen
+und auswerten. Unabhängige Änderungen müssen beide erhalten bleiben. Erzeugt
+die erste Änderung einen Konflikt zwischen Projekt und Organisation, muss
+die zweite Steuerung vor jedem Modellzugriff anhalten und beide Regeln zeigen.
+
 T-03 und T-11 prüfen LF-15 B mit geschützten, versionierten lokalen Laufdateien
 und lokalem Ereignisjournal. Zwei Klone desselben Projekts über GitHub-Host
 und stabile Repository-ID zuordnen. Nach Unterbrechung beide gleichzeitig
@@ -339,6 +348,17 @@ Vorgangsreferenz anstelle der Laufreferenz
 im geschützten lokalen Dienstjournal außerhalb der Projektläufe nachweisen.
 Alle Ereignisse desselben Versuchs teilen diese Referenz. Übriger Feldsatz
 wie oben. Keine Wiederverwendung bei weiteren Versuchen.
+
+T-09 und T-15 prüfen konkurrierende Start-/Start-, Stopp-/Stopp- und
+Start-/Stoppaufträge aus unabhängigen Steuerungsprozessen, auch ohne
+betreute Läufe. Beide Reihenfolgen erzwingen. Unabhängig von Profil-, Projekt-
+und Laufsperren muss die exklusive dienstweite Steuerungssperre den Abgleich
+von Dienstzustand und Journal, das Protokollieren und die gesamte Steueraktion
+serialisieren. Der nächste Prozess liest unter Sperre den aktuellen Stand neu.
+Endzustand und lückenlose Vorgangsfolgen müssen der Reihenfolge entsprechen.
+Der Dienst selbst hält die getrennte Instanzsperre bis zum Prozessende.
+Auch nach Abbruch der Steuerung und während eines noch laufenden Stopps
+darf keine zweite Instanz starten. Nach Prozessende erneuten Start prüfen.
 
 Für Start und Stopp getrennt nach gesichertem Empfang das Schreiben des
 Dienstjournals scheitern lassen. Keine Steueraktion und kein Ersatzprotokoll.

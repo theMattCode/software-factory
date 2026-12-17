@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 @pytest.fixture(params=[
     "missing-version", "missing-data", "truncated", "trailing-value", "invalid-utf8",
-    "utf16", "array", "duplicate-field", "unknown-field",
+    "utf16", "array", "duplicate-data", "duplicate-field", "unknown-field", "two-messages",
     b'"version":2', b'"version":true', b'"version":1.0', b'"version":"1"',
     b'"version":null', b'"version":2,"version":1', b'"version":1,"version":1',
     b'"version":1,"extra":null', b'"version":NaN', b'"version":Infinity',
@@ -36,9 +36,11 @@ def corrupt_envelope(request):
             "missing-data": b'{"version":1}',
             "truncated": raw[:-1],
             "trailing-value": raw + b'{}',
+            "two-messages": raw + b'\n' + raw,
             "invalid-utf8": raw + b'\xff',
             "utf16": raw.decode().encode("utf-16"),
             "array": b'[' + raw + b']',
+            "duplicate-data": raw[:-1] + b',"data":' + body + b'}',
             "duplicate-field": raw[:-2] + b',' + duplicate[1:] + b'}',
             "unknown-field": raw[:-2] + b',"override":true}}',
         }[case]

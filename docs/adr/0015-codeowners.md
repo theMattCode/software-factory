@@ -37,3 +37,10 @@ weiterhin die menschliche Prüfung mit `Geprüft:` zum aktuellen Commit.
 Fehlen belastbare Belege für die Zuständigkeit oder die Freigabe, bleibt
 der lokale Freigabestatus offen. Änderungen an CODEOWNERS im Auftragsbranch
 dürfen die Zuständigkeit für den eigenen PR nicht ändern.
+
+## Offene Präzisierung für mehrere Zuständigkeiten
+
+[LF-26](../plan/offene-fragen.yaml) betrifft nur die lokale Auswertung von
+`Geprüft:`. Bis zur Entscheidung bleibt eine teilweise Abdeckung gesperrt.
+Die Review- und Merge-Regeln des Zielrepositories bleiben in beiden Fällen
+unverändert.

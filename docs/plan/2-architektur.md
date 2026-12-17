@@ -136,6 +136,7 @@ Die folgenden Anforderungen präzisieren die Abnahme.
 - **Schnittstellenvorschlag zu LF-13 und LF-21** · Die technische Versionsabfrage
   läuft vor der fachlichen Anfrage und liefert nur die Schnittstellenversion.
   Sie enthält keine Projekt- oder Nutzerdaten und gelangt nicht in den Chat.
+  Reine Abfragen starten keine [Wiederaufnahme](../adr/0013-wiederaufnahme.md).
   Die CLI versioniert Aufruf und Antwort gemeinsam. Beide Skills
   prüfen vor jedem Auftrag die angebotene Hauptversion. Bei fehlender oder
   inkompatibler Version ohne Seiteneffekt stoppen. Innerhalb einer Hauptversion
@@ -146,7 +147,7 @@ Die folgenden Anforderungen präzisieren die Abnahme.
   Projekt vor Ausgabe. Ohne belastbare Berechtigung nur eine Gesamtzahl, keine
   identifizierenden Fehlertexte. Die vollständige Übersicht bleibt lokal.
   Ein Skill darf diese Sperre auch über direkte Dateizugriffe nicht umgehen.
-  Profilwahl, Konfliktauflösung, Netzwerkfreigabe, Veröffentlichung und
+  Dienststart und -stopp, Profilwahl, Konfliktauflösung, Netzwerkfreigabe, Veröffentlichung und
   geschäftliche Vorschlagszustimmung erfordern eine belegte Nutzerentscheidung
   zum konkreten Gegenstand. Ein Skill kann die Anfrage vermitteln. Seine eigene
   Behauptung oder ein CLI-Parameter genügt nicht als Nachweis. Ohne Nachweis
@@ -213,3 +214,25 @@ Format Minor-Befunde enthalten. Auch diese erfordern Bearbeitung.
   Der Vermittler muss den Benutzer technisch von aufrufenden Skills trennen,
   auch bei direktem CLI- oder Dateizugriff. Ohne Nachweis ausschließlich die
   Gesamtzahl, selbst bei Fehlern.
+
+## Abnahmekriterien für die lokalen Zugriffsgrenzen
+
+- **P5 und P11** · Nur der lokale Vermittler erhält direkten Zugriff auf die
+  Laufakten. Modell- und Projektprozesse müssen durch das Betriebssystem vom
+  Speicher und den Berechtigungen des Vermittlers getrennt sein. Eine
+  gewöhnliche Datei im frei zugänglichen Benutzerverzeichnis reicht dafür
+  nicht. Die Identität des aufrufenden Clients muss unabhängig von seinen
+  Argumenten belegt sein. Fehlt der Nachweis, gilt die eingeschränkte Ausgabe
+  aus ADR-0018. Für menschliche Aktionen muss der Vermittler eine authentische
+  Interaktion zum konkreten Vorgang prüfen oder sie lokal beim Nutzer einholen.
+  Ein früherer Dienststart autorisiert keinen weiteren Start oder Stopp.
+- **P5** · Auch ein genehmigter Empfänger darf nur die für den Zweck
+  freigegebenen Daten erhalten. Beim Abruf von Abhängigkeiten ausschließlich
+  die benötigten Ressourcen und Methoden erlauben. Keine frei wählbaren
+  Nutzdaten, Header oder URL-Parameter aus dem Projektprozess durchreichen.
+  Ohne durchsetzbare Begrenzung bleibt das Netz gesperrt.
+- **P9 und D2** · Fremde Texte, Pfade und Diffs in der Vorschau und bei
+  Vorschlägen als Daten darstellen. Steuerzeichen und Richtungswechsel
+  sichtbar kodieren, aktive Formatierung unterbinden und vertrauenswürdige
+  Entscheidungsfelder getrennt anzeigen. Die Zustimmung gilt für die
+  vollständigen Originalwerte. Bei unvollständiger Darstellung anhalten.

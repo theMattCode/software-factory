@@ -284,3 +284,13 @@ fragen:
     status: entschieden
     entscheidung: "C – In der Veröffentlichungsvorschau Draft oder Ready for review wählen und zusammen mit dem geprüften Stand bestätigen. Den PR direkt im gewählten Status anlegen."
     adr: docs/adr/0014-veroeffentlichung.md
+  - id: LF-26
+    ebene: architektur
+    frage: Welche Abdeckung verlangt die lokale Firmenfreigabe mit „Geprüft:“ bei mehreren CODEOWNERS-Zuständigkeiten?
+    kritisch: true
+    runde: 1
+    optionen:
+      - "A – Für jeden geänderten Pfad mindestens eine gültige Bestätigung eines zuständigen Code Owners. Eine Person kann mehrere Pfade abdecken. Lücken sperren, mehr Abstimmung möglich."
+      - "B – Mindestens eine gültige Bestätigung eines zuständigen Code Owners für den PR insgesamt. Weitere Anforderungen verbleiben bei GitHub. Weniger Zusatzaufwand, nicht jeder Bereich muss den lokalen Marker liefern."
+    status: offen
+    entscheidung: ""

@@ -2,7 +2,7 @@
 
 ```mermaid
 flowchart TD
-  start[Factory startet] --> lock{Exklusiver Zugriff auf unterbrochenen Lauf?}
+  start[Auftrags- oder Dienststart nach Kompatibilitätsprüfung] --> lock{Exklusiver Zugriff auf unterbrochenen Lauf?}
   lock -->|Bereits aktiv| skip[Lauf unangetastet lassen]
   lock -->|Ja| inspect[Journal, Nachweise und tatsächlichen Stand abgleichen]
   inspect --> known{Nächster Schritt eindeutig?}
@@ -17,8 +17,9 @@ Am 16.12.2026 vom Auftraggeber entschieden. Siehe [LF-15](../plan/offene-fragen.
 
 ## Entscheidung
 
-Beim nächsten Start der Factory werden unterbrochene Läufe automatisch geprüft.
-Das gilt für die CLI und ab Version 0.2 auch für den Hintergrunddienst.
+Beim nächsten Auftragsstart oder ab Version 0.2 beim ausdrücklichen Dienststart
+prüft die Factory nach erfolgreicher Kompatibilitätsprüfung unterbrochene Läufe.
+Versionsabfragen, Hilfe und reine Lesezugriffe lösen keine Wiederaufnahme aus.
 Fehlgeschlagene, bewusst abgebrochene und abgeschlossene Aufträge bleiben
 erhalten und starten nicht von selbst neu.
 

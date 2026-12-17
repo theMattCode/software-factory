@@ -6,8 +6,10 @@ flowchart LR
     rules[Factory mit Rollen und Standards] --> run[Lokale Factory-CLI]
     target[Ziel-Checkout] -->|Basis und geprüfter Commit| run
     run --> workspace[Branch und Arbeitsverzeichnis je Auftrag]
-    workspace --> plan[Plan und drei Plan-Reviews]
-    plan --> impl[Testdesign und Umsetzung im Zielprojekt]
+    workspace --> plan[Planung]
+    plan --> design[Getrenntes Testdesign]
+    design --> planreviews[Drei Planreviews]
+    planreviews -->|Plan bereit und geprüft| impl[Umsetzung im Zielprojekt]
     impl --> checks[Lokale Checks]
     checks --> review[Drei getrennte Code-Reviews]
     review --> gate[Dossier und lokales Gate]

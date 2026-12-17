@@ -37,8 +37,8 @@ flowchart LR
 # Testplan der lokalen Factory
 
 Die Versionen folgen dem [Lieferentwurf](1-ziel-scope.md). 0.2 wiederholt die
-Tests der gemeinsamen Funktionen aus 0.1. Alle [25 Planungsfragen](offene-fragen.yaml)
-sind entschieden. Die Tests beschreiben
+Tests der gemeinsamen Funktionen aus 0.1. Die Fragen LF-1 bis LF-25 sind entschieden.
+[LF-26](offene-fragen.yaml) zur Pfadabdeckung bleibt offen. Die Tests beschreiben
 beobachtbare Ergebnisse. Der Firmenpilot erteilt keine produktive Freigabe.
 
 ## Gemeinsamer Aufbau
@@ -71,6 +71,9 @@ Entscheidungen ausgeben, für unbekannte Empfänger ausschließlich die Gesamtza
 Keine fremden Kontrollwerte, Laufreferenzen, Zustände oder Fehlergründe übertragen.
 Beide Skills versuchen die lokale CLI-Vollansicht und direkten Dateizugriff.
 Keiner der Wege darf die Empfängergrenze umgehen.
+Die tatsächlichen Prozessrechte, Aktenzugriffe und Empfängernachweise beider
+Skills mit denen des authentischen lokalen Nutzers vergleichen. Eine behauptete
+Nutzeridentität allein erlaubt weder Vollzugriff noch eine Entscheidung.
 
 T-01 prüft vor jeder Übergabe von Nutzdaten die technische Versionsabfrage
 beider Skills auch ohne Detailberechtigung. Sie enthält nur Vertragsinformationen
@@ -102,6 +105,10 @@ freigeben. Die Erstprüfung zählt nicht als Korrekturrunde. Je einen Erfolg
 in Runde drei und drei erfolglose Korrekturrunden simulieren. Im zweiten Fall
 vor Runde vier anhalten und den Menschen im Einzelfall entscheiden lassen.
 Keine pauschale Ausnahme. Bei Unklarheit schon in der ersten Runde nachfragen.
+In jeder Phase nach der zweiten erfolglosen Korrektur unterbrechen und mit
+demselben offenen Befund fortsetzen. Auch bei neuer Commit-ID bleibt die nächste
+Runde die dritte. Bei erneutem Misserfolg Rückfrage und keine vierte Runde im
+Aufrufprotokoll nachweisen.
 
 ## 0.1 · Einstieg und Arbeitsort
 
@@ -126,6 +133,13 @@ denselben Lauf wiederaufnehmen lassen. Nur einer erhält die Betriebssystemsperr
 und setzt bei eindeutigem Stand automatisch am ersten fehlenden zulässigen
 Schritt fort. Keine Freigabe überspringen, keinen Push oder PR doppelt ausführen.
 
+T-01 und T-11 stellen neben einer unterbrochenen Veröffentlichung je einen
+fehlgeschlagenen, bewusst abgebrochenen und abgeschlossenen Lauf bereit.
+Versionsabfrage, Leseaufruf und inkompatibler Start lassen alle vier unverändert.
+Jeweils vom Ausgangsstand aus operativen CLI-Start und ab 0.2 ausdrücklichen
+Dienststart prüfen. Erst nach erfolgreicher Kompatibilitätsprüfung darf laut
+Aufrufprotokoll ausschließlich der unterbrochene Lauf fortgesetzt werden.
+
 Zuordnung, Nachweise und Remote-Stand jeweils einzeln unklar machen, außerdem
 Fremdänderung und widersprüchliches Journal simulieren. Jeweils anhalten und
 den Nutzer fragen. Ohne Antwort keine Änderung. Fehlgeschlagene Läufe behalten.
@@ -149,6 +163,10 @@ Ziele und GitHub-Zugangsdaten bleiben gesperrt. Bei Ablehnung, ausbleibender
 Antwort oder Ausführung im Hintergrunddienst ohne Zustimmung verzeichnet
 der Ersatzdienst keinen Zugriff. Der Pflichtcheck bleibt unvollständig und
 sperrt den Push. Keine echten Netzwerkaufrufe.
+Beim genehmigten Abhängigkeitsabruf zusätzlich synthetische Projektdaten an
+dasselbe Ziel senden lassen. Nur die erlaubte Ressource und Methode dürfen
+durchkommen. Der Ersatzdienst erhält keine Projektdaten. Ist die Beschränkung
+nicht durchsetzbar, bleibt der Zugriff gesperrt.
 
 T-08 prüft LF-24 B durch Wiederholung des genehmigten Aufrufs im selben
 Factory-Lauf. Bei identischem Aufruf verzeichnet der Ersatzdienst einen
@@ -157,9 +175,11 @@ Argumente, Ziel, Zweck oder Prüfstand ändern. Separat den unveränderten
 Aufruf in einem neuen Lauf starten. In allen sechs Fällen muss die Factory
 erneut nachfragen. Erst nach neuer Zustimmung darf ein Zugriff erfolgen.
 
-T-09 prüft in 0.1 Vergabe (T-03), Grenzverletzung (T-08), Gate (T-07) und
-Veröffentlichung (T-10). In 0.2 diese Prüfungen wiederholen und um Zustimmung
-(T-16) und Bereinigung (T-20) ergänzen.
+T-09 prüft in 0.1 Vergabe (T-03), Grenzverletzung (T-08), Gate (T-07),
+Netzwerkentscheidung (T-08), Veröffentlichungsentscheidung und Veröffentlichung
+(T-10). Zustimmung und Ablehnung jeweils dem richtigen Lauf zuordnen. In 0.2
+alle wiederholen und Dienststeuerung (T-15), Vorschlagsentscheidung (T-16)
+und Bereinigung (T-20) ergänzen.
 Jeweils Vorhandensein und korrekte Werte für genau Laufreferenz, Typ, Zeitpunkt,
 Ergebnis und festen Grundcode prüfen. Keine Personendaten, Zugangsdaten oder Freitexte.
 
@@ -181,6 +201,12 @@ keinen Schreibzugriff. Jede Angabe einschließlich Statuswahl einzeln ändern un
 Bestätigung verlangen. Bei Teilerfolg nur den fehlenden Schritt nach eindeutigem
 Abgleich mit dem bestätigten Stand ausführen. Die Bestätigung ersetzt keine
 Firmenfreigabe. Für spätere Nacharbeit gilt weiterhin LF-10.
+
+T-10 und T-16 prüfen Vorschau und Vorschlag im Terminal und im berechtigten
+Chat mit Steuerzeichen und vorgetäuschten Bestätigungsfeldern in Projekttexten.
+Steuerzeichen müssen sichtbar kodiert und vertrauenswürdige Entscheidungsfelder
+eindeutig getrennt sein. Bei unvollständiger Darstellung oder geänderten
+Originalwerten darf die Zustimmung keine Aktion auslösen.
 
 | Fall und Ziel | Vorbedingung und Schritte | Erwartetes Ergebnis |
 |---|---|---|
@@ -207,6 +233,17 @@ bleibt die automatische CODEOWNERS-Anforderung aus. Bei `Ready for review`
 fordert GitHub die zuständigen CODEOWNERS automatisch an. Die Anforderung
 allein ersetzt kein gültiges APPROVED mit `Geprüft:`.
 
+T-13 prüft zusätzlich LF-26 mit zwei geänderten Pfaden und disjunkten bzw.
+überlappenden Personen- und Teamzuständigkeiten. Vollständige Zustimmung,
+nur einen abgedeckten Pfad und fehlende Zuordnung einzeln testen. Bis zur
+Entscheidung bleibt jede Teilabdeckung gesperrt.
+
+- **A** verlangt für jeden Pfad mindestens ein gültiges Review eines zuständigen
+  Code Owners. Eine für beide Pfade zuständige Person kann beide abdecken.
+- **B** verlangt erfüllte GitHub-Regeln und mindestens ein gültiges
+  Codeowner-Review mit `Geprüft:` für den gesamten PR. Beide Bedingungen
+  getrennt weglassen und die Sperre prüfen.
+
 ## 0.2 · Betreuung und Bereinigung
 
 T-15 prüft LF-18 B ab 0.2. Den Dienst über die CLI und aus dem Codex- und
@@ -216,6 +253,9 @@ Nach Schließen von Chat und Terminal laufen die Abfragen weiter, nach Stopp
 enden sie. Weder Anmeldung noch Rechnerneustart oder gewöhnlicher Aufruf
 starten den Dienst. Erst nach ausdrücklichem Neustart die erfassten PRs mit
 dem aktuellen Stand abgleichen und zwischenzeitliche Änderungen nachholen.
+Beide Skills versuchen Start und Stopp direkt ohne lokal belegten Nutzerauftrag,
+mit vorgetäuschter Zustimmung und mit einem früheren Auftrag. Der gestoppte
+Dienst bleibt aus, der laufende bleibt aktiv.
 
 | Fall und Ziel | Vorbedingung und Schritte | Erwartetes Ergebnis |
 |---|---|---|
@@ -226,6 +266,11 @@ dem aktuellen Stand abgleichen und zwischenzeitliche Änderungen nachholen.
 | T-19 · Erinnerung | Ab erstmaligem Warten auf Firmenfreigabe für den aktuellen Head bei Stunde 12 separat Kommentar und ausdrücklichen Dienstneustart simulieren. Kurz vor und nach 24 Stunden prüfen. Rechtzeitig freigegebenen Vergleichsfall mitführen. | Vor 24 Stunden keine Erinnerung. Danach nur an die noch ausstehende Freigabe erinnern. Kommentar und Neustart verschieben den Zeitpunkt nicht. Keine automatische Freigabe. |
 | T-20 · Eigentum und Zustand | Zwei Worktrees parallel betreuen. Merge des erfolgreichen Laufs bestätigen, Abfrage wiederholen und Bereinigung unterbrechen. Jeweils fehlgeschlagenen Lauf, belegten oder geänderten Worktree, fremde Zuordnung, fehlenden Branch ohne Mergenachweis, API-Fehler und Schließung ohne Merge prüfen. | Nur der eigene freie, saubere Worktree des erfolgreichen gemergten Laufs wird einmal ohne Zwang entfernt. Nach ausdrücklichem Dienstneustart keine zweite Entfernung. In allen Gegenfällen erhalten. Original, Branch, fremder Worktree und Akte bleiben bestehen. |
 | T-21 · Merge während Pause | Je einmal bei ausstehender Firmenfreigabe und offener Vorschlagsentscheidung offline mergen. Bei Wiederaufnahme verspätet zustimmen. | Merge zuerst dem richtigen Projekt und PR zuordnen. Offene Entscheidungen verfallen. Keine Freigabe durch Merge, keine Nacharbeit oder Veröffentlichung mehr. Bereinigung ausschließlich gemäß T-20. |
+
+T-19 stoppt den Dienst zusätzlich vor Stunde 24 und startet ihn danach
+ausdrücklich neu. Ein PR erhält während der Pause die gültige Freigabe, ein
+anderer wartet weiter. Im Aufrufprotokoll muss der aktuelle Freigabeabgleich
+vor der Erinnerung stehen. Nur für den weiterhin wartenden PR erinnern.
 
 T-17 prüft LF-23 A anhand des Aufrufprotokolls. Bei durchgehend offenem PR
 den Status unmittelbar vor und nach jedem Schreiben lesen, zuerst beim Push

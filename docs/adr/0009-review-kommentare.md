@@ -17,11 +17,13 @@ flowchart TD
   gate -->|Grün| before{PR offen und Stand aktuell?}
   before -->|Nein oder unklar| stop
   before -->|Ja| push[Geprüften Folgecommit pushen]
-  push --> check{Nach Push und vor PR-Änderung weiterhin offen und aktuell?}
-  check -->|Ja| update[Zusammenfassung aktualisieren]
+  push --> afterPush{Push und offener PR bestätigt?}
+  afterPush -->|Ja| beforeText{Vor Textänderung noch offen und aktuell?}
+  beforeText -->|Ja| update[Zusammenfassung aktualisieren]
   update --> verify{Abgleich nach PR-Änderung erfolgreich?}
   verify -->|Ja| done[Nacharbeit abgeschlossen]
-  check -->|Nein oder unklar| partial[Anhalten und möglichen Teilerfolg melden]
+  afterPush -->|Nein oder unklar| partial
+  beforeText -->|Nein oder unklar| partial[Anhalten und möglichen Teilerfolg melden]
   verify -->|Nein oder unklar| partial
   gate -->|Rot| stop[Kein Push]
 ```

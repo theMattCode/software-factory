@@ -2,7 +2,9 @@
 
 ```mermaid
 flowchart TD
-  source[Gemeinsame lokale Übersicht] --> filter{Empfänger lokal nachgewiesen?}
+  source[Gemeinsame lokale Übersicht] --> available{Vermittler und aktueller Stand verlässlich?}
+  available -->|Nein| error[Nur neutrale lokale Störungsmeldung]
+  available -->|Ja| filter{Empfänger lokal nachgewiesen?}
   filter -->|Interaktiver Nutzer| cli[CLI · Alle Details]
   filter -->|Codex| codex[Firma · Details und Anzahl privater Entscheidungen]
   filter -->|Claude| claude[Privat · Details und Anzahl geschäftlicher Entscheidungen]
@@ -19,6 +21,10 @@ interaktiven Nutzer die vollständige Übersicht. Codex erhält Details aus
 dem Profil `firma`, Claude aus `privat`. Vom jeweils anderen Profil erscheint
 ausschließlich die Anzahl offener Entscheidungen über alle Projekte hinweg.
 Eine Einzelfreigabe im Chat ist nicht vorgesehen.
+
+Diese Sichten setzen einen erreichbaren, authentischen Vermittler mit
+verlässlichem aktuellem Stand voraus. Bei [Ausfall](0019-vermittler.md)
+gilt für alle Empfänger ausschließlich die neutrale lokale Störungsmeldung.
 
 Beispiel mit zwei geschäftlichen und drei privaten Entscheidungen
 
@@ -39,8 +45,8 @@ Details lokal. Konflikte klärt der Nutzer in der CLI.
 
 Ein direkter CLI-Aufruf durch einen Skill begründet keinen interaktiven
 Nutzerzugriff. Die Umsetzung muss die Trennung auch bei direktem Dateizugriff
-nachweisen. Ist der Empfänger unklar, darf nur die Gesamtzahl ausgegeben
-werden. Ohne sichtbare Vorschau kann ein Chat die Veröffentlichung nicht
+nachweisen. Ist nur die Empfängerzuordnung unklar, darf der geprüfte Vermittler
+ausschließlich die aktuelle Gesamtzahl ausgeben. Ohne sichtbare Vorschau kann ein Chat die Veröffentlichung nicht
 bestätigen. Der Nutzer kann die Vorschau in der lokalen CLI aufrufen.
 
 Die [Systembenachrichtigung](0010-hintergrunddienst.md) bleibt profilneutral.

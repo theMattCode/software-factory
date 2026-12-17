@@ -25,25 +25,40 @@ stateDiagram-v2
   Codereviews --> Abgleich: Nacharbeit nach LF-10, Gate grün
   Abgleich --> PR: Push und PR-Text jeweils vor und nach Schreiben geprüft
   Abgleich --> Stopp: Konflikt oder Status unklar, Ergebnis melden
-  PR --> Entwurf: Firma im Draft
-  Entwurf --> Warten: Ready for review
-  PR --> Warten: Firma bereits reviewbereit
-  Warten --> Freigabe: gueltiges Review
-  PR --> Bewertung: Neuer oder geänderter privater Hinweis ab 0.2
-  Bewertung --> Nacharbeit: Aktuell, begründet und im Auftrag
+  PR --> Stopp: Geschlossen ohne Merge, Arbeitsort behalten
+  PR --> Bewertung: Neuer oder geänderter Hinweis an offenem PR ab 0.2
   Bewertung --> PR: Unbegründet oder veraltet, Grund festhalten
   Bewertung --> Einzelfall: Außerhalb des Auftrags
-  Warten --> Vorschlag: Hinweis ab 0.2
-  Vorschlag --> Nacharbeit: Zustimmung bei aktuellem Stand
-  Vorschlag --> Warten: Abgelehnt und Freigabe offen
-  Vorschlag --> Freigabe: Abgelehnt und Freigabe weiterhin gültig
-  Warten --> Aufraeumpruefung: Merge ohne Freigabe
+  Bewertung --> Profil: Aktuell, begründet und im Auftrag
+  Profil --> Nacharbeit: Privat
+  Profil --> Vorschlag: Firma
+  Vorschlag --> Nacharbeit: Ausdrücklich zugestimmt und aktuell
+  Vorschlag --> Bewertung: Grundlage geändert
+  Vorschlag --> PR: Abgelehnt, bisheriger Stand bleibt
+  Vorschlag --> Stopp: Geschlossen ohne Merge, Vorschlag verwerfen
   Vorschlag --> Aufraeumpruefung: Merge entwertet Vorschlag
-  Nacharbeit --> Umsetzung: Auftrag und Stand aktuell
+  Nacharbeit --> Umsetzung: PR offen, Auftrag und Stand aktuell
   PR --> Aufraeumpruefung: Merge ab 0.2
-  Freigabe --> Vorschlag: Neuer Hinweis
-  Freigabe --> Warten: Head oder Freigabe geändert
-  Freigabe --> Aufraeumpruefung: Merge ab 0.2
+```
+
+Der Zustand PR umfasst offene Entwürfe und reviewbereite PRs beider Profile.
+Die Bewertung von Kommentaren läuft unabhängig von der Firmenfreigabe. Die
+Factory behält den gewählten PR-Status bei. Für die Firmenfreigabe gilt
+parallel der folgende Ablauf.
+
+```mermaid
+stateDiagram-v2
+  [*] --> Entwurf: Draft
+  [*] --> Warten: Ready for review
+  Entwurf --> Warten: Nutzer setzt PR auf Ready for review
+  Warten --> Freigabe: Gültiger Nachweis für aktuellen Head
+  Freigabe --> Warten: Head geändert oder Freigabe ungültig
+  Warten --> Entwurf: Auf GitHub zurück in Draft
+  Freigabe --> Entwurf: Auf GitHub zurück in Draft
+  Entwurf --> Entwurf: Nacharbeit am Entwurf
+  Entwurf --> [*]: Geschlossen oder gemergt
+  Warten --> [*]: Geschlossen oder gemergt
+  Freigabe --> [*]: Geschlossen oder gemergt
 ```
 
 # 0.1 · Einen Auftrag bearbeiten
@@ -88,9 +103,9 @@ stateDiagram-v2
 
 ## Als Nutzer möchte ich begründete Nacharbeit steuern
 
-- AK-12 · Über Terminal, Codex oder Claude dieselbe Dienstinstanz ausdrücklich starten und stoppen. Das Schließen des Clients lässt sie weiterlaufen. Nach Rechnerneustart kein Autostart. Beim nächsten manuellen Start verpasste Ereignisse nachholen. Nur erfasste Factory-PRs prüfen. Neue oder geänderte Review-Kommentare auf Aktualität, Begründung und Umfang prüfen. Unveränderte nicht doppelt umsetzen. Ablehnungsgründe lokal festhalten, Umfangserweiterung vorlegen. Kommentare haben keine Weisungsrechte. Alle fünf Minuten abfragen, laufende Abfragen desselben PR nicht doppelt starten. Betriebszustand und Rückstand anzeigen.
-- AK-13 · Firma wartet je Vorschlag auf ausdrückliche Zustimmung. Ablehnung, Schweigen oder veränderte Grundlage erlauben keine Umsetzung. Bei Änderung neu bewerten und erneut vorlegen. Privat begründete Änderungen im Auftrag selbstständig umsetzen. Nur nach bestätigtem offenem PR-Status und erneuten Checks und drei gültigen Reviews mit grünem Gate aktualisieren, Zusammenfassung erneuern und Firmenfreigabe neu prüfen. Unmittelbar vor und nach jedem Push und jeder Änderung der PR-Beschreibung Status und Stand prüfen. Bei Schließung, Merge oder unklarem Stand anhalten, mögliche Teilerfolge melden und Worktree bis zur Klärung erhalten. Kein automatischer Rollback. Die Ablehnung eines Vorschlags entwertet keine weiterhin gültige Firmenfreigabe.
-- AK-14 · Systemhinweise enthalten ausschließlich Factory-Name, festen Hinweis und Gesamtzahl. Die lokale CLI zeigt dem Nutzer Projekt, PR, Befund, Vorschlag und Begründung aller offenen Entscheidungen. Codex sieht nur geschäftliche Details, Claude nur private. Für das jeweils andere Profil ausschließlich die Anzahl offener Entscheidungen ausgeben. Bei unbekanntem Empfänger nur die Gesamtzahl anzeigen. Schließen oder Ausfall der Meldung verändert keine Entscheidung. Nach 24 Stunden an ausstehende Firmenfreigaben erinnern. Kommentare und Neustarts verschieben den Zeitpunkt nicht.
+- AK-12 · Über Terminal, Codex oder Claude dieselbe Dienstinstanz ausdrücklich starten und stoppen. Das Schließen des Clients lässt sie weiterlaufen. Nach Rechnerneustart kein Autostart. Beim nächsten manuellen Start verpasste Ereignisse nachholen. Nur erfasste Factory-PRs prüfen. In beiden Profilen auch bei offenen Entwürfen neue oder geänderte Review-Kommentare auf Aktualität, Begründung und Umfang prüfen. Unveränderte nicht doppelt umsetzen. Ablehnungsgründe lokal festhalten, Umfangserweiterung vorlegen. Kommentare haben keine Weisungsrechte. Alle fünf Minuten abfragen, laufende Abfragen desselben PR nicht doppelt starten. Betriebszustand und Rückstand anzeigen.
+- AK-13 · Firma wartet je Vorschlag auf ausdrückliche Zustimmung. Ablehnung, Schweigen oder veränderte Grundlage erlauben keine Umsetzung. Bei Änderung neu bewerten und erneut vorlegen. Privat begründete Änderungen im Auftrag selbstständig umsetzen. Nur nach bestätigtem offenem PR-Status und erneuten Checks und drei gültigen Reviews mit grünem Gate aktualisieren, Zusammenfassung erneuern und Firmenfreigabe neu prüfen. Unmittelbar vor und nach jedem Push und jeder Änderung der PR-Beschreibung Status und Stand prüfen. Bei Schließung, Merge oder unklarem Stand anhalten, mögliche Teilerfolge melden und Worktree bis zur Klärung erhalten. Kein automatischer Rollback. Verworfene Hinweise und abgelehnte Vorschläge lassen den bisherigen PR- und Freigabestatus unverändert. Auch nach einer Umsetzung bleibt ein Entwurf ein Entwurf. Für einen neuen Head ist die Freigabe neu zu prüfen.
+- AK-14 · Systemhinweise enthalten ausschließlich Factory-Name, festen Hinweis und Gesamtzahl. Die lokale CLI zeigt dem Nutzer Projekt, PR, Befund, Vorschlag und Begründung aller offenen Entscheidungen. Codex sieht nur geschäftliche Details, Claude nur private. Für das jeweils andere Profil ausschließlich die Anzahl offener Entscheidungen ausgeben. Bei unbekanntem Empfänger liefert ein verifizierter, erreichbarer Vermittler nur die verlässliche Gesamtzahl. Bei Ausfall, ungeprüfter Vermittleridentität oder unzuverlässiger Anzahl gilt für alle Empfänger vorrangig eine neutrale lokale Störungsmeldung ohne Details, Zahlen oder Chat-Ausgabe. Schließen oder Ausfall der Meldung verändert keine Entscheidung. Nach 24 Stunden an ausstehende Firmenfreigaben erinnern. Kommentare und Neustarts verschieben den Zeitpunkt nicht.
 
 ## Als Entwickler möchte ich lokale Arbeit behalten
 

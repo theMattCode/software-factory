@@ -150,8 +150,8 @@ Die folgenden Anforderungen präzisieren die Abnahme.
   Fehler zeigen Schritt, sichere Ursache und Auftragsstatus im erlaubten Kontext.
 - **LF-14 und LF-21** · Rückgaben an Chats sind eigene Datenübermittlungen,
   auch bei Statusabfragen. Der lokale Vermittler prüft Empfänger und Felder pro
-  Projekt vor Ausgabe. Ohne belastbare Berechtigung nur eine Gesamtzahl, keine
-  identifizierenden Fehlertexte. Die vollständige Übersicht bleibt lokal.
+  Projekt vor Ausgabe. Die Ausfallregel unten hat Vorrang vor allen
+  profilabhängigen Ausgaben. Die vollständige Übersicht bleibt lokal.
   Ein Skill darf diese Sperre auch über direkte Dateizugriffe nicht umgehen.
   Dienststart und -stopp, Profilwahl, Konfliktauflösung, Netzwerkfreigabe, Veröffentlichung und
   geschäftliche Vorschlagszustimmung erfordern eine belegte Nutzerentscheidung
@@ -160,11 +160,14 @@ Die folgenden Anforderungen präzisieren die Abnahme.
   bleibt der Schritt gesperrt und die Entscheidung dem lokalen Nutzer vorbehalten.
 - **LF-15** · Vergabe, Grenzverletzung, Gate, Zustimmung, Veröffentlichung und
   Bereinigung mit Laufreferenz, Typ, Zeitpunkt, Ergebnis und festem Grundcode
-  protokollieren. Für jeden Start- oder Stoppversuch des Dienstes vergibt
-  der Vermittler eine eigene zufällige Vorgangsreferenz anstelle der
+  protokollieren. Für jede sicher empfangene Start- oder Stoppanfrage
+  des Dienstes vergibt der Vermittler eine eigene zufällige Vorgangsreferenz anstelle der
   Laufreferenz. Sie gilt nur für diesen Versuch, auch bei Ablehnung und
   unabhängig von der Anzahl betreuter PRs. Der Eintrag bleibt im geschützten
-  lokalen Dienstjournal außerhalb der Projektläufe. Keine Freitexte, Personen
+  lokalen Dienstjournal außerhalb der Projektläufe. Ohne gesicherten Eintrag
+  unterbleibt die Steueraktion. Vor gesichertem Empfang
+  keine Aktion, Referenz oder Ersatzprotokollierung. Bei unklarem Ausgang nach
+  Übergabe gilt [ADR-0019](../adr/0019-vermittler.md). Keine Freitexte, Personen
   oder Zugangsdaten im Ereignisprotokoll.
 - **LF-16 und LF-22** · Vom ersten Git-Aufruf bis zur Bereinigung kontrolliert
   die Factory Konfiguration und Ausführung. Keine projektspezifischen Hooks,
@@ -240,18 +243,25 @@ Format Minor-Befunde enthalten. Auch diese erfordern Bearbeitung.
   jeweils anderen Profil bleibt nur die Anzahl offener Entscheidungen. Weder ein
   CLI-Schalter noch der lokale Prozessstart beweist eine menschliche Sitzung.
   Der Vermittler muss den Benutzer technisch von aufrufenden Skills trennen,
-  auch bei direktem CLI- oder Dateizugriff. Ohne Nachweis ausschließlich die
-  Gesamtzahl, selbst bei Fehlern.
+  auch bei direktem CLI- oder Dateizugriff. Ist allein die Empfängerzuordnung
+  unklar, darf der verifizierte Vermittler nur die aktuelle Gesamtzahl liefern.
+- **Ausfallregel** · Fehlt der Nachweis der Vermittleridentität, fällt der
+  Vermittler aus oder fehlt eine verlässliche aktuelle Anzahl, erscheint für
+  alle Empfänger nur eine neutrale lokale Störungsmeldung. Keine geschützte
+  Ausgabe, kein Chatinhalt, keine Zahl aus Cache, Schätzung oder Ersatzwert.
 
 ## Abnahmekriterien für die lokalen Zugriffsgrenzen
 
-- **P3** · Der Vermittler ist ein eigener, durch das Betriebssystem isolierter
+- **P0** · Der Vermittler ist ein eigener, durch das Betriebssystem isolierter
   Prozess. Er verwaltet die geschützten Dateien und vermittelt den Austausch
   über lokale, zugriffsbeschränkte Prozesskommunikation. CLI, Dienst und
   Ablaufsteuerung dürfen nur auf ihren jeweiligen Auftrag begrenzte Anfragen
-  stellen. Sie erhalten keine Dateizugriffe auf die Akten. Der Vermittler
+  stellen. Sie erhalten keine Dateizugriffe auf die Akten. Sie prüfen vor
+  jeder geschützten Übermittlung die Identität des Vermittlers. Antworten
+  ungeprüfter Gegenstellen autorisieren keine Aktion. Der Vermittler
   prüft Identität, Aktion und Umfang vor jeder Weitergabe. Reine
-  Versionsabfragen bleiben unabhängig von Laufakten und Dienststeuerung.
+  Versionsabfragen starten keinen Vermittler. P2 verwendet die geschützte
+  Schnittstelle aus P0 für Profilzuordnungen, P3 für die Wiederaufnahme.
 
 - **P5 und P11** · Nur der lokale Vermittler erhält direkten Zugriff auf die
   Laufakten. Modell- und Projektprozesse müssen durch das Betriebssystem vom

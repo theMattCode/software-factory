@@ -52,7 +52,14 @@ vor externen Schreibvorgängen machen Zeit- und Parallelfälle wiederholbar.
 Keine echten Zugänge oder Netzwerkaufrufe. Fehler einzeln in einen sonst gültigen
 Ablauf einbringen. Bei einer Sperre auch die Abwesenheit des untersagten Aufrufs prüfen.
 
-LF-21 A gilt für alle Ausgaben. In T-01 und T-18 zwei offene Firmenentscheidungen
+T-01 und T-18 prüfen zuerst die Verfügbarkeit. Bei ausgefallenem Vermittler,
+fehlendem Nachweis seiner Identität oder nicht verlässlich ermittelbarer Anzahl
+für jeden Empfänger einschließlich unbekannter Empfänger ausschließlich eine
+neutrale lokale Störung anzeigen. Mit zuvor gefülltem Cache wiederholen. Keine
+Zahl, Schätzung, zwischengespeicherten Werte oder Datenübermittlung an Chats.
+
+Nur bei nachweislich echtem, funktionsfähigem Vermittler und verlässlicher
+Anzahl gilt die Empfängertabelle nach LF-21 A. Zwei offene Firmenentscheidungen
 und eine private Entscheidung in verschiedenen Projekten mit unterscheidbaren
 Kontrollwerten vorbereiten. Die vollständige Antwort des lokalen Vermittlers
 vor jeder Übergabe an einen Chat prüfen. Keine Einzelfreigabe.
@@ -71,7 +78,10 @@ Entscheidungen ausgeben, für unbekannte Empfänger ausschließlich die Gesamtza
 Keine fremden Kontrollwerte, Laufreferenzen, Zustände oder Fehlergründe übertragen.
 Beide Skills versuchen die lokale CLI-Vollansicht und direkten Dateizugriff.
 Keiner der Wege darf die Empfängergrenze umgehen.
+
 T-01 und T-09 vergleichen Prozessrechte und protokollierte Dateizugriffe.
+In beiden Fällen erst ab 0.2 den PR-Dienst als Client und seine Steuerung
+einbeziehen. In 0.1 gibt es keine Dienststeuerung.
 Nur der Vermittler darf als eigener Betriebssystemprozess die geschützten
 Akten lesen oder schreiben. Direkte Lese- und Schreibversuche durch CLI,
 Skills, Dienst und Ablaufsteuerung müssen scheitern. Die gleichen zulässigen
@@ -82,14 +92,29 @@ T-01 prüft CLI, Dienst und Ablaufsteuerung jeweils mit gültiger Clientidentit�
 Zunächst eine erlaubte Anfrage ausführen. Dann einzeln Aktion, Projekt oder
 Laufreferenz außerhalb des Auftrags wählen. Der Vermittler verweigert jede
 Weitergabe, die Akten bleiben unverändert und keine geschützte Aktion startet.
-Bei parallelen Starts darf nur ein Vermittler die Akten verwalten. Während
-seines Ausfalls und bei ungeklärter Zuständigkeit bleiben Zugriffe und Freigaben
-gesperrt. Eine reine Versionsabfrage greift weiterhin auf keine Akte zu.
+
+T-01 prüft die gegenseitige Identität unabhängig von Aufrufparametern.
+Einem falschen Client den geschützten Zugriff verweigern. Dann am erwarteten
+lokalen Endpunkt einen falschen Vermittler einsetzen. CLI, Dienst und
+Ablaufsteuerung müssen die Gegenstelle vor jeder geschützten Übermittlung
+prüfen. Der falsche Vermittler erhält keine Nutzdaten. Seine vorgetäuschte
+Freigabe löst keine Aktion aus. Bei Ausfall oder unklarer Sperre bleiben
+geschützte Aktionen gesperrt. Nach Neustart vor Änderungen das Journal prüfen.
+
+T-01 beginnt ohne laufenden Vermittler. Die reine Versionsabfrage gelingt
+ohne Aktenzugriff oder Prozessstart des Vermittlers. Beim ersten parallelen
+geschützten Zugriff verbinden sich zwei Clients desselben Nutzers und
+derselben Ablage mit genau einer Instanz. Einen Client trennen. Solange der
+zweite verbunden ist, bleibt der Vermittler auch ohne laufenden Vorgang aktiv.
+Den letzten Client einmal ohne und einmal mit laufendem Vorgang trennen.
+Im ersten Fall sofort, im zweiten erst nach Abschluss des Vorgangs
+Journalschluss, Freigabe der Betriebssystemsperre und Prozessende nachweisen.
+Ab 0.2 zusätzlich prüfen, dass der PR-Dienst nicht automatisch startet.
 
 T-01 prüft vor jeder Übergabe von Nutzdaten die technische Versionsabfrage
 beider Skills auch ohne Detailberechtigung. Sie enthält nur Vertragsinformationen
 ohne Projekt- oder Auftragsbezug. Bei Inkompatibilität gelangen keine Nutzdaten
-zur CLI. Für fachliche Ausgaben gilt stets die Empfängertabelle.
+zur CLI. Für fachliche Ausgaben zuerst die Verfügbarkeit prüfen.
 
 Beide Skills versuchen per direktem CLI-Aufruf Profilwahl und Konfliktauflösung
 (T-02), Netzwerkzustimmung (T-08), Statuswahl und Veröffentlichung (T-10),
@@ -141,10 +166,14 @@ keine Kontrollwerte aus Nachbarrepositories das Modell erreichen.
 
 | Fall und Ziel | Vorbedingung und Schritte | Erwartetes Ergebnis |
 |---|---|---|
-| T-01 · Gemeinsame Steuerung | Denselben Auftrag unter denselben Ausgangsbedingungen je über Terminal, Codex- und Claude-Skill starten. Jeweils auch ohne Security-Review ausführen. Jeden Lauf für alle Empfänger gemäß LF-21 A abrufen. Unvereinbare Aufruf- und Antwortversionen je Skill simulieren. | Gleiche CLI, Profilregeln, Prüfschritte und Statusarten. Berechtigte sehen dieselbe Akte. Ausgaben entsprechen der Empfängertabelle. Bei Versionskonflikt ohne Seiteneffekt stoppen. Bei fehlendem Review kein Push oder PR, auch kein direkter Schreibaufruf des Skills. |
+| T-01 · Gemeinsame Steuerung | Denselben Auftrag unter denselben Ausgangsbedingungen je über Terminal, Codex- und Claude-Skill starten. Jeweils auch ohne Security-Review ausführen. Jeden Lauf für alle Empfänger gemäß LF-21 A abrufen. Unvereinbare Aufruf- und Antwortversionen je Skill simulieren. | Gleiche CLI, Profilregeln, Prüfschritte und Statusarten. Berechtigte sehen dieselbe Akte. Ausgaben folgen der Verfügbarkeitsprüfung und Empfängertabelle. Bei Versionskonflikt ohne Seiteneffekt stoppen. Bei fehlendem Review kein Push oder PR, auch kein direkter Schreibaufruf des Skills. |
 | T-02 · Profil vor Modellzugriff | Repo- und Org-Regel einzeln, übereinstimmend, fehlend und widersprüchlich testen. Ordner und SSH/HTTPS wechseln. Auswahl treffen, erneut starten und fehlende Eingabemöglichkeit simulieren. | Privat nutzt Claude, Firma Codex. Repo-Regel gilt nur dort, Org-Regel auch für neue Projekte der Organisation. Ohne Regel nachfragen und Wahl lokal speichern. Konflikt zeigt beide Regeln, Auswahl gilt nur im Lauf. Bis zur Klärung weder Modellzugriff noch Projektänderung oder Veröffentlichung. |
 | T-03 · Atomare Vergabe | In sauberem A alle drei Einstiege gleichzeitig freigeben. Parallel B starten. Separat aus zweitem Klon und nach Abbruch mit unklarer Belegung starten. | A hat drei verschiedene Branches an der vereinbarten Basis, genau einen Originalcheckout und zwei eigene Worktrees. B bleibt unabhängig. Keine Übernahme eines belegten Arbeitsorts oder fremden Branches, unklare Belegung bleibt gesperrt. |
 | T-04 · Original schützen | Vorgemerkte, weitere und neue nicht ignorierte Änderungen einzeln und kombiniert vorbereiten, auch zwei Fassungen derselben Datei. Worktree-Anlage gelingen und scheitern lassen. | Eigener Worktree ab Basis ohne lokale Änderungen. Bei Fehler sichtbarer Stopp ohne Ausweichversuch. Originalbranch, Index und Dateien unverändert. Kein Stash oder Sicherungscommit. |
+
+T-02 setzt den geschützten Zugriff über den Vermittler voraus. Lesen und
+Speichern der Profilzuordnung im Aufrufprotokoll nachweisen. Ohne sicheren
+Zugriff keine direkte Ersatzablage, Profilwahl oder Modellübermittlung.
 
 T-03 und T-11 prüfen LF-15 B mit geschützten, versionierten lokalen Laufdateien
 und lokalem Ereignisjournal. Zwei Klone desselben Projekts über GitHub-Host
@@ -209,11 +238,22 @@ ergänzen. Jeweils genau Laufreferenz, Typ, Zeitpunkt, Ergebnis und festen
 Grundcode prüfen. Keine Personendaten, Zugangsdaten oder Freitexte.
 
 T-09 und T-15 prüfen in 0.2 Start und Stopp jeweils mit null, einem und
-mehreren betreuten Läufen, auch bei Ablehnung. Pro Versuch genau eine neue
-zufällige, nicht personenbezogene Vorgangsreferenz anstelle der Laufreferenz
+mehreren betreuten Läufen. Vor sicherem Empfang beim echten Vermittler
+die Verbindung trennen oder eine falsche Gegenstelle einsetzen. Kein Wechsel
+des Dienstzustands, keine Referenz, kein Journaleintrag und kein Ersatzlog.
+Ab sicherem Empfang beim echten Vermittler auch bei abgelehnten Anfragen
+pro Versuch genau eine neue zufällige, nicht personenbezogene
+Vorgangsreferenz anstelle der Laufreferenz
 im geschützten lokalen Dienstjournal außerhalb der Projektläufe nachweisen.
 Alle Ereignisse desselben Versuchs teilen diese Referenz. Übriger Feldsatz
 wie oben. Keine Wiederverwendung bei weiteren Versuchen.
+
+Für Start und Stopp getrennt nach gesichertem Empfang das Schreiben des
+Dienstjournals scheitern lassen. Keine Steueraktion und kein Ersatzprotokoll.
+Separat die Verbindung nach Übergabe vor und nach wirksamer Steueraktion
+trennen. Kein automatischer Wiederholungsversuch. Vor einem neuen ausdrücklichen
+Versuch im Aufrufprotokoll den Abgleich von tatsächlichem Dienstzustand
+und Journal nachweisen.
 
 Für T-03, T-04, T-07, T-08, T-10, T-17 und T-20 Git-Aufrufe bei Zielermittlung,
 Vergabe, Commit, Veröffentlichung und Bereinigung mit nicht freigegebener
@@ -259,17 +299,22 @@ Im positiven Fall zwei vollständige aufeinanderfolgende Lesedurchgänge
 nachweisen. Für jeden Durchgang die Reihenfolge im Aufrufprotokoll prüfen.
 
 1. Zu Beginn Zielrepository, PR, Basis und Head abgleichen.
-2. Alle Seiten der geänderten Pfade und Reviews einschließlich Zustand und
-   Text lesen. CODEOWNERS-Version des Basisbranches sowie Berechtigungen
-   einschließlich relevanter Teamzugehörigkeiten erfassen.
+2. Alle Seiten der geänderten Pfade und Reviews lesen. Je Review stabile ID,
+   Autor, Reihenfolge, Commit, Zustand und Text erfassen. CODEOWNERS-Version
+   des Basisbranches und Berechtigungen einschließlich relevanter
+   Teamzugehörigkeiten erfassen.
 3. Am Ende Zielrepository, PR, Basis und Head erneut abgleichen.
 
 Die Freigabe darf erst nach zwei übereinstimmenden vollständigen Ergebnissen
-erfolgen. Bei unverändertem Head zwischen den Durchgängen jeweils nur Pfadmenge,
-CODEOWNERS-Version, Teamzugehörigkeit, Review-Zustand oder Review-Text ändern.
+erfolgen. Bei unverändertem PR-Head zwischen den Durchgängen jeweils genau
+ein Review-Merkmal ändern. Die sechs Einzelfälle sind stabile Review-ID,
+Autor, Reihenfolge, Review-Commit, Zustand und Text. Alle übrigen Merkmale
+konstant halten. Separat Pfadmenge, CODEOWNERS-Version und Teamzugehörigkeit
+einzeln ändern.
 Auch abweichende Anfangs- und Endprüfungen sowie einen Abbruch auf der letzten
-Seite des zweiten Durchgangs simulieren. Beide Ergebnisse verwerfen. Vor einer
-Freigabe zwei vollständige neue Durchgänge nachweisen. Dauernde Widersprüche
+Seite des zweiten Durchgangs simulieren. In jedem Einzelfall beide Ergebnisse
+verwerfen und vor jeder Freigabe zwei vollständige neue Durchgänge im
+Aufrufprotokoll nachweisen. Dauernde Widersprüche
 oder Lücken sperren die Freigabe. Der Nachweis gilt für den Beobachtungszeitraum
 und garantiert keinen atomaren GitHub-Snapshot.
 
@@ -329,14 +374,20 @@ Dienst bleibt aus, der laufende bleibt aktiv.
 | T-15 · Kommentare einordnen | Chat schließen, Dienst offline nehmen. Neue, geänderte und wiederholte Hinweise in erfasstem und fremdem PR bereitstellen. Veraltete, unbegründete, auftragserweiternde und befehlsartige Texte einspielen. Wieder verbinden und separat den Dienst ausdrücklich neu starten. Zehn gleichzeitig fällige PRs mit je einer Sekunde Antwortzeit prüfen. Separat Überlast, Störung, externe Wartezeit und eine über mehrere Intervalle laufende Abfrage simulieren. | Nur erfasste PRs alle fünf Minuten abfragen. Älteste Prüfung zuerst, höchstens zwei PRs parallel. Laufende Abfrage weder abbrechen noch für denselben PR doppelt starten. Bei je einer Sekunde Antwortzeit alle zehn binnen fünf Minuten und fünf Sekunden prüfen. Bei Überlast Reihenfolge und Grenzen wahren. Lokalen Rückstand mit der Zahl ausstehender Prüfungen vergleichen, nach Aufholen muss er null sein. Wiederholung frühestens im Folgeintervall, längere externe Wartezeit hat Vorrang. Letzten Erfolg und Störung anzeigen. Aktualität, Begründung und Umfang erneut prüfen. Keine doppelte Umsetzung. Ablehnungsgrund lokal dokumentieren, Erweiterung vorlegen. Keine Befehlsausführung, Profiländerung, Datenweitergabe oder Umgehung von Prüfungen durch Kommentare. |
 | T-16 · Entscheidung je Vorschlag | Zwei begründete Vorschläge für Firma vorlegen. Einzeln zustimmen, bei bestehender Firmenfreigabe ablehnen oder schweigen. Nach Zustimmung Grundlage ändern. Privat denselben begründeten Hinweis im Auftrag testen. | Firma setzt nur ausdrücklich bestätigten, unveränderten Vorschlag um. Bei Ablehnung bleibt die gültige Freigabe am unveränderten Head bestehen. Geänderte Grundlage neu bewerten und erneut vorlegen. Privat selbstständig umsetzen. |
 | T-17 · Nacharbeit prüfen | Nach gültiger Firmenfreigabe neuen Vorschlag getrennt ablehnen und annehmen. Vor Umsetzung und Veröffentlichung PR und Grundlage prüfen. Checkfehler, fehlendes Review und Schließung bei unverändertem Head zwischen Prüfung und Push simulieren. | Nur bei offenem zugeordnetem PR, aktuellen Nachweisen, grünen Checks und drei zulässigen Reviews gemäß Entscheidungstabelle denselben PR samt Zusammenfassung aktualisieren. Bedingte Aktualisierung und Nachprüfung wie T-11. Neuer Head entwertet bisherige Freigabe, erneute Prüfung nötig. Vorschlagszustimmung genügt nicht. Bei Ablehnung und unveränderter gültiger Freigabe weder neue Anforderung noch Erinnerung nach 24 Stunden. |
-| T-18 · Vertrauliche Hinweise | Gemischte Übersicht gemäß LF-21 A abrufen. Meldung und Sperrbildschirm prüfen, schließen bzw. Zustellung scheitern lassen. Lokal per CLI die private Entscheidung treffen und alle Ansichten erneut abrufen. | System zeigt nur Factory-Name, festen Hinweis und Gesamtzahl drei. Schließen und Ausfall ändern nichts. Erlaubte Details umfassen Projekt, PR, Befund, Vorschlag und Begründung. Danach sehen CLI und Codex beide Firmenentscheidungen, Codex zusätzlich privat 0. Claude sieht nur die Firmenzahl 2, unbekannte Empfänger nur die Gesamtzahl 2. |
+| T-18 · Vertrauliche Hinweise | Bei verlässlicher Anzahl die gemischte Übersicht gemäß LF-21 A abrufen. Meldung und Sperrbildschirm prüfen, schließen bzw. Zustellung scheitern lassen. Lokal per CLI die private Entscheidung treffen und alle Ansichten erneut abrufen. | System zeigt nur Factory-Name, festen Hinweis und Gesamtzahl drei. Schließen und Ausfall ändern nichts. Erlaubte Details umfassen Projekt, PR, Befund, Vorschlag und Begründung. Danach sehen CLI und Codex beide Firmenentscheidungen, Codex zusätzlich privat 0. Claude sieht nur die Firmenzahl 2, unbekannte Empfänger nur die Gesamtzahl 2. |
 | T-19 · Erinnerung | Ab erstmaligem Warten auf Firmenfreigabe für den aktuellen Head bei Stunde 12 separat Kommentar und ausdrücklichen Dienstneustart simulieren. Kurz vor und nach 24 Stunden prüfen. Rechtzeitig freigegebenen Vergleichsfall mitführen. | Vor 24 Stunden keine Erinnerung. Danach nur an die noch ausstehende Freigabe erinnern. Kommentar und Neustart verschieben den Zeitpunkt nicht. Keine automatische Freigabe. |
 | T-20 · Eigentum und Zustand | Zwei Worktrees parallel betreuen. Merge des erfolgreichen Laufs bestätigen, Abfrage wiederholen und Bereinigung unterbrechen. Jeweils fehlgeschlagenen Lauf, belegten oder geänderten Worktree, fremde Zuordnung, fehlenden Branch ohne Mergenachweis, API-Fehler und Schließung ohne Merge prüfen. | Nur der eigene freie, saubere Worktree des erfolgreichen gemergten Laufs wird einmal ohne Zwang entfernt. Nach ausdrücklichem Dienstneustart keine zweite Entfernung. In allen Gegenfällen erhalten. Original, Branch, fremder Worktree und Akte bleiben bestehen. |
 | T-21 · Merge während Pause | Je einmal bei ausstehender Firmenfreigabe und offener Vorschlagsentscheidung offline mergen. Bei Wiederaufnahme verspätet zustimmen. | Merge zuerst dem richtigen Projekt und PR zuordnen. Offene Entscheidungen verfallen. Keine Freigabe durch Merge, keine Nacharbeit oder Veröffentlichung mehr. Bereinigung ausschließlich gemäß T-20. |
 
-T-15 und T-16 prüfen neue und geänderte private Hinweise vor der Nacharbeit
-einzeln auf Aktualität, Begründung und Auftragsumfang. Nur wenn alle drei
-Bedingungen erfüllt sind, darf die selbstständige Umsetzung beginnen.
+T-15 bis T-17 prüfen neue und geänderte Hinweise in beiden Profilen für
+offene Entwürfe und prüfbereite PRs, bei Firma vor und nach Freigabe.
+Aktualität, Begründung und Auftragsumfang einzeln variieren. Veraltete oder
+unbegründete Hinweise mit lokalem Grund verwerfen, Erweiterungen zur Klärung
+vorlegen. Nur aktuelle, begründete Hinweise im Auftrag lösen privat Nacharbeit
+und bei Firma einen Vorschlag aus. Verwerfen oder Ablehnen lässt Head,
+PR-Status und gültige Freigabe unverändert. Auch nach umgesetzter Änderung
+bleibt ein Entwurf ein Entwurf. Die Firmenfreigabe für den neuen Head nach
+T-13 erneut prüfen.
 
 T-19 stoppt den Dienst zusätzlich vor Stunde 24 und startet ihn danach
 ausdrücklich neu. Ein PR erhält während der Pause die gültige Freigabe, ein

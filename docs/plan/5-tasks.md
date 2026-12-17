@@ -5,7 +5,7 @@ status: entwurf
 ```mermaid
 flowchart LR
   subgraph pilot [0.1]
-    P1 --> P2 --> P3 --> P4
+    P0 --> P1 --> P2 --> P3 --> P4
     P3 --> P5
     P4 --> P6
     P5 --> P6 --> P7 --> P8 --> P9 --> P10
@@ -27,9 +27,10 @@ Planreviews abschließen und die Freigabe aller fünf Ebenen prüfen. Pro Aufgab
 
 | ID | Abgeschlossen, sobald … | Abnahme | Grundlage |
 |---|---|---|---|
+| P0 | der [lokale Vermittler](../adr/0019-vermittler.md) seinen Lebenszyklus und die gegenseitige Identitätsprüfung beherrscht und den geschützten Zugriff auf Zuordnungen, Akten und Journal bereitstellt | AK-1, AK-2, AK-8 | LF-5, LF-15, LF-21 |
 | P1 | die CLI das Ziel im Workspace aus dem Kontext ermittelt, bei Unklarheit fragt und Ziel und Standardbranch bestätigen lässt, bevor sie mit dem geprüften Konto startet | AK-1, AK-9 | LF-1, LF-4, LF-13 |
-| P2 | lokale Profilwahl, Konfliktstopp und Projekttrennung vor Modellzugriff greifen | AK-2, AK-8 | LF-5, LF-6 |
-| P3 | der [isolierte Vermittler](../adr/0019-vermittler.md) Akten und Journal exklusiv verwaltet und die Wiederaufnahme bei eindeutiger Zuordnung genau einmal zulässt | AK-3, AK-8 | LF-3, LF-15, LF-20 |
+| P2 | die CLI über P0 Profilzuordnungen liest und speichert und bei Konflikten vor jedem Modellzugriff anhält | AK-2, AK-8 | LF-5, LF-6 |
+| P3 | die Ablaufsteuerung über P0 Reservierungen und Journal abgleicht und unterbrochene Aufträge bei eindeutiger Zuordnung genau einmal fortsetzt | AK-3, AK-8 | LF-3, LF-15, LF-20 |
 | P4 | Branch und Arbeitsort ohne Verlust lokaler Änderungen vergeben werden | AK-3, AK-4 | LF-7, LF-8 |
 | P5 | Rollen nur bereinigten Kontext erhalten und die lokale Sandbox Netz nur nach ausdrücklicher Zustimmung im erlaubten Umfang zulässt und vor jeder Wiederholung die Freigabe für diesen Lauf abgleicht | AK-6, AK-7 | LF-14, LF-24 |
 | P6 | Planung, Testdesign und drei Planreviews offene Befunde zur Korrektur zurückgeben und den Plan erneut prüfen | AK-5, AK-6 | E1–E7, LF-19 |
@@ -39,7 +40,7 @@ Planreviews abschließen und die Freigabe aller fünf Ebenen prüfen. Pro Aufgab
 | P10 | die CLI Entwurf, Review-Anfrage, lokale Firmenfreigabe und GitHub-Anforderungen für den aktuellen Stand unterscheidet | AK-11 | E4, E9, LF-17, LF-25, LF-26 |
 | P11 | der Vermittler beide Clients identifiziert und nur profilgerecht gefilterte Antworten ausgibt | AK-1 | LF-4, LF-21 |
 | P12 | der Pilot aus Ebene 1 über alle Einstiege und mit absichtlich fehlendem Review belegt ist | AK-1, AK-7, AK-9, AK-10 | LF-1 |
-| D1 | alle drei Einstiege denselben Dienst starten und stoppen und dieser bei jedem manuellen Start und danach alle fünf Minuten die erfassten PRs ohne Doppelabfragen abgleicht | AK-12, AK-15 | LF-11, LF-15, LF-18, LF-20 |
+| D1 | der Vermittler empfangene Steueranfragen protokolliert, alle drei Einstiege denselben Dienst starten und stoppen und dieser bei jedem manuellen Start und danach alle fünf Minuten die erfassten PRs ohne Doppelabfragen abgleicht | AK-8, AK-12, AK-15 | LF-11, LF-15, LF-18, LF-20 |
 | D2 | Kommentare versionsbezogen ausgewertet und Entscheidungen vorgemerkt werden | AK-12, AK-13 | LF-10, LF-23 |
 | D3 | die Nacharbeit vor und nach jedem Schreibzugriff den offenen PR prüft und bei Konflikten weitere Änderungen sperrt | AK-13 | LF-10, LF-23 |
 | D4 | profilgerechte Übersicht, neutrale Hinweise und Erinnerung nach 24 Stunden zusammen funktionieren | AK-14 | LF-12, LF-20, LF-21, E9 |

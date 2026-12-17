@@ -2,6 +2,25 @@
 
 Fließband für KI-gestützte Entwicklung mit getrennten Architektur-, Security- und Qualitätsreviews. Ein Kern, zwei Profile: **themattcode** mit Claude, **itdesign** mit Codex.
 
+## Lokale Factory in Entwicklung
+
+Die [Aufgaben des Piloten](docs/plan/5-tasks.md) beschreiben den Umbau.
+Die lokale Factory soll Zielprojekte ohne Änderung ihrer CI bearbeiten.
+Die technische [Versionsabfrage](docs/adr/0020-json.md) lässt sich aus
+dem Factory-Verzeichnis ausführen.
+
+```bash
+python3 -I factory/scripts/factory_cli.py --version
+```
+
+Die Ausgabe `{"version":1}` bestätigt ausschließlich die Schnittstellenversion.
+Die Abfrage liest keinen Auftrag und startet keinen Vermittler. Bis zur
+Abnahme der [Betriebssystemgrenze](docs/adr/0019-vermittler.md) bleiben
+fachliche Aufrufe gesperrt. `make test` prüft die internen Bausteine mit
+synthetischen Daten. Dafür sind keine GitHub- oder Modellzugänge erforderlich.
+
+## Bestehendes Template für die Factory selbst
+
 ```mermaid
 flowchart TB
   intake[Intake] --> plan[Planung in 5 Ebenen]

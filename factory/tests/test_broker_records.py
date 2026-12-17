@@ -96,11 +96,23 @@ def test_record_requires_strict_utf8_versioned_envelope(tmp_path, bad):
     assert isinstance(envelope["data"], dict)
     if bad.endswith(b","):
         bad += b'"data":' + json.dumps(envelope["data"]).encode() + b'}'
+    assert_corrupt_record_blocked(tmp_path, path, bad)
+
+
+def test_stored_record_rejects_t01_json_errors(tmp_path, corrupt_envelope):
+    Records(tmp_path).put(SCOPE, 1, "plan", "Änderung")
+    path, = files(tmp_path)
+    data = json.loads(path.read_text(encoding="utf-8"))["data"]
+    assert_corrupt_record_blocked(tmp_path, path, corrupt_envelope(data))
+
+
+def assert_corrupt_record_blocked(tmp_path, path, bad):
     path.unlink()
     path.write_bytes(bad)
     with pytest.raises(RecordError):
         Records(tmp_path).get(SCOPE, 1, "plan")
     assert path.read_bytes() == bad
+    assert files(tmp_path) == {path}
 
 
 def test_symlink_cannot_supply_or_receive_records(tmp_path):

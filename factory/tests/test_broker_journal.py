@@ -99,6 +99,14 @@ DATA = json.dumps(EVENT).encode()
     b'{"version":1,"data":{"reason":"ok",' + DATA[1:] + b'}',
 ])
 def test_corrupt_envelope_blocks_recovery_without_repair(tmp_path, raw):
+    assert_corrupt_event_blocked(tmp_path, raw)
+
+
+def test_stored_event_rejects_t01_json_errors(tmp_path, corrupt_envelope):
+    assert_corrupt_event_blocked(tmp_path, corrupt_envelope(EVENT))
+
+
+def assert_corrupt_event_blocked(tmp_path, raw):
     journal = checked(tmp_path)
     journal.append(EVENT)
     journal.close()
@@ -273,7 +281,14 @@ def test_io_failure_stops_writes_until_reconciled(tmp_path, monkeypatch, failure
             raise OSError("injected I/O failure")
 
     def sync_file(fd):
-        observe("directory" if stat.S_ISDIR(os.fstat(fd).st_mode) else "file")
+        info = os.fstat(fd)
+        if stat.S_ISDIR(info.st_mode):
+            observe("directory")
+        else:
+            # A separate reader cannot see bytes still buffered by the writer.
+            path, = (p for p in tmp_path.iterdir() if os.path.samestat(p.stat(), info))
+            assert json.loads(path.read_text(encoding="utf-8")) == {"version": 1, "data": EVENT}
+            observe("file")
         sync(fd)
 
     def publish(*args, **kwargs):

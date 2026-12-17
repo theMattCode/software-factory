@@ -43,8 +43,18 @@ def check_version(raw: bytes) -> None:
     _read(raw, {"version"})
 
 
-def decode_message(raw: bytes) -> dict:
-    data = _read(raw, {"version", "data"})["data"]
+def valid_profile(value: object) -> bool:
+    return type(value) is str and value in ("itdesign", "themattcode")
+
+
+def decode_message(raw: bytes, *, profile: str | None = None) -> dict:
+    if profile is None:
+        message = _read(raw, {"version", "data"})
+    else:
+        message = _read(raw, {"version", "data", "profile"})
+        if not valid_profile(profile) or message["profile"] != profile:
+            raise ValueError("Profil stimmt nicht mit der Ablage überein.")
+    data = message["data"]
     if type(data) is not dict:
         raise ValueError("Objekt als Nachrichteninhalt erwartet.")
     return data

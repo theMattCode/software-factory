@@ -3,6 +3,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack
 import os
 from pathlib import Path
+import select
 import subprocess
 import sys
 from threading import Barrier
@@ -124,7 +125,8 @@ def test_operation_without_client_is_rejected(lock_path):
     assert not locked_in_other_process(lock_path)
 
 
-def test_second_process_fails_promptly_then_can_start_after_release(lock_path):
+@pytest.fixture
+def start_child(lock_path):
     child = """
 import sys
 from pathlib import Path
@@ -148,10 +150,64 @@ except BlockingIOError:
                                 text=True, capture_output=True, timeout=5, check=True)
         return result.stdout.splitlines()
 
+    return start_child
+
+
+def test_second_process_fails_promptly_then_can_start_after_release(lock_path, start_child):
     with BrokerLifecycle(lock_path, Mock()).client():
         assert start_child() == ["busy"]
         assert locked_in_other_process(lock_path)
     assert start_child() == ["open", "active"]
+    assert not locked_in_other_process(lock_path)
+
+
+def test_preopened_descriptor_and_restarted_process_share_one_lock(lock_path, start_child):
+    contender = """
+import fcntl, os, sys
+with open(sys.argv[1], "r+b") as lock:
+    for command in sys.stdin:
+        try:
+            flags = fcntl.LOCK_EX | fcntl.LOCK_NB if command == "try\\n" else fcntl.LOCK_UN
+            fcntl.flock(lock, flags)
+            status = "held" if flags != fcntl.LOCK_UN else "released"
+        except BlockingIOError:
+            status = "busy"
+        info = os.fstat(lock.fileno())
+        print(status, info.st_dev, info.st_ino, flush=True)
+"""
+    original = lock_path.stat()
+
+    def exchange(command, expected):
+        process.stdin.write(command + "\n")
+        process.stdin.flush()
+        assert select.select([process.stdout], [], [], 5)[0], "no lock response"
+        assert process.stdout.readline().split() == [
+            expected, str(original.st_dev), str(original.st_ino)]
+        assert os.path.samestat(original, lock_path.stat())
+
+    broker = BrokerLifecycle(lock_path, Mock())
+    with ExitStack() as owner, subprocess.Popen(
+        [sys.executable, "-I", "-c", contender, lock_path],
+        stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True,
+    ) as process:
+        try:
+            owner.enter_context(broker.client())
+            exchange("try", "busy")
+            owner.close()
+            exchange("try", "held")
+            assert start_child() == ["busy"]
+            exchange("unlock", "released")
+            assert start_child() == ["open", "active"]
+            with broker.client():
+                exchange("try", "busy")
+            exchange("try", "held")
+            assert start_child() == ["busy"]
+            process.stdin.close()
+            assert process.wait(timeout=5) == 0
+        finally:
+            if process.poll() is None:
+                process.kill()
+    assert os.path.samestat(original, lock_path.stat())
     assert not locked_in_other_process(lock_path)
 
 

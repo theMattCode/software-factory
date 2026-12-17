@@ -8,6 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 
 @pytest.fixture(params=[
+    "missing-profile", "duplicate-profile", "wrong-profile", "invalid-profile", "unknown-profile",
     "missing-version", "missing-data", "truncated", "trailing-value", "invalid-utf8",
     "utf16", "array", "duplicate-data", "duplicate-field", "unknown-field", "two-messages",
     b'"version":2', b'"version":true', b'"version":1.0', b'"version":"1"',
@@ -24,16 +25,22 @@ def corrupt_envelope(request):
 
     def corrupt(data):
         body = json.dumps(data).encode()
+        prefix = b'{"profile":"itdesign",'
         if isinstance(case, bytes):
             if case.startswith(b'"version":'):
-                return b'{' + case + b',"data":' + body + b'}'
-            return b'{"version":1,"data":' + case + b'}'
-        raw = b'{"version":1,"data":' + body + b'}'
+                return prefix + case + b',"data":' + body + b'}'
+            return prefix + b'"version":1,"data":' + case + b'}'
+        raw = prefix + b'"version":1,"data":' + body + b'}'
         field = next(iter(data))
         duplicate = json.dumps({field: data[field]}).encode()
         return {
-            "missing-version": b'{"data":' + body + b'}',
-            "missing-data": b'{"version":1}',
+            "missing-profile": b'{"version":1,"data":' + body + b'}',
+            "duplicate-profile": prefix + raw[1:],
+            "wrong-profile": raw.replace(b'"itdesign"', b'"themattcode"', 1),
+            "invalid-profile": raw.replace(b'"itdesign"', b'true', 1),
+            "unknown-profile": raw.replace(b'"itdesign"', b'"unknown"', 1),
+            "missing-version": prefix + b'"data":' + body + b'}',
+            "missing-data": prefix + b'"version":1}',
             "truncated": raw[:-1],
             "trailing-value": raw + b'{}',
             "two-messages": raw + b'\n' + raw,

@@ -7,8 +7,8 @@ def main() -> int:
     if sys.argv[1:] == ["--version"]:
         sys.stdout.buffer.write(b'{"version":1}\n')
         return 0
-    # Bis zur Hostabnahme (LF-27) bereits vor der Datenübergabe sperren.
-    sys.stderr.buffer.write(b"Lokaler Vermittler nicht verfuegbar.\n")
+    # Bis zur unabhängigen Abnahme der nativen App-Rechte (LF-27 D) keine Daten lesen.
+    sys.stderr.buffer.write(b"Lokaler Zugriff nicht freigegeben.\n")
     return 1
 
 

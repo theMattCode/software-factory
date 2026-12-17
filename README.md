@@ -14,10 +14,25 @@ python3 -I factory/scripts/factory_cli.py --version
 ```
 
 Die Ausgabe `{"version":1}` bestätigt ausschließlich die Schnittstellenversion.
-Die Abfrage liest keinen Auftrag und startet keinen Vermittler. Bis zur
-Abnahme der [Betriebssystemgrenze](docs/adr/0019-vermittler.md) bleiben
-fachliche Aufrufe gesperrt. `make test` prüft die internen Bausteine mit
-synthetischen Daten. Dafür sind keine GitHub- oder Modellzugänge erforderlich.
+Die Abfrage liest keinen Auftrag. Für geschützte Aufträge gelten die
+[nativen App-Berechtigungen](docs/adr/0019-vermittler.md). Codex ist an
+`itdesign` gebunden, Claude an `themattcode`. Der Nutzer startet die
+lokale Steuerung unabhängig von der App. Ohne nachgewiesene Sitzung und
+wirksame Beschränkungen bleiben fachliche Aufrufe gesperrt. Eine eigene
+Sandbox, ein zusätzlicher Dienstnutzer und eine VM entfallen.
+
+`make test` prüft die internen Bausteine mit synthetischen Daten.
+Unter macOS lässt sich mit installierter Codex CLI zusätzlich die
+Dateitrennung der nativen Sandbox für Shell und Kindprozess testen.
+
+```bash
+python3 -B factory/tests/native_codex_probe.py
+```
+
+Der Test verwendet ein temporäres Berechtigungsprofil und Testdateien.
+Er ändert keine App-Einstellungen und gibt keinen produktiven Zugriff frei.
+Die [Abnahme pro App](docs/plan/4-tests.md) erfordert zusätzlich den
+Nachweis für die tatsächliche Sitzung, alle Werkzeuge und das Netzwerk.
 
 ## Bestehendes Template für die Factory selbst
 

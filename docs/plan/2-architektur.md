@@ -37,6 +37,7 @@ flowchart LR
 # Grenzen und Datenfluss
 
 Die [ADRs 0004 bis 0018](../adr/0004-lokale-factory.md) bestimmen das Verhalten.
+[ADR-0019](../adr/0019-vermittler.md) beschreibt den technischen Vorschlag für den Vermittler.
 Die folgenden Bausteine beschreiben Verantwortlichkeiten. Die [Entscheidungen](offene-fragen.yaml) dokumentieren die gewählten Varianten.
 
 1. **Eingang** · Die CLI ermittelt auch in einem Workspace mit mehreren Repos
@@ -218,9 +219,11 @@ Format Minor-Befunde enthalten. Auch diese erfordern Bearbeitung.
   vergleichen. Alle Seiten der geänderten Pfade und Reviews sowie die
   CODEOWNERS-Version im Basisbranch und die relevanten Berechtigungen
   einschließlich Teamzugehörigkeiten erneut lesen. Reviews mit stabiler ID,
-  Autor, Reihenfolge, Commit, Zustand und Text vergleichen. Nur ein einzelner
-  gültiger APPROVED-Eintrag desselben zuständigen Reviewers darf die
-  erforderliche Markerzeile für dessen Zustimmung liefern.
+  Autor, Reihenfolge, Commit, Zustand und Text vergleichen. Mindestens ein gültiger
+  APPROVED-Eintrag muss selbst die erforderliche Markerzeile enthalten.
+  Für die Abnahme sind mindestens zehn Unicode-Buchstaben oder Dezimalziffern
+  nach dem Marker in derselben Zeile vorgesehen. Leerraum, Satzzeichen und
+  sonstige Zeichen zählen nicht mit.
   Bei Abweichung beide Durchgänge verwerfen und neu bewerten. Bei Lücken,
   nicht nachweisbarer Vollständigkeit oder anhaltendem Widerspruch bleibt
   der Status offen. Zwei übereinstimmende Durchgänge belegen den beobachteten

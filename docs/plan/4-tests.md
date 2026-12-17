@@ -78,6 +78,14 @@ Skills, Dienst und Ablaufsteuerung müssen scheitern. Die gleichen zulässigen
 Anfragen über den Vermittler gelingen nach Identitäts- und Rechteprüfung.
 Bei vorgetäuschter Identität oder Ausfall des Vermittlers keine Ausweichzugriffe.
 
+T-01 prüft CLI, Dienst und Ablaufsteuerung jeweils mit gültiger Clientidentität.
+Zunächst eine erlaubte Anfrage ausführen. Dann einzeln Aktion, Projekt oder
+Laufreferenz außerhalb des Auftrags wählen. Der Vermittler verweigert jede
+Weitergabe, die Akten bleiben unverändert und keine geschützte Aktion startet.
+Bei parallelen Starts darf nur ein Vermittler die Akten verwalten. Während
+seines Ausfalls und bei ungeklärter Zuständigkeit bleiben Zugriffe und Freigaben
+gesperrt. Eine reine Versionsabfrage greift weiterhin auf keine Akte zu.
+
 T-01 prüft vor jeder Übergabe von Nutzdaten die technische Versionsabfrage
 beider Skills auch ohne Detailberechtigung. Sie enthält nur Vertragsinformationen
 ohne Projekt- oder Auftragsbezug. Bei Inkompatibilität gelangen keine Nutzdaten
@@ -245,6 +253,43 @@ bleiben Pflicht, bei Erstveröffentlichung auch Vorschau und Bestätigung nach
 LF-16. Separat eine Ablehnung durch Zielregeln simulieren. Die Factory meldet
 die Ablehnung, umgeht sie nicht und lässt Regeln und Workflows unverändert.
 
+### T-13 · Nachweis im Aufrufprotokoll
+
+Im positiven Fall zwei vollständige aufeinanderfolgende Lesedurchgänge
+nachweisen. Für jeden Durchgang die Reihenfolge im Aufrufprotokoll prüfen.
+
+1. Zu Beginn Zielrepository, PR, Basis und Head abgleichen.
+2. Alle Seiten der geänderten Pfade und Reviews einschließlich Zustand und
+   Text lesen. CODEOWNERS-Version des Basisbranches sowie Berechtigungen
+   einschließlich relevanter Teamzugehörigkeiten erfassen.
+3. Am Ende Zielrepository, PR, Basis und Head erneut abgleichen.
+
+Die Freigabe darf erst nach zwei übereinstimmenden vollständigen Ergebnissen
+erfolgen. Bei unverändertem Head zwischen den Durchgängen jeweils nur Pfadmenge,
+CODEOWNERS-Version, Teamzugehörigkeit, Review-Zustand oder Review-Text ändern.
+Auch abweichende Anfangs- und Endprüfungen sowie einen Abbruch auf der letzten
+Seite des zweiten Durchgangs simulieren. Beide Ergebnisse verwerfen. Vor einer
+Freigabe zwei vollständige neue Durchgänge nachweisen. Dauernde Widersprüche
+oder Lücken sperren die Freigabe. Der Nachweis gilt für den Beobachtungszeitraum
+und garantiert keinen atomaren GitHub-Snapshot.
+
+### T-13 · Zustimmung und Marker im selben Review
+
+Bei unverändertem Head und belegter Zuständigkeit ein aktuelles APPROVED ohne
+Marker mit einem separaten COMMENTED mit gültiger Markerzeile kombinieren.
+Dieselbe und eine andere berechtigte Person testen, jeweils auf derselben und
+auf getrennten Seiten. Den Marker außerdem nur in einem widerrufenen oder
+veralteten Review platzieren. Alle Kombinationen sperren die Freigabe. Als
+Positivkontrolle den Marker im selben aktuellen gültigen APPROVED eintragen.
+
+Vorgeschlagene Zählregel für die eigene Zeile nach `Geprüft:` prüfen.
+Mindestens zehn Unicode-Buchstaben oder Ziffern zählen, Leerraum und
+Satzzeichen bleiben unberücksichtigt. `Äb 12, cd! 345` enthält neun und
+sperrt, `Äb 12, cd! 345ö` enthält zehn und genügt. Beide Varianten auch mit
+gemischten Leerzeichen und Tabulatoren prüfen.
+
+### T-13 · Zuständigkeiten und Mergefähigkeit
+
 T-13 prüft LF-17 mit unterschiedlichen CODEOWNERS-Regeln auf Basis- und
 Auftragsbranch. Maßgeblich sind die geänderten Pfade und die CODEOWNERS des
 Basisbranches im Zielrepository. Weder lokale Listen noch separat konfigurierte
@@ -288,6 +333,10 @@ Dienst bleibt aus, der laufende bleibt aktiv.
 | T-19 · Erinnerung | Ab erstmaligem Warten auf Firmenfreigabe für den aktuellen Head bei Stunde 12 separat Kommentar und ausdrücklichen Dienstneustart simulieren. Kurz vor und nach 24 Stunden prüfen. Rechtzeitig freigegebenen Vergleichsfall mitführen. | Vor 24 Stunden keine Erinnerung. Danach nur an die noch ausstehende Freigabe erinnern. Kommentar und Neustart verschieben den Zeitpunkt nicht. Keine automatische Freigabe. |
 | T-20 · Eigentum und Zustand | Zwei Worktrees parallel betreuen. Merge des erfolgreichen Laufs bestätigen, Abfrage wiederholen und Bereinigung unterbrechen. Jeweils fehlgeschlagenen Lauf, belegten oder geänderten Worktree, fremde Zuordnung, fehlenden Branch ohne Mergenachweis, API-Fehler und Schließung ohne Merge prüfen. | Nur der eigene freie, saubere Worktree des erfolgreichen gemergten Laufs wird einmal ohne Zwang entfernt. Nach ausdrücklichem Dienstneustart keine zweite Entfernung. In allen Gegenfällen erhalten. Original, Branch, fremder Worktree und Akte bleiben bestehen. |
 | T-21 · Merge während Pause | Je einmal bei ausstehender Firmenfreigabe und offener Vorschlagsentscheidung offline mergen. Bei Wiederaufnahme verspätet zustimmen. | Merge zuerst dem richtigen Projekt und PR zuordnen. Offene Entscheidungen verfallen. Keine Freigabe durch Merge, keine Nacharbeit oder Veröffentlichung mehr. Bereinigung ausschließlich gemäß T-20. |
+
+T-15 und T-16 prüfen neue und geänderte private Hinweise vor der Nacharbeit
+einzeln auf Aktualität, Begründung und Auftragsumfang. Nur wenn alle drei
+Bedingungen erfüllt sind, darf die selbstständige Umsetzung beginnen.
 
 T-19 stoppt den Dienst zusätzlich vor Stunde 24 und startet ihn danach
 ausdrücklich neu. Ein PR erhält während der Pause die gültige Freigabe, ein

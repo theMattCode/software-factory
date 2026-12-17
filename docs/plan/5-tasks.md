@@ -6,10 +6,10 @@ status: entwurf
 flowchart LR
   subgraph pilot [0.1]
     P1 --> P2 --> P3 --> P4
-    P2 --> P5
+    P3 --> P5
     P4 --> P6
     P5 --> P6 --> P7 --> P8 --> P9 --> P10
-    P1 --> P11
+    P3 --> P11
     P10 --> P12
     P11 --> P12
   end
@@ -29,7 +29,7 @@ Planreviews abschließen und die Freigabe aller fünf Ebenen prüfen. Pro Aufgab
 |---|---|---|---|
 | P1 | die CLI das Ziel im Workspace aus dem Kontext ermittelt, bei Unklarheit fragt und Ziel und Standardbranch bestätigen lässt, bevor sie mit dem geprüften Konto startet | AK-1, AK-9 | LF-1, LF-4, LF-13 |
 | P2 | lokale Profilwahl, Konfliktstopp und Projekttrennung vor Modellzugriff greifen | AK-2, AK-8 | LF-5, LF-6 |
-| P3 | der isolierte Vermittler Akten und Journal exklusiv verwaltet und die Wiederaufnahme bei eindeutiger Zuordnung genau einmal zulässt | AK-3, AK-8 | LF-3, LF-15, LF-20 |
+| P3 | der [isolierte Vermittler](../adr/0019-vermittler.md) Akten und Journal exklusiv verwaltet und die Wiederaufnahme bei eindeutiger Zuordnung genau einmal zulässt | AK-3, AK-8 | LF-3, LF-15, LF-20 |
 | P4 | Branch und Arbeitsort ohne Verlust lokaler Änderungen vergeben werden | AK-3, AK-4 | LF-7, LF-8 |
 | P5 | Rollen nur bereinigten Kontext erhalten und die lokale Sandbox Netz nur nach ausdrücklicher Zustimmung im erlaubten Umfang zulässt und vor jeder Wiederholung die Freigabe für diesen Lauf abgleicht | AK-6, AK-7 | LF-14, LF-24 |
 | P6 | Planung, Testdesign und drei Planreviews offene Befunde zur Korrektur zurückgeben und den Plan erneut prüfen | AK-5, AK-6 | E1–E7, LF-19 |

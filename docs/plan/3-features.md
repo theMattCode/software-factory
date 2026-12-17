@@ -29,7 +29,10 @@ stateDiagram-v2
   Entwurf --> Warten: Ready for review
   PR --> Warten: Firma bereits reviewbereit
   Warten --> Freigabe: gueltiges Review
-  PR --> Nacharbeit: privat ab 0.2
+  PR --> Bewertung: Neuer oder geänderter privater Hinweis ab 0.2
+  Bewertung --> Nacharbeit: Aktuell, begründet und im Auftrag
+  Bewertung --> PR: Unbegründet oder veraltet, Grund festhalten
+  Bewertung --> Einzelfall: Außerhalb des Auftrags
   Warten --> Vorschlag: Hinweis ab 0.2
   Vorschlag --> Nacharbeit: Zustimmung bei aktuellem Stand
   Vorschlag --> Warten: Abgelehnt und Freigabe offen

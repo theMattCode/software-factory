@@ -8,7 +8,7 @@ from broker_mappings import MappingError, Mappings
 from workspace_target import Target
 
 
-TARGET = Target("github.com", 101, "acme", "frontend", "main")
+TARGET = Target("github.com", 101, "acme", "frontend", "main", owner_type="Organization", owner_id=501)
 SIBLING = replace(TARGET, repo_id=202, name="backend")
 ERRORS = (MappingError, OSError)
 
@@ -24,7 +24,7 @@ def test_repository_rule_survives_restart_and_rename_only_for_that_identity(tmp_
     fresh = Mappings(tmp_path)
     result = fresh.lookup(replace(TARGET, name="renamed"))
     assert (result.profile, result.engine) == ("themattcode", "claude")
-    assert fresh.lookup(replace(TARGET, repo_id=303, owner="other")).profile is None
+    assert fresh.lookup(replace(TARGET, repo_id=303, owner="other", owner_id=502)).profile is None
     assert fresh.lookup(replace(TARGET, host="github.example")).profile is None
     assert fresh.lookup(SIBLING).profile is None
 
@@ -37,7 +37,7 @@ def test_new_org_rule_can_cause_conflict_but_choice_never_rewrites_rules(tmp_pat
     fresh = Mappings(tmp_path)
     assert fresh.lookup(replace(SIBLING, repo_id=303, name="new")).engine == "codex"
     assert fresh.lookup(replace(SIBLING, host="github.example")).profile is None
-    assert fresh.lookup(replace(SIBLING, owner="other")).profile is None
+    assert fresh.lookup(replace(SIBLING, owner="other", owner_id=502)).profile is None
     conflict = fresh.lookup(TARGET, run="run-1")
     assert conflict.profile is None and conflict.engine is None
     assert (conflict.repo_profile, conflict.org_profile) == ("themattcode", "itdesign")
@@ -47,6 +47,30 @@ def test_new_org_rule_can_cause_conflict_but_choice_never_rewrites_rules(tmp_pat
     assert Mappings(tmp_path).lookup(TARGET).profile is None
     with pytest.raises(ERRORS):
         fresh.add(TARGET, "repo", "itdesign")
+    assert snapshot(tmp_path) == before
+
+
+def test_persisted_org_rule_requires_same_verified_organization(tmp_path):
+    Mappings(tmp_path).add(TARGET, "org", "itdesign")
+    fresh = Mappings(tmp_path)
+    assert fresh.lookup(replace(SIBLING, owner="renamed")).profile == "itdesign"
+    assert fresh.lookup(replace(SIBLING, owner_id=502)).profile is None
+    personal = replace(SIBLING, owner_type="User")
+    assert fresh.lookup(personal).profile is None
+    with pytest.raises(ERRORS):
+        fresh.add(personal, "org", "itdesign")
+    fresh.add(personal, "repo", "themattcode")
+    assert Mappings(tmp_path).lookup(personal).profile == "themattcode"
+
+
+def test_legacy_name_only_rule_cannot_authorize_current_owner(tmp_path):
+    # Actual name and payload produced for acme by the pre-ID store at 9d14bfa.
+    path = tmp_path / "499730f16d8a748d20e5f78cbf94ea06a9873488c6967d4b8a2308bd3586cf90.json"
+    data = dict(scope="org", host="github.com", identity="acme", profile="itdesign")
+    path.write_text(json.dumps({"version": 1, "data": data}), encoding="utf-8")
+    before = snapshot(tmp_path)
+    with pytest.raises(ERRORS):
+        Mappings(tmp_path).lookup(TARGET)
     assert snapshot(tmp_path) == before
 
 

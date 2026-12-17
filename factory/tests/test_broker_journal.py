@@ -233,6 +233,32 @@ def test_stale_writer_cannot_replace_existing_file(tmp_path):
     stale.close()
 
 
+def test_collision_at_atomic_publication_keeps_winner_until_reconciliation(tmp_path, monkeypatch):
+    winner = tmp_path / "winner"
+    winner.write_text(json.dumps({"version": 1, "data": PENDING}), encoding="utf-8")
+    original = winner.read_bytes()
+    directory = tmp_path / "events"
+    directory.mkdir()
+    journal = checked(directory)
+    link = os.link
+
+    def collide(src, dst, **kwargs):
+        link(winner, dst, dst_dir_fd=kwargs.get("dst_dir_fd"))
+        winner.unlink()
+        link(src, dst, **kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(os, "link", collide)
+        with pytest.raises((JournalError, OSError)):
+            journal.append(EVENT)
+    assert not winner.exists()
+    assert list(snapshot(directory).values()) == [original]
+    with pytest.raises(JournalError):
+        journal.append(EVENT)
+    assert journal.check() == [PENDING]
+    journal.close()
+
+
 @pytest.mark.parametrize("failure", ["file", "published", "directory"])
 def test_io_failure_stops_writes_until_reconciled(tmp_path, monkeypatch, failure):
     journal = checked(tmp_path)

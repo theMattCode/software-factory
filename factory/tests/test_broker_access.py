@@ -59,6 +59,15 @@ def test_project_grant_does_not_cover_arbitrary_runs(request_scope):
     assert_denied(request_scope, verified(replace(request_scope, run=None)))
 
 
+def test_distinct_valid_clients_cannot_share_identity_or_grant(request_scope):
+    evidence = verified(request_scope)
+    for other in {"cli", "core", "service"} - {request_scope.client}:
+        foreign = replace(request_scope, client=other)
+        assert_denied(request_scope, replace(evidence, client=other))
+        assert_denied(request_scope, replace(evidence, grant=foreign))
+        assert_denied(foreign, evidence)
+
+
 @pytest.mark.parametrize("change", [
     {"client": None}, {"client": "other"}, {"grant": None},
     {"broker_verified": False}, {"isolated": False}, {"lock_held": False},

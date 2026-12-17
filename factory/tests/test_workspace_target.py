@@ -6,8 +6,8 @@ import pytest
 from workspace_target import Target, suggest_target
 
 
-FRONT = Target("github.com", 101, "acme", "frontend", "stable")
-BACK = Target("github.com", 202, "acme", "backend", "main")
+FRONT = Target("github.com", 101, "acme", "frontend", "stable", owner_type="Organization", owner_id=501)
+BACK = Target("github.com", 202, "acme", "backend", "main", owner_type="Organization", owner_id=501)
 
 
 def checkout(path, url):
@@ -65,13 +65,22 @@ def test_unresolved_or_conflicting_hints_do_not_select(workspace, hints):
     assert suggest_target(root, targets, **hints) is None
 
 
+def test_common_workspace_root_is_neutral_but_not_a_target(workspace):
+    root, targets = workspace
+    assert suggest_target(root, targets, cwd=root) is None
+    proposal = suggest_target(root, targets, cwd=root, paths=["backend/src/calendar.ts"])
+    assert proposal.checkout == root / "backend"
+    assert proposal.target == FRONT and proposal.confirmed is False
+    assert suggest_target(root, targets, cwd=root, repo_name="backend").target == BACK
+
+
 def test_cwd_conflict_and_ambiguous_names_across_owners(workspace):
     root, targets = workspace
     assert suggest_target(root, targets, repo_name="frontend", cwd=root / "frontend") is None
     assert suggest_target(root, targets, paths=["backend/src/calendar.ts"],
                           cwd=root / "frontend") is None
     other = checkout(root / "third", "https://github.com/other/frontend")
-    targets[other] = Target("github.com", 303, "other", "frontend", "release")
+    targets[other] = Target("github.com", 303, "other", "frontend", "release", owner_type="Organization", owner_id=502)
     assert suggest_target(root, targets, repo_name="frontend") is None
 
 

@@ -16,6 +16,8 @@ class Target:
     owner: str
     name: str
     default_branch: str
+    owner_type: str
+    owner_id: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -41,6 +43,8 @@ def valid_owner(owner: str) -> bool:
 def valid_target(target: Target) -> bool:
     if (type(target) is not Target or not valid_host(target.host)
             or type(target.repo_id) is not int or target.repo_id <= 0
+            or type(target.owner_id) is not int or target.owner_id <= 0
+            or type(target.owner_type) is not str or target.owner_type not in ("Organization", "User")
             or not valid_owner(target.owner) or type(target.name) is not str
             or target.name in (".", "..") or not re.fullmatch(r"[a-zA-Z0-9_.-]+", target.name)):
         return False
@@ -134,21 +138,25 @@ def suggest_target(root: Path, targets: dict[Path, Target], *, paths=(), cwd=Non
     """Nur übereinstimmende Hinweise verwenden. Ein Vorschlag erteilt keine Freigabe."""
     if (type(root) is not type(Path()) or root.anchor != "/" or type(targets) is not dict
             or (type(paths) is not tuple and type(paths) is not list)
-            or (repo_name is not None and type(repo_name) is not str)
-            or (not paths and cwd is None and repo_name is None)):
+            or (repo_name is not None and type(repo_name) is not str)):
         return None
     if any(type(p) is not type(root) or not valid_target(t) for p, t in targets.items()):
         return None
     try:
         hints = []
-        for value in (*paths, cwd) if cwd is not None else paths:
+        values = (*paths, cwd) if cwd is not None else paths
+        for i, value in enumerate(values):
             if (type(value) is not str and type(value) is not type(root)) or not value:
                 return None
             hint = root / value
             hint.relative_to(root)
             if ".." in hint.parts:
                 return None
+            if i == len(paths) and hint == root and root not in targets:
+                continue  # Die gemeinsame Workspace-Wurzel bezeichnet kein Projekt.
             hints.append(hint)
+        if not hints and repo_name is None:
+            return None
         candidates = [(p, t) for p, t in targets.items()
                       if (repo_name is None or t.name == repo_name)
                       and all(hint.is_relative_to(p) for hint in hints)]

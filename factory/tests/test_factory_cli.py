@@ -28,11 +28,12 @@ def test_version_is_only_contract_data_and_does_not_wait_for_input(tmp_path):
     assert not list(tmp_path.iterdir())
 
 
-def test_version_leaves_order_unread_and_does_not_access_project_or_host(tmp_path):
+@pytest.mark.parametrize("arguments", [("--version",), ()], ids=["version", "no-host"])
+def test_order_stays_unread_without_project_or_host_access(tmp_path, arguments):
     probe = """
 import os, runpy, sys
 script = sys.argv[1]
-sys.argv = [script, "--version"]
+sys.argv = sys.argv[1:]
 def observe(event, args):
     if event == "open" and isinstance(args[0], (str, bytes)):
         if os.path.abspath(os.fsdecode(args[0])).startswith(os.getcwd() + os.sep):
@@ -43,12 +44,18 @@ sys.addaudithook(observe)
 runpy.run_path(script, run_name="__main__")
 """
     order = tmp_path / "order"
-    order.write_bytes(b"untouched")
+    order.write_bytes(b'{"version":1,"data":{"action":"status","project":"SECRET"}}')
     with order.open("rb") as stream:
-        result = subprocess.run([sys.executable, "-I", "-c", probe, CLI], cwd=tmp_path,
-                                stdin=stream, capture_output=True, timeout=5, check=True)
-        assert stream.read() == b"untouched"
-    assert json.loads(result.stdout) == {"version": 1}
+        result = subprocess.run([sys.executable, "-I", "-c", probe, CLI, *arguments],
+                                cwd=tmp_path, stdin=stream, capture_output=True, timeout=5)
+        assert stream.tell() == 0
+    if arguments:
+        assert result.returncode == 0
+        assert json.loads(result.stdout) == {"version": 1}
+    else:
+        neutral = subprocess.run(COMMAND, cwd=tmp_path, input=b"", capture_output=True, timeout=5)
+        assert result.returncode != 0 and result.stdout == b""
+        assert result.stderr == neutral.stderr
 
 
 @pytest.mark.parametrize("payload", [

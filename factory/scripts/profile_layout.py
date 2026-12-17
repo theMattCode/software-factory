@@ -4,26 +4,17 @@ import fcntl
 import hashlib
 import os
 import re
-import stat
 from contextlib import ExitStack
 from dataclasses import dataclass
 from pathlib import Path
 from threading import Lock
+from typing import Literal
 
 from broker_access import Scope, _valid
-from broker_storage import open_directory, publish_message, read_message
+from broker_storage import identity, open_directory, publish_message, read_message
 
 _DIRECTORIES = ("records", "journal", "cache", "temporary")
 _SETUP = Lock()
-
-
-def _identity(fd: int, *, lock: bool = False) -> str:
-    info = os.fstat(fd)
-    expected = stat.S_IFREG | 0o600 if lock else stat.S_IFDIR | 0o700
-    if (info.st_uid != os.geteuid() or info.st_mode != expected
-            or (lock and info.st_nlink != 1)):
-        raise LayoutError("Unsichere Laufablage.")
-    return f"{info.st_dev}:{info.st_ino}:{getattr(info, 'st_birthtime_ns', 0)}"
 
 
 def _child(stack: ExitStack, parent: int, name: str, *, create: bool = False) -> int:
@@ -32,7 +23,7 @@ def _child(stack: ExitStack, parent: int, name: str, *, create: bool = False) ->
         os.fsync(parent)
     fd = os.open(name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=parent)
     stack.callback(os.close, fd)
-    _identity(fd)
+    identity(fd)
     return fd
 
 
@@ -49,7 +40,7 @@ def _ancestor(stack: ExitStack, parent: int, name: str, *, allow_create: bool) -
 
 def _directories(parent: int, *, create: bool) -> dict[str, str]:
     with ExitStack() as stack:
-        return {name: _identity(_child(stack, parent, name, create=create)) for name in _DIRECTORIES}
+        return {name: identity(_child(stack, parent, name, create=create)) for name in _DIRECTORIES}
 
 
 class LayoutError(Exception):
@@ -68,7 +59,7 @@ class RunPaths:
     directories: dict[str, str]
 
     def check_lock(self, fd: int) -> None:
-        if _identity(fd, lock=True) != self.lock_id:
+        if identity(fd, lock=True) != self.lock_id:
             raise LayoutError("Laufsperre ausgetauscht.")
 
     def validate_locked(self) -> None:
@@ -78,7 +69,7 @@ class RunPaths:
             stack.callback(os.close, parent)
             lock = os.open(self.lock.name, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW, dir_fd=parent)
             stack.callback(os.close, lock)
-            if (_identity(parent) != self.run_id or _identity(lock, lock=True) != self.lock_id
+            if (identity(parent) != self.run_id or identity(lock, lock=True) != self.lock_id
                     or _directories(parent, create=False) != self.directories):
                 raise LayoutError("Laufablage ausgetauscht.")
 
@@ -88,7 +79,8 @@ class ProfileLayout:
         self._root = root
 
     def for_run(self, scope: Scope) -> RunPaths:
-        paths = self.prepare_lock(scope)
+        """Interner Einrichtungshelfer. Produktive Aufrufe trennen Anlage und Öffnung."""
+        paths = self._layout(scope, "ensure")
         with ExitStack() as stack:
             parent = open_directory(paths.lock.parent)
             stack.callback(os.close, parent)
@@ -99,50 +91,65 @@ class ProfileLayout:
             paths.validate_locked()
         return paths
 
-    def prepare_lock(self, scope: Scope, *, allow_create: bool = True) -> RunPaths:
+    def initialize(self, scope: Scope) -> None:
+        self._layout(scope, "new")
+
+    def prepare_lock(self, scope: Scope) -> RunPaths:
+        return self._layout(scope, "existing")
+
+    def _layout(self, scope: Scope, mode: Literal["new", "existing", "ensure"]) -> RunPaths:
         if not _valid(scope) or scope.run is None or not re.fullmatch("[0-9a-f]{32}", scope.run):
             raise LayoutError("Ungültige Laufzuordnung.")
         try:
             # Nur die kurze Einrichtung serialisieren, niemals auf eine Laufsperre warten.
             with _SETUP, ExitStack() as stack:
-                return self._prepare(stack, scope, allow_create)
+                return self._prepare(stack, scope, mode)
         except (OSError, ValueError):
             raise LayoutError("Laufablage nicht verfügbar.") from None
 
-    def _prepare(self, stack: ExitStack, scope: Scope, allow_create: bool) -> RunPaths:
+    def _prepare(self, stack: ExitStack, scope: Scope, mode: str) -> RunPaths:
         parts = (scope.profile, scope.host, str(scope.repo_id), scope.run)
         base = self._root.joinpath(*parts)
         key = hashlib.sha256("/".join(parts).encode("ascii")).hexdigest()
-        marker = f".layout-{key}.json"
-        fd = open_directory(self._root)
-        stack.callback(os.close, fd)
-        identities = {"root": _identity(fd)}
-        profile = _ancestor(stack, fd, scope.profile, allow_create=allow_create)
-        identities["profile"] = _identity(profile)
-        try:
-            saved = read_message(profile, marker, profile=scope.profile)
-        except FileNotFoundError:
-            if not allow_create:
-                raise
-            saved = None
+        marker = f".layout-{key}"
+        root = open_directory(self._root)
+        stack.callback(os.close, root)
+        identities = {"root": identity(root)}
 
+        # Dauerhaft und außerhalb der Profilablage reservieren. Selbst eine
+        # unterbrochene Anlage hinterlässt die Reservierung für den Abgleich.
+        try:
+            proof = _child(stack, root, marker)
+        except FileNotFoundError:
+            if mode == "existing":
+                raise
+            proof = _child(stack, root, marker, create=True)
+            saved = None
+        else:
+            if mode == "new":
+                raise LayoutError("Laufkennung bereits vergeben.")
+            saved = read_message(proof, "identity.json", profile=scope.profile)
+
+        identities["proof"] = identity(proof)
+        profile = _ancestor(stack, root, scope.profile, allow_create=saved is None)
+        identities["profile"] = identity(profile)
         host = _ancestor(stack, profile, scope.host, allow_create=saved is None)
         repo = _ancestor(stack, host, str(scope.repo_id), allow_create=saved is None)
         # Ein existierender Lauf ohne Nachweis ist kein neuer Lauf.
         fd = _child(stack, repo, scope.run, create=saved is None)
-        identities.update(host=_identity(host), repository=_identity(repo), run=_identity(fd))
+        identities.update(host=identity(host), repository=identity(repo), run=identity(fd))
 
         flags = os.O_RDWR | os.O_NOFOLLOW | os.O_NONBLOCK
         if saved is None:
             flags |= os.O_CREAT | os.O_EXCL
         lock = os.open("run.lock", flags, 0o600, dir_fd=fd)
         stack.callback(os.close, lock)
-        identities["lock"] = _identity(lock, lock=True)
+        identities["lock"] = identity(lock, lock=True)
         if saved is None:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             directories = _directories(fd, create=True)
             os.fsync(fd)
-            publish_message(profile, marker, {"ids": identities, "directories": directories},
+            publish_message(proof, "identity.json", {"ids": identities, "directories": directories},
                             profile=scope.profile)
         else:
             if saved.keys() != {"ids", "directories"} or saved["ids"] != identities:

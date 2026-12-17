@@ -8,7 +8,7 @@ from datetime import datetime
 from pathlib import Path
 from threading import Lock
 
-from broker_storage import open_directory, open_slot, publish_message, read_message
+from broker_storage import identity, open_directory, open_slot, publish_message, read_message
 from factory_json import valid_profile
 
 _FIELDS = {"run_ref", "type", "timestamp", "result", "reason"}
@@ -35,7 +35,8 @@ def _validate(event: dict, run_ref: str | None) -> None:
 
 
 class Journal:
-    def __init__(self, directory: Path, *, profile: str, project: tuple[str, int] | None = None):
+    def __init__(self, directory: Path, *, profile: str, project: tuple[str, int] | None = None,
+                 directory_id: str | None = None):
         if not valid_profile(profile):
             raise ValueError("Ungültiges Profil.")
         self._profile = profile
@@ -45,6 +46,12 @@ class Journal:
         self._run_ref: str | None = None
         try:
             self._directory = open_directory(directory)
+            try:
+                if directory_id is not None and identity(self._directory) != directory_id:
+                    raise ValueError
+            except BaseException:
+                os.close(self._directory)
+                raise
         except (OSError, ValueError):
             raise JournalError("Journal nicht verfügbar.") from None
 

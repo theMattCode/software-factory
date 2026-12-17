@@ -10,6 +10,16 @@ from pathlib import Path
 from factory_json import VERSION, decode_message, valid_profile
 
 
+def identity(fd: int, *, lock: bool = False) -> str:
+    """Nur den tatsächlichen, privaten Deskriptor für den Zugriff akzeptieren."""
+    info = os.fstat(fd)
+    expected = stat.S_IFREG | 0o600 if lock else stat.S_IFDIR | 0o700
+    if (info.st_uid != os.geteuid() or info.st_mode != expected
+            or (lock and info.st_nlink != 1)):
+        raise ValueError("Unsichere Laufablage.")
+    return f"{info.st_dev}:{info.st_ino}:{getattr(info, 'st_birthtime_ns', 0)}"
+
+
 def open_directory(path: Path) -> int:
     """Jede Pfadkomponente ohne Symlink-Auflösung öffnen. Der Aufrufer schließt den FD."""
     if path.anchor != "/" or ".." in path.parts:

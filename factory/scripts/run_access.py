@@ -20,7 +20,8 @@ class _Run:
     def __init__(self, paths: RunPaths, scope: Scope):
         def open_journal() -> Journal:
             paths.validate_locked()
-            return Journal(paths.journal, profile=scope.profile, project=(scope.host, scope.repo_id))
+            return Journal(paths.journal, profile=scope.profile, project=(scope.host, scope.repo_id),
+                           directory_id=paths.directories["journal"])
 
         self.paths = paths
         self.serial = Lock()
@@ -101,6 +102,16 @@ class RunAccess:
         self._layout = ProfileLayout(root)
         self._verify_native = verify_native
 
+    def initialize(self, scope: Scope, evidence: Evidence) -> None:
+        """Ausschließlich mit eigenem, von der Steuerung bestätigtem Einrichtungsauftrag."""
+        verify_access(scope, evidence, self._verify_native)
+        if scope.action != "initialize":
+            raise PermissionError("Keine Freigabe zur Erstanlage.")
+        try:
+            self._layout.initialize(scope)
+        except (OSError, LayoutError):
+            raise PermissionError("Erstanlage verweigert.") from None
+
     def execute(self, scope: Scope, evidence: Evidence, *, expected_count: int,
                 perform: Callable[[Scope, RecordView, JournalView], Result]) -> Result:
         """Nur vertrauenswürdige interne Funktionen erhalten Akten und Journal."""
@@ -111,8 +122,10 @@ class RunAccess:
             verify_access(scope, evidence, self._verify_native)
 
         verify()
+        if scope.action == "initialize":
+            raise PermissionError("Einrichtungsauftrag ist keine Zugriffsfreigabe.")
         try:
-            paths = self._layout.prepare_lock(scope, allow_create=expected_count == 0)
+            paths = self._layout.prepare_lock(scope)
             run = _shared_run(paths, scope)
 
             def verify_locked() -> None:
@@ -124,7 +137,8 @@ class RunAccess:
             with run.lifetime.client() as journal, run.serial, run.lifetime.operation():
                 verify_locked()
                 journal.check(expected_count=expected_count, expected_run_ref=scope.run)
-                records = Records(paths.records, profile=scope.profile)
+                records = Records(paths.records, profile=scope.profile,
+                                  directory_id=paths.directories["records"])
                 verify_locked()
                 action = _Action(scope, verify_locked)
                 try:

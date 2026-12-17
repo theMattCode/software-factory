@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Iterator
 
 from broker_access import Scope, _valid
-from broker_storage import open_directory, publish_message, read_message
+from broker_storage import identity, open_directory, publish_message, read_message
 from factory_json import valid_profile
 
 _SHARED = {"plan", "questions", "gate", "dossier", "checks"}
@@ -40,17 +40,20 @@ def _name(coordinates: dict) -> str:
 class Records:
     """Die lokale Steuerung prüft Auftrag und Sperre vor jedem Zugriff."""
 
-    def __init__(self, directory: Path, *, profile: str):
+    def __init__(self, directory: Path, *, profile: str, directory_id: str | None = None):
         if not valid_profile(profile):
             raise ValueError("Ungültiges Profil.")
         self._profile = profile
         self._directory = directory
+        self._directory_id = directory_id
 
     @contextmanager
     def _open(self) -> Iterator[int]:
         try:
             fd = open_directory(self._directory)
             try:
+                if self._directory_id is not None and identity(fd) != self._directory_id:
+                    raise RecordError("Aktenverzeichnis ausgetauscht.")
                 yield fd
             finally:
                 os.close(fd)

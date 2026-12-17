@@ -46,12 +46,19 @@ wartet die Umsetzung auf die ausdrückliche Entscheidung des Nutzers. Im
 privaten Profil bearbeitet die Factory begründete Hinweise selbstständig.
 Vor einer Nacharbeit prüft sie erneut, ob der PR noch offen ist.
 
-Bei bestätigter Schließung mit oder ohne Merge nimmt der Dienst die offenen
-Vorschläge dieses PRs aus allen berechtigten Ansichten und aktualisiert die
-jeweiligen Zähler. Die Laufakte hält die Entwertung fest. Eine spätere
-Zustimmung löst weder Nacharbeit noch Veröffentlichung aus. Bei fehlgeschlagener
-Statusabfrage bleiben die Vorschläge bis zum Abgleich vorgemerkt und die
-Umsetzung gesperrt.
+Bei bestätigter Schließung mit oder ohne Merge entwertet der Dienst jeden
+offenen Vorschlag dieses PRs. Die Laufakte belegt die Entwertung je Vorschlag
+für das zugehörige Zielrepository und den PR. Wiederholte Abgleiche und
+Neustarts erhalten diesen Nachweis. Die Vorschläge verschwinden aus den
+offenen Entscheidungen und ihren Zählern. Andere PRs bleiben unberührt.
+Bei fehlgeschlagener Statusabfrage bleiben die Vorschläge bis zum Abgleich
+vorgemerkt und die Umsetzung gesperrt.
+
+Eine bestätigte Entwertung bleibt auch nach Wiederöffnung mit unverändertem
+Head wirksam. Der Dienst bewertet neue oder geänderte Hinweise nach
+[ADR-0009](0009-review-kommentare.md). Ein neuer Vorschlag erfordert eine
+eigene Entscheidung. Eine Antwort auf den alten Vorschlag kann weder den
+neuen freigeben noch Nacharbeit oder Veröffentlichung auslösen.
 
 Der Dienst ordnet den Merge anhand von Zielrepository und PR-Nummer dem
 lokalen Auftrag zu. Für die Entfernung gelten alle Bedingungen aus

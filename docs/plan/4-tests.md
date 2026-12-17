@@ -389,7 +389,7 @@ Dienst bleibt aus, der laufende bleibt aktiv.
 | T-18 · Vertrauliche Hinweise | Bei verlässlicher Anzahl die gemischte Übersicht gemäß LF-21 A abrufen. Meldung und Sperrbildschirm prüfen, schließen bzw. Zustellung scheitern lassen. Lokal per CLI die private Entscheidung treffen und alle Ansichten erneut abrufen. | System zeigt nur Factory-Name, festen Hinweis und Gesamtzahl drei. Schließen und Ausfall ändern nichts. Erlaubte Details umfassen Projekt, PR, Befund, Vorschlag und Begründung. Danach sehen CLI und Codex beide Firmenentscheidungen, Codex zusätzlich privat 0. Claude sieht nur die Firmenzahl 2, unbekannte Empfänger nur die Gesamtzahl 2. |
 | T-19 · Erinnerung | Ab erstmaligem Warten auf Firmenfreigabe für den aktuellen Head bei Stunde 12 separat Kommentar und ausdrücklichen Dienstneustart simulieren. Kurz vor und nach 24 Stunden prüfen. Rechtzeitig freigegebenen Vergleichsfall mitführen. | Vor 24 Stunden keine Erinnerung. Danach nur an die noch ausstehende Freigabe erinnern. Kommentar und Neustart verschieben den Zeitpunkt nicht. Keine automatische Freigabe. |
 | T-20 · Eigentum und Zustand | Zwei Worktrees parallel betreuen. Merge des erfolgreichen Laufs bestätigen, Abfrage wiederholen und Bereinigung unterbrechen. Jeweils fehlgeschlagenen Lauf, belegten oder geänderten Worktree, fremde Zuordnung, fehlenden Branch ohne Mergenachweis, API-Fehler und Schließung ohne Merge prüfen. | Nur der eigene freie, saubere Worktree des erfolgreichen gemergten Laufs wird einmal ohne Zwang entfernt. Nach ausdrücklichem Dienstneustart keine zweite Entfernung. In allen Gegenfällen erhalten. Original, Branch, fremder Worktree und Akte bleiben bestehen. |
-| T-21 · Merge oder Schließung | Je einmal bei ausstehender Firmenfreigabe und offener Vorschlagsentscheidung offline mergen. Bei Wiederaufnahme verspätet zustimmen. | Merge zuerst dem richtigen Projekt und PR zuordnen. Offene Entscheidungen verfallen. Keine Freigabe durch Merge, keine Nacharbeit oder Veröffentlichung mehr. Bereinigung ausschließlich gemäß T-20. |
+| T-21 · Merge oder Schließung | Einen Firmen-PR mit mehreren offenen Vorschlägen mit und ohne Merge schließen. Beide Varianten bei laufendem Dienst und offline prüfen. Separat während ausstehender Firmenfreigabe offline mergen. | Nach bestätigter Zuordnung alle offenen Vorschläge dieses PRs dauerhaft entwerten. Kein Merge ersetzt die Firmenfreigabe. Bereinigung nur nach T-20. |
 
 T-15 bis T-17 prüfen neue und geänderte Hinweise in beiden Profilen für
 offene Entwürfe und prüfbereite PRs, bei Firma vor und nach Freigabe.
@@ -426,21 +426,42 @@ Bei Konflikt oder unklarem Status bestätigte und mögliche Teilerfolge sichtbar
 ausweisen. Bis zur Klärung weitere Schreibzugriffe und automatische Bereinigung
 sperren, Arbeitsort erhalten. Kein Rollback.
 
-T-21 prüft zusätzlich die Schließung ohne Merge bei offenem Firmenvorschlag,
-einmal bei laufendem Dienst und einmal offline. Die drei Entscheidungen aus
-T-18 vorbereiten und nur einen der beiden Firmen-PRs schließen. Nach dem
-Abgleich und erneut nach ausdrücklichem Dienstneustart alle zulässigen
-Ansichten prüfen. Der geschlossene Vorschlag fehlt überall. Die andere
-Firmenentscheidung und die private Entscheidung bleiben erhalten. Bei
-verlässlicher Vermittlung sinkt die Gesamtzahl von drei auf zwei und die
-Firmenzahl von zwei auf eins. Die private Zahl bleibt eins.
+### T-21 · Entwertung und Wiederöffnung
 
-Unmittelbar nach dem Abgleich und nochmals nach Neustart eine verspätete
-Zustimmung zum verworfenen Vorschlag senden. Sie bleibt wirkungslos.
-Keine Nacharbeit, keine Schreibaufrufe an GitHub und keine Löschung.
-Worktree samt Dateien, Branch und Laufakte bleiben erhalten.
+Für jede Variante beim Firmen-PR A zwei offene Vorschläge A1 und A2 vorbereiten.
+Ein anderer Firmen-PR B und ein privater Kontrollfall haben je eine weitere
+offene Entscheidung. Nur A schließen. Nach dem nächsten erfolgreichen Abgleich
+bei laufendem Dienst bzw. nach Wiederverbindung alle zulässigen Ansichten und
+Zähler gemäß LF-21 prüfen. Maßgeblich ist der bestätigte PR-Status, unabhängig
+von der 24-Stunden-Erinnerung an eine ausstehende Freigabe.
 
-Als Kontrolle in T-21 die Statusabfrage fehlschlagen lassen. Ohne bestätigte
-Schließung bleiben Vorschlag und Zähler unverändert. Bis zum erfolgreichen
-Abgleich bleibt die Umsetzung auch bei Zustimmung gesperrt. Bestätigt die
-erneute Abfrage die Schließung, gelten die obigen Prüferwartungen.
+| Stand bei verlässlicher Vermittlung | Firma | Privat | Gesamt |
+|---|---:|---:|---:|
+| Vorher oder bei fehlgeschlagener Statusabfrage | 3 | 1 | 4 |
+| Bestätigter Merge von A | 1 | 1 | 2 |
+| Bestätigte Schließung von A ohne Merge | 1 | 1 | 2 |
+| Nach Wiederöffnung mit einem neuen Vorschlag A3 | 2 | 1 | 3 |
+
+- **Beide Schließungsarten** · A1 und A2 verschwinden aus allen offenen
+  Ansichten. Die Kontrollentscheidungen bleiben unverändert. In der Laufakte
+  je einen Entwertungsnachweis für A1 und A2 mit richtiger Projekt-, PR- und
+  Vorschlagszuordnung prüfen. Nach erneutem Abgleich und ausdrücklichem
+  Dienstneustart dieselben Nachweise und Zähler prüfen. Keine doppelte
+  Entwertung. Verspätete Zustimmungen zu A1 und A2 einzeln vor und nach
+  Neustart einspielen. Beide bleiben wirkungslos. Keine Nacharbeit oder
+  GitHub-Schreibaufrufe.
+- **Arbeitsort** · Ohne Merge Worktree samt Dateien behalten. Nur bei
+  bestätigtem Merge und erfüllten Bedingungen aus T-20 den eigenen Worktree
+  einmalig entfernen. Branch und Laufakte mit Nachweisen bleiben immer erhalten.
+- **Abfragefehler** · Vor Bestätigung in beiden Varianten die Statusabfrage
+  scheitern lassen. Alle Vorschläge bleiben offen. Kein Entwertungsnachweis
+  und keine Bereinigung. Bis zur
+  Klärung trotz Zustimmung weder Umsetzung noch Veröffentlichung. Erst nach
+  erfolgreichem Abgleich den bestätigten Fall wie oben behandeln.
+- **Wiederöffnung** · Nach bestätigter Schließung ohne Merge denselben PR A
+  mit unverändertem Head wieder öffnen. A1 und A2 bleiben entwertet, auch
+  nach Dienstneustart. Einen geänderten, weiterhin begründeten Hinweis im
+  Auftrag neu bewerten und als eigenständigen Vorschlag A3 vorlegen. Alte
+  Zustimmungen zu A1 und A2 erneut vor und nach Neustart einspielen. A3 bleibt
+  offen, die beiden Nachweise bleiben unverändert. Erst ausdrückliche Zustimmung
+  zu A3 erlaubt dessen Umsetzung nach T-16 und T-17.

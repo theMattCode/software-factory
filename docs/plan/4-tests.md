@@ -430,7 +430,10 @@ sperren, Arbeitsort erhalten. Kein Rollback.
 
 Für jede Variante beim Firmen-PR A zwei offene Vorschläge A1 und A2 vorbereiten.
 Ein anderer Firmen-PR B und ein privater Kontrollfall haben je eine weitere
-offene Entscheidung. Nur A schließen. Nach dem nächsten erfolgreichen Abgleich
+offene Entscheidung. A und B einmal mit gleicher PR-Nummer in verschiedenen
+Zielrepositories und einmal mit verschiedenen PR-Nummern im selben Repository
+anlegen. In beiden Konstellationen nur A schließen, jeweils mit und ohne Merge.
+Nach dem nächsten erfolgreichen Abgleich
 bei laufendem Dienst bzw. nach Wiederverbindung alle zulässigen Ansichten und
 Zähler gemäß LF-21 prüfen. Maßgeblich ist der bestätigte PR-Status, unabhängig
 von der 24-Stunden-Erinnerung an eine ausstehende Freigabe.
@@ -446,7 +449,9 @@ von der 24-Stunden-Erinnerung an eine ausstehende Freigabe.
   Ansichten. Die Kontrollentscheidungen bleiben unverändert. In der Laufakte
   je einen Entwertungsnachweis für A1 und A2 mit richtiger Projekt-, PR- und
   Vorschlagszuordnung prüfen. Nach erneutem Abgleich und ausdrücklichem
-  Dienstneustart dieselben Nachweise und Zähler prüfen. Keine doppelte
+  Dienstneustart dieselben Nachweise und Zähler prüfen. Vor und nach Neustart
+  bleibt B offen, seine Entscheidung unverändert und ohne Entwertungsnachweis.
+  Keine doppelte
   Entwertung. Verspätete Zustimmungen zu A1 und A2 einzeln vor und nach
   Neustart einspielen. Beide bleiben wirkungslos. Keine Nacharbeit oder
   GitHub-Schreibaufrufe.

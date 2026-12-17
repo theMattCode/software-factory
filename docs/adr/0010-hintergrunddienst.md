@@ -16,7 +16,8 @@ flowchart TD
   expire -->|Mit Merge| safe{Auftrag erfolgreich und eigener Worktree sauber und frei?}
   safe -->|Ja| remove[Nur zugehörigen Worktree entfernen]
   safe -->|Nein oder unklar| keep[Worktree behalten]
-  expire -->|Ohne Merge| keep
+  expire -->|Ohne Merge| closed[Geschlossen, Worktree behalten]
+  closed -->|Wiederöffnung desselben PRs bestätigt| review
   status -->|Abfrage fehlgeschlagen| retry[Unverändert lassen und später erneut prüfen]
 ```
 
@@ -46,6 +47,7 @@ wartet die Umsetzung auf die ausdrückliche Entscheidung des Nutzers. Im
 privaten Profil bearbeitet die Factory begründete Hinweise selbstständig.
 Vor einer Nacharbeit prüft sie erneut, ob der PR noch offen ist.
 
+Der Dienst ordnet jeden Status anhand von Zielrepository und PR-Nummer zu.
 Bei bestätigter Schließung mit oder ohne Merge entwertet der Dienst jeden
 offenen Vorschlag dieses PRs. Die Laufakte belegt die Entwertung je Vorschlag
 für das zugehörige Zielrepository und den PR. Wiederholte Abgleiche und
@@ -60,8 +62,7 @@ Head wirksam. Der Dienst bewertet neue oder geänderte Hinweise nach
 eigene Entscheidung. Eine Antwort auf den alten Vorschlag kann weder den
 neuen freigeben noch Nacharbeit oder Veröffentlichung auslösen.
 
-Der Dienst ordnet den Merge anhand von Zielrepository und PR-Nummer dem
-lokalen Auftrag zu. Für die Entfernung gelten alle Bedingungen aus
+Für die Entfernung gelten alle Bedingungen aus
 [ADR-0008](0008-arbeitsverzeichnis.md). Ein fehlender Branch, ein geschlossener
 PR ohne Merge oder ein API-Fehler gelten nicht als Merge-Nachweis. Bereits
 abgeschlossene Bereinigungen werden bei erneuter Abfrage nicht wiederholt.

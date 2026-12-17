@@ -25,18 +25,19 @@ stateDiagram-v2
   Codereviews --> Abgleich: Nacharbeit nach LF-10, Gate grün
   Abgleich --> PR: Push und PR-Text jeweils vor und nach Schreiben geprüft
   Abgleich --> Stopp: Konflikt oder Status unklar, Ergebnis melden
-  PR --> Stopp: Geschlossen ohne Merge, Arbeitsort behalten
+  PR --> Geschlossen: Ohne Merge geschlossen, Arbeitsort behalten
+  Geschlossen --> PR: Wiederöffnung bestätigt, alte Vorschläge bleiben entwertet
   PR --> Bewertung: Neuer oder geänderter Hinweis an offenem PR ab 0.2
   Bewertung --> PR: Unbegründet oder veraltet, Grund festhalten
   Bewertung --> Einzelfall: Außerhalb des Auftrags
   Bewertung --> Profil: Aktuell, begründet und im Auftrag
   Profil --> Nacharbeit: Privat
-  Profil --> Vorschlag: Firma
+  Profil --> Vorschlag: Firma, eigene Entscheidung je neuem Vorschlag
   Vorschlag --> Nacharbeit: Ausdrücklich zugestimmt und aktuell
   Vorschlag --> Bewertung: Grundlage geändert
   Vorschlag --> PR: Abgelehnt, bisheriger Stand bleibt
-  Vorschlag --> Stopp: Geschlossen ohne Merge, Vorschlag verwerfen
-  Vorschlag --> Aufraeumpruefung: Merge entwertet Vorschlag
+  Vorschlag --> Geschlossen: Ohne Merge geschlossen, alle offenen Vorschläge dieses PRs entwerten
+  Vorschlag --> Aufraeumpruefung: Merge entwertet alle offenen Vorschläge dieses PRs
   Nacharbeit --> Umsetzung: PR offen, Auftrag und Stand aktuell
   PR --> Aufraeumpruefung: Merge ab 0.2
 ```
@@ -123,7 +124,9 @@ Die Anfrage allein erteilt keine Freigabe.
   Zählern. Die Laufakte belegt die Entwertung für jeden betroffenen Vorschlag.
   Eine verspätete Zustimmung bleibt auch nach Neustart oder Wiederöffnung
   desselben PRs wirkungslos.
-  Ohne Merge bleiben Worktree und Laufakte erhalten.
+  Ohne Merge bleiben Worktree und Laufakte erhalten. Nach bestätigter
+  Wiederöffnung desselben PRs bewertet die Factory neue oder geänderte
+  Hinweise erneut. Jeder neue Firmenvorschlag benötigt eine eigene Zustimmung.
 - AK-14 · Systemhinweise enthalten ausschließlich Factory-Name, festen Hinweis und Gesamtzahl. Die lokale CLI zeigt dem Nutzer Projekt, PR, Befund, Vorschlag und Begründung aller offenen Entscheidungen. Codex sieht nur geschäftliche Details, Claude nur private. Für das jeweils andere Profil ausschließlich die Anzahl offener Entscheidungen ausgeben. Bei unbekanntem Empfänger liefert ein verifizierter, erreichbarer Vermittler nur die verlässliche Gesamtzahl. Bei Ausfall, ungeprüfter Vermittleridentität oder unzuverlässiger Anzahl gilt für alle Empfänger vorrangig eine neutrale lokale Störungsmeldung ohne Details, Zahlen oder Chat-Ausgabe. Schließen oder Ausfall der Meldung verändert keine Entscheidung. Nach 24 Stunden an ausstehende Firmenfreigaben erinnern. Kommentare und Neustarts verschieben den Zeitpunkt nicht.
 
 ## Als Entwickler möchte ich lokale Arbeit behalten

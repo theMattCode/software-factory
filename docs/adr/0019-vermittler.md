@@ -1,51 +1,83 @@
-# ADR-0019 · Lokaler Vermittler für geschützte Laufakten
+# ADR-0019 · Native App-Berechtigungen und profilgebundener Zugriff
 
 ```mermaid
-flowchart LR
-  cli[CLI und Skills] <-->|Begrenzte Anfragen| broker
-  service[Optionaler PR-Dienst] <-->|Begrenzte Anfragen| broker
-  core[Ablaufsteuerung] <-->|Auftragsbezogene Anfragen| broker
-  subgraph trust [Eigene Betriebssystemgrenze]
-    broker[Vermittler] <--> files[(Laufakten und Journal)]
-  end
+flowchart TD
+  codex[Codex App] --> native[Effektive native Rechte prüfen]
+  claude[Claude Code] --> native
+  native -->|Unzureichend oder unklar| stop[Neutral anhalten]
+  native -->|Nachgewiesen| guard[Interne Zugriffsprüfung der Factory]
+  local[Authentischer lokaler Nutzer] --> guard
+  guard -->|Auftrag und Profil stimmen| select{Geprüftes Profil}
+  select -->|itdesign| work[(Eigene Akten und Journal für itdesign)]
+  select -->|themattcode| privateStore[(Eigene Akten und Journal für themattcode)]
+  guard -->|Konflikt oder fehlender Nachweis| stop
 ```
 
-Stand 17.12.2026. Freigegebene Umsetzung von
-[LF-15 und LF-21](../plan/offene-fragen.yaml).
+[LF-27 D](../plan/offene-fragen.yaml) ersetzt die frühere Pflicht zu
+einem eigenen Vermittlerprozess mit lokaler Prozesskommunikation. Der
+Vermittler bezeichnet jetzt die interne Zugriffsprüfung der Factory. Die
+Factory betreibt weder eine eigene Sandbox noch eine VM und benötigt keinen
+zusätzlichen Systemnutzer. Der ab 0.2 manuell gestartete PR-Dienst bleibt
+eine eigene Komponente.
 
-## Begründung
+## Sicherheitsgrenze
 
-Ein Filter im Skill würde die Daten erst nach der Übergabe an den Client
-einschränken. Auch eine CLI mit denselben Dateirechten wie der Chat könnte
-direkte Lesezugriffe nicht verhindern. Ein lokaler Vermittler bündelt
-Speicherzugriff, Empfängerprüfung und Prüfung des Nutzerauftrags.
+Die native Umgebung muss die erforderlichen Beschränkungen tatsächlich
+erzwingen. Die interne Prüfung entscheidet vor jeder Aktion anhand aktueller,
+unabhängig belegter Rechte. Sie bindet Client und Sitzung an den konkreten
+Auftrag, die Aktion, das Projekt, den Lauf und das aus den Regeln ermittelte
+Profil. Codex darf ausschließlich mit `itdesign` arbeiten, Claude ausschließlich
+mit `themattcode`. Ein unpassender Client stoppt vor jedem Datenzugriff.
+Die lokale Vollansicht setzt einen unabhängig bestätigten interaktiven Nutzer
+voraus. Sie liest jede zulässige Sicht getrennt. Dienst und Ablaufsteuerung
+brauchen ebenfalls einen Beleg für genau ein Profil pro Zugriff.
 
-## Lebensdauer und Rechte
+Argumente, Umgebungsvariablen, Arbeitsverzeichnis, Prozessname, TTY und
+Selbstauskünfte eines Skills sind keine Belege. Eine native Freigabe für
+eine einzelne Aktion ersetzt keine Auftragsprüfung. Die Freigabe erlischt
+bei geänderter Sitzung, Konfiguration, Zielzuordnung oder Rechteausweitung.
+Fehlende, veraltete oder widersprüchliche Nachweise sperren den Zugriff.
+Die reine Versionsabfrage bleibt davon unabhängig.
 
-Beim ersten geschützten Zugriff startet der lokale Client den Vermittler
-bei Bedarf. Eine Betriebssystemsperre sichert pro Nutzer und lokaler Ablage
-eine aktive Instanz. Parallele Aufrufer verbinden sich mit derselben Instanz.
-Der Vermittler bleibt aktiv, solange verbundene Clients oder laufende
-Vorgänge ihn benötigen. Nach dem letzten Auftrag und der letzten Verbindung
-schließt er das Journal und gibt die Sperre frei. Die reine Versionsabfrage
-erfordert keinen Vermittler. Der Vermittler überwacht selbst keine PRs und
-startet den [PR-Dienst](0010-hintergrunddienst.md) nur auf Nutzerauftrag.
+Die Prüfung umfasst direkte Lese- und Schreibwege, Kindprozesse, alternative
+Werkzeuge und Netzwerk. Unbeschränkte Ausführung, Umgehung durch erneute
+Ausführung außerhalb des Schutzes und ungeprüfte Werkzeuge schließen einen
+geschützten Lauf aus. Eine gesperrte Shell alleine genügt nicht. Das gilt auch
+für [Codex](https://developers.openai.com/codex/agent-approvals-security/)
+und [Claude Code](https://code.claude.com/docs/en/sandboxing).
+Vor realer Nutzung für jeden Client die effektiven Grenzen mit T-01 und
+T-08 belegen. Ohne geeigneten Nachweis bleibt der Einstieg gesperrt.
 
-Das Betriebssystem muss den Dateizugriff auf den Vermittler beschränken.
-Bei jeder Verbindung prüfen beide Seiten vor der Übertragung geschützter
-Daten die Identität des Gegenübers unabhängig von Pfad und Aufrufparametern.
-CLI, Dienst und Ablaufsteuerung dürfen einem ungeprüften Vermittler weder
-Nutzdaten senden noch dessen Antworten als Autorisierung verwenden.
-Projektbezogene Anfragen benötigen zusätzlich einen passenden Auftrag für
-Aktion, Projekt und gegebenenfalls Lauf. Für die gemeinsame Übersicht liefert
-der Vermittler ausschließlich die [zulässige Sicht](0018-profiltrennung.md).
-Für dienstweite Steuerbefehle gilt der belegte Auftrag zur konkreten Aktion.
-Ein gültiger Client allein erhält weder Vollzugriff noch Schreibrechte.
+## Getrennte Daten und Lebensdauer
+
+Nur die vertrauenswürdige lokale Steuerung darf die gemeinsamen
+Zuordnungsregeln oder profilübergreifende Zähler lesen. Sie wertet die Regeln
+vor der Profilauswahl ohne Modellzugriff aus. Unvertrauenswürdige Prozesse
+erhalten weder die Regeldateien noch direkten Zugriff auf die internen
+Ablagen. Eine Berechtigung für ein Profil öffnet keine andere Ablage.
+Getrennte Wurzeln für Akten, Journale, Sperren, temporäre Daten und Caches
+liegen außerhalb der Repositories. Worktrees und freigegebene Projektdaten
+gehören jeweils zu einem Profil. Auch alternative Pfade, Links, gemeinsam
+genutzte Werkzeuge und Logausgaben dürfen diese Trennung nicht umgehen.
+Keine automatische Übernahme alter, nicht profilgebundener Daten.
+
+Die Factory öffnet pro autorisiertem Zugriff nur die passende Ablage.
+Jede Akte und jedes Laufereignis trägt das Profil in der
+[Speicherhülle](0020-json.md). Ein
+vertauschter Datensatz scheitert auch bei identischem Projekt und Lauf.
+Konkurrierende Prozesse verwenden eine nicht blockierende Betriebssystemsperre
+je Ablage. Ist sie belegt oder unklar, bleibt die Aktion gesperrt. Innerhalb
+eines Prozesses teilen parallele Zugriffe auf dieselbe Ablage die Sperre.
+Das Laufjournal ist stets zusätzlich an genau einen Lauf gebunden.
+Unterschiedliche Läufe dürfen keinen gemeinsamen Journalschreiber nutzen.
+Nach dem letzten Zugriff und Vorgang schließt das Journal vor Sperrfreigabe.
+Vor Änderungen Journal und Sollstand prüfen. Es gibt keinen direkten Ersatzweg
+zu den Dateien. Für Ausgaben gilt [ADR-0018](0018-profiltrennung.md).
 
 ## Protokollierung der Dienststeuerung
 
-Erst mit dem gesicherten Empfang eines Start- oder Stoppauftrags beim echten
-Vermittler beginnt die Protokollpflicht. Der Vermittler vergibt eine eigene
+Erst mit dem gesicherten Empfang eines Start- oder Stoppauftrags bei der geprüften
+lokalen Steuerung beginnt die Protokollpflicht. Der Vermittler vergibt eine eigene
 Vorgangsreferenz und protokolliert auch Ablehnungen. Ohne gesicherten Empfang
 gibt es keine Aktion, keine Referenz, keinen Eintrag und kein Ersatzprotokoll
 beim Client. Nur der Vermittler darf das Dienstjournal schreiben.
@@ -57,15 +89,15 @@ abgleichen. Keine automatische Wiederholung eines Steuerbefehls.
 
 ## Ausfall
 
-Bei unklarer Sperre, fehlender Isolation, nicht belegter Prozessidentität
+Bei unklarer Sperre, fehlender Isolation, nicht belegter Identität
 oder Ausfall gibt es keinen direkten Ersatzweg zu den Dateien und keine
 geschützte Aktion. Ohne Vermittler ist auch keine verlässliche Anzahl
-verfügbar. Bei fehlender Vermittleridentität, Ausfall oder nicht verlässlich
+verfügbar. Bei fehlender Authentizität der Zugriffsprüfung, Ausfall oder nicht verlässlich
 ermittelbarer Anzahl erscheint für alle Empfänger ausschließlich eine neutrale
 lokale Störungsmeldung. Weder Details noch geschätzte oder gespeicherte Zahlen
 gelangen in Chats oder Systemhinweise. Eine unbekannte Empfängerzuordnung
 bei funktionierender Vermittlung richtet sich dagegen nach ADR-0018.
-Ein neuer Vermittler prüft das Journal vor geschützten Änderungen.
+Die Steuerung prüft das Journal vor geschützten Änderungen.
 Nur die in [ADR-0013](0013-wiederaufnahme.md) beschriebenen Starts dürfen
 unterbrochene Aufträge fortsetzen. Bereits ausgelöste externe Aktionen werden
 vor Wiederholung abgeglichen.

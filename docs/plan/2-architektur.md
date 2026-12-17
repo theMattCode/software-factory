@@ -5,11 +5,14 @@ status: ready
 ```mermaid
 flowchart LR
   subgraph local [Lokaler Rechner]
-    skills[Terminal und beide Skills] --> cli[Factory-CLI]
+    skills[Codex und Claude mit nativen Berechtigungen] --> cli[Factory-CLI]
+    terminal[Terminal] --> cli
     cli <-->|Anfrage und gefilterte Antwort| broker
-    subgraph protected [Betriebssystemgrenze · lokaler Vermittler]
+    subgraph protected [Interne Zugriffsprüfung mit nativen Rechten]
       broker[Identität und Nutzerentscheidung prüfen]
-      broker <--> store[(Laufakten, Zuordnungen und Dienstjournal)]
+      broker <--> rules[(Lokale Zuordnungen)]
+      broker <-->|Nur itdesign| work[(Akten und Journal itdesign)]
+      broker <-->|Nur themattcode| personal[(Akten und Journal themattcode)]
     end
     broker -->|Autorisierter Start oder Stopp| service[PR-Dienst ab 0.2]
     service <-->|Dienstauftrag und Status| broker
@@ -21,7 +24,7 @@ flowchart LR
     core --> roles[Getrennte Rollen]
     service -->|Nur Anzahl| os[Systemhinweis]
     subgraph isolated [Unvertrauenswürdige Projektinhalte]
-      checkout[Zielcheckout oder Worktree] --> checks[Projektprüfungen in lokaler Sandbox]
+      checkout[Zielcheckout oder Worktree] --> checks[Projektprüfungen mit nativen Rechten]
     end
     roles -->|Nur Umsetzung schreibt| checkout
     checks -->|Netzbedarf| core
@@ -37,9 +40,9 @@ flowchart LR
 # Grenzen und Datenfluss
 
 Die [ADRs 0004 bis 0018](../adr/0004-lokale-factory.md) bestimmen das Verhalten.
-[ADR-0019](../adr/0019-vermittler.md) beschreibt den Vermittler. Die konkrete Installation (LF-27)
-bleibt zurückgestellt. Ohne Betriebssystemgrenze gibt es keine produktiven
-Aktenzugriffe. [ADR-0020](../adr/0020-json.md) legt das JSON-Format fest.
+[ADR-0019](../adr/0019-vermittler.md) beschreibt die interne Zugriffsprüfung
+unter den nativen Berechtigungen von Codex und Claude (LF-27 D).
+[ADR-0020](../adr/0020-json.md) legt das JSON-Format fest.
 Die folgenden Bausteine beschreiben Verantwortlichkeiten. Die [Entscheidungen](offene-fragen.yaml) dokumentieren die gewählten Varianten.
 
 1. **Eingang** · Die CLI ermittelt auch in einem Workspace mit mehreren Repos
@@ -123,7 +126,7 @@ Auch Symlinks, Git-Konfiguration und Hooks des Ziels sind unvertrauenswürdig.
 Vor der Übermittlung an Modelldienste braucht es eine explizite Freigabe
 des zulässigen Kontexts je Profil. Bei unklarer Datenfreigabe anhalten.
 Jede Rolle erhält einen bereinigten Kontext. Projektprüfungen starten
-in einer lokalen Sandbox ohne Netzwerkzugriff. Ausnahmen benötigen vorherige
+unter nativen App-Beschränkungen ohne Netzwerkzugriff. Ausnahmen benötigen vorherige
 Zustimmung gemäß [ADR-0012](../adr/0012-lokale-sandbox.md). Die Freigabe gilt
 nur im aktuellen Lauf bei identischem Prüfkommando, identischen Argumenten
 und unverändertem Netzwerkziel, Zweck und Prüfstand. Ein grüner Test mit synthetischen Projekten
@@ -254,25 +257,20 @@ Format Minor-Befunde enthalten. Auch diese erfordern Bearbeitung.
 
 ## Abnahmekriterien für die lokalen Zugriffsgrenzen
 
-- **P0** · Der Vermittler ist ein eigener, durch das Betriebssystem isolierter
-  Prozess. Er verwaltet die geschützten Dateien und vermittelt den Austausch
-  über lokale, zugriffsbeschränkte Prozesskommunikation. CLI, Dienst und
-  Ablaufsteuerung dürfen nur auf ihren jeweiligen Auftrag begrenzte Anfragen
-  stellen. Sie erhalten keine Dateizugriffe auf die Akten. Sie prüfen vor
-  jeder geschützten Übermittlung die Identität des Vermittlers. Antworten
-  ungeprüfter Gegenstellen autorisieren keine Aktion. Der Vermittler
-  prüft Identität, Aktion und Umfang vor jeder Weitergabe. Reine
-  Versionsabfragen starten keinen Vermittler. P2 verwendet die geschützte
-  Schnittstelle aus P0 für Profilzuordnungen, P3 für die Wiederaufnahme.
-
-- **P5 und P11** · Nur der lokale Vermittler erhält direkten Zugriff auf die
-  Laufakten. Modell- und Projektprozesse müssen durch das Betriebssystem vom
-  Speicher und den Berechtigungen des Vermittlers getrennt sein. Eine
-  gewöhnliche Datei im frei zugänglichen Benutzerverzeichnis reicht dafür
-  nicht. Die Identität des aufrufenden Clients muss unabhängig von seinen
-  Argumenten belegt sein. Fehlt der Nachweis, gilt die eingeschränkte Ausgabe
-  aus ADR-0018. Für menschliche Aktionen muss der Vermittler eine authentische
-  Interaktion zum konkreten Vorgang prüfen oder sie lokal beim Nutzer einholen.
+- **P0** · Der Vermittler ist eine interne Funktion der lokalen Steuerung.
+  Die Factory prüft effektive native Rechte, Empfänger, Profil, Ziel,
+  Auftrag und Sperre vor der Aktion. Ungeprüfte Anfragen oder Antworten
+  erlauben keinen Zugriff. Die Versionsabfrage öffnet keine Daten.
+  Die von der Steuerung verwalteten Zuordnungen bleiben von den getrennten
+  Profilablagen unabhängig. P2 verwendet die Prüfung für Zuordnungen,
+  P3 für die Wiederaufnahme. Die Regeln in ADR-0019 gelten auch bei
+  Verwendung derselben Repo-ID und Laufreferenz in beiden Profilen.
+- **P5 und P11** · Projektprozesse, Modellrollen und Skills erhalten nur
+  freigegebene Inhalte. Die nativen Rechte müssen direkten Zugriff auf
+  fremde Checkouts, interne Daten und Zugangsdaten über sämtliche Werkzeuge
+  unterbinden. Ohne belegte Durchsetzung bleibt die Aktion gesperrt.
+  Für menschliche Aktionen eine authentische Interaktion zum konkreten
+  Vorgang prüfen oder lokal beim Nutzer einholen.
   Ein früherer Dienststart autorisiert keinen weiteren Start oder Stopp.
 - **P5** · Auch ein genehmigter Empfänger darf nur die für den Zweck
   freigegebenen Daten erhalten. Beim Abruf von Abhängigkeiten ausschließlich

@@ -156,7 +156,7 @@ fragen:
       - "A – Pro Rolle bereinigter Dateiausschnitt, separate lokale Sandbox für freigegebene Prüfkommandos ohne Netz. Kleiner Pilot, manche Builds scheitern offline."
       - "B – Pro Lauf isolierte VM mit getrennten Rollen und freigegebenen Abhängigkeitsquellen. Mehr Builds möglich, höherer Betriebsaufwand."
     status: entschieden
-    entscheidung: "A – Bereinigter Kontext je Rolle und separate lokale Sandbox für Prüfkommandos. Standardmäßig kein Netz. Bei Bedarf vor dem Zugriff um ausdrückliche Zustimmung bitten."
+    entscheidung: "A – Bereinigter Kontext je Rolle und isolierte Prüfkommandos über die nativen App-Grenzen gemäß LF-27. Standardmäßig kein Netz. Bei Bedarf vor dem Zugriff um ausdrückliche Zustimmung bitten."
     adr: docs/adr/0012-lokale-sandbox.md
   - id: LF-15
     ebene: architektur
@@ -297,15 +297,17 @@ fragen:
     adr: docs/adr/0015-codeowners.md
   - id: LF-27
     ebene: architektur
-    frage: Wie wird die Betriebssystemgrenze aus ADR-0019 beim Installieren durchgesetzt?
+    frage: Wie wird die strikte Trennung der Profile lokal durchgesetzt?
     kritisch: true
     runde: 1
     optionen:
       - "A – macOS mit eigenem Dienstnutzer und signierten Clients über XPC. Starke Trennung, Installation mit Adminrechten."
       - "B – Isolierte lokale VM mit gegenseitig authentifizierter Verbindung. Portabler, höherer Ressourcenbedarf."
       - "C – Hostintegration vertagen. Interne Regeln bleiben testbar, reale Zugriffe bleiben gesperrt."
-    status: zurückgestellt
-    hinweis: "Bis zur Entscheidung keine Installation oder Freigabe geschützter Zugriffe."
+      - "D – Native Schutzmechanismen der Apps verwenden. Kein eigener Sandboxbetrieb, bei unzureichenden Rechten keine geschützte Aktion."
+    status: entschieden
+    entscheidung: "D – Codex und Claude nutzen ihre nativen Berechtigungen. Keine eigene Sandbox, VM, Dienstkennung oder separater Vermittlerprozess. Profile auch bei direktem Zugriff strikt trennen."
+    adr: docs/adr/0019-vermittler.md
   - id: LF-28
     ebene: architektur
     frage: Welches Austauschformat verwenden CLI, Akten und Ereignisjournal?

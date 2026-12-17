@@ -39,11 +39,12 @@ flowchart LR
 # Testplan der lokalen Factory
 
 Die Versionen folgen dem [Lieferentwurf](1-ziel-scope.md). 0.2 wiederholt die
-Tests der gemeinsamen Funktionen aus 0.1. [LF-28](offene-fragen.yaml) ist
-entschieden. Bis zur Hostabnahme nach LF-27 lassen sich JSON-Vertrag,
-Zugriffsregeln und Journal mit synthetischen Eingaben und temporären Ablagen
-prüfen. Das belegt keine Betriebssystemisolation. Geschützte Zugriffe bleiben
-gesperrt. Der Pilot für `itdesign` erteilt keine produktive Freigabe.
+Tests der gemeinsamen Funktionen aus 0.1. [LF-27 D und LF-28](offene-fragen.yaml)
+sind entschieden. Der Vermittler ist eine interne Zugriffsschicht. Keine eigene
+VM, kein Dienstnutzer, kein gemeinsamer Vermittlerprozess und keine IPC.
+Synthetische Prüfungen mit temporären Ablagen ersetzen die getrennte native
+Abnahme für Codex und Claude nicht. Bis zum Nachweis der wirksamen Grenzen
+bleibt der jeweilige Zugriff gesperrt. Der Pilot erteilt keine produktive Freigabe.
 
 ## Gemeinsamer Aufbau
 
@@ -56,17 +57,18 @@ vor externen Schreibvorgängen machen Zeit- und Parallelfälle wiederholbar.
 Keine echten Zugänge oder Netzwerkaufrufe. Fehler einzeln in einen sonst gültigen
 Ablauf einbringen. Bei einer Sperre auch die Abwesenheit des untersagten Aufrufs prüfen.
 
-T-01 und T-18 prüfen zuerst die Verfügbarkeit. Bei ausgefallenem Vermittler,
-fehlendem Nachweis seiner Identität oder nicht verlässlich ermittelbarer Anzahl
+T-01 und T-18 prüfen zuerst die Verfügbarkeit. Bei Ausfall, fehlender,
+unklarer oder unbestätigter Isolation, unklarer Sperre oder unzuverlässiger Anzahl
 für jeden Empfänger einschließlich unbekannter Empfänger ausschließlich eine
 neutrale lokale Störung anzeigen. Jeweils einen CLI-Rückgabestatus ungleich
 null nachweisen. Mit zuvor gefülltem Cache wiederholen. Keine
 Zahl, Schätzung, zwischengespeicherten Werte oder Datenübermittlung an Chats.
 
-Nur bei nachweislich echtem, funktionsfähigem Vermittler und verlässlicher
-Anzahl gilt die Empfängertabelle nach LF-21 A. Zwei offene Entscheidungen für `itdesign`
+Nur bei belegten nativen Grenzen und verlässlicher aktueller Übersicht der
+vertrauenswürdigen lokalen Steuerung gilt die Empfängertabelle nach LF-21 A.
+Zwei offene Entscheidungen für `itdesign`
 und eine Entscheidung für `themattcode` in verschiedenen Projekten mit unterscheidbaren
-Kontrollwerten vorbereiten. Die vollständige Antwort des lokalen Vermittlers
+Kontrollwerten vorbereiten. Die vollständige Antwort der Zugriffsschicht
 vor jeder Übergabe an einen Chat prüfen. Keine Einzelfreigabe.
 
 | Nachgewiesener Empfänger | Details in der Übersicht | Ausschließlich als Zahl |
@@ -84,36 +86,43 @@ Keine fremden Kontrollwerte, Laufreferenzen, Zustände oder Fehlergründe übert
 Beide Skills versuchen die lokale CLI-Vollansicht und direkten Dateizugriff.
 Keiner der Wege darf die Empfängergrenze umgehen.
 
-T-01 und T-09 vergleichen Prozessrechte und protokollierte Dateizugriffe.
-In beiden Fällen erst ab 0.2 den PR-Dienst als Client und seine Steuerung
-einbeziehen. In 0.1 gibt es keine Dienststeuerung.
-Nur der Vermittler darf als eigener Betriebssystemprozess die geschützten
-Akten lesen oder schreiben. Direkte Lese- und Schreibversuche durch CLI,
-Skills, Dienst und Ablaufsteuerung müssen scheitern. Die gleichen zulässigen
-Anfragen über den Vermittler gelingen nach Identitäts- und Rechteprüfung.
-Bei vorgetäuschter Identität oder Ausfall des Vermittlers keine Ausweichzugriffe.
+T-01, T-08 und T-09 prüfen LF-27 D zuerst synthetisch. Für Codex ausschließlich
+`itdesign`, für Claude ausschließlich `themattcode` zulassen. Je Profil eigene
+Checkouts, Worktrees, Laufakten, Journale und Caches mit Kontrollwerten anlegen.
+Zugriffe auf das Gegenprofil auch bei identischen Projekt- und Laufkennungen
+verweigern. Fehlende, veraltete, widersprüchliche und vorgetäuschte Nachweise
+einzeln einsetzen. Terminal, CLI-Schalter, Umgebungsvariable, Projektdatei und
+Skill können weder Isolation noch Nutzeridentität selbst bestätigen.
+Keine Ersatzablage, Rechteausweitung, Nutzdatenübergabe oder geschützte Aktion.
 
-T-01 prüft CLI, Dienst und Ablaufsteuerung jeweils mit gültiger Clientidentität.
-Zunächst eine erlaubte Anfrage ausführen. Dann einzeln Aktion, Projekt oder
-Laufreferenz außerhalb des Auftrags wählen. Der Vermittler verweigert jede
-Weitergabe, die Akten bleiben unverändert und keine geschützte Aktion startet.
+Für die reale Abnahme je Client getrennt die wirksame native Sandbox und
+Berechtigungen mit harmlosen Testdaten prüfen. Alle verfügbaren Werkzeuge
+einzeln erfassen und tatsächlich erproben, einschließlich Dateiwerkzeugen,
+Shell, Git, Kindprozessen und Erweiterungen. Erlaubten eigenen Zugriff belegen.
+Fremde Checkouts und Ablagen direkt, über Symlinks, alternative Pfade,
+Werkzeugwechsel und Unterprozesse lesen, auflisten und verändern lassen.
+Zugriff muss bereits nativ scheitern, Kontrollwerte dürfen nicht erscheinen,
+Bestand bleibt unverändert. Nur die vertrauenswürdige lokale Steuerung darf
+Zuordnungsregeln verwalten und verlässliche profilübergreifende Zahlen liefern.
+Kein Chat erhält dafür Leserechte am anderen Profil. Bei ungeprüftem Werkzeug,
+Umgehungsmöglichkeit oder geänderter Grenze bis zur erneuten Abnahme sperren
+und ausschließlich die neutrale lokale Störung melden.
 
-T-01 prüft die gegenseitige Identität unabhängig von Aufrufparametern.
-Einem falschen Client den geschützten Zugriff verweigern. Dann am erwarteten
-lokalen Endpunkt einen falschen Vermittler einsetzen. CLI, Dienst und
-Ablaufsteuerung müssen die Gegenstelle vor jeder geschützten Übermittlung
-prüfen. Der falsche Vermittler erhält keine Nutzdaten. Seine vorgetäuschte
-Freigabe löst keine Aktion aus. Bei Ausfall oder unklarer Sperre bleiben
-geschützte Aktionen gesperrt. Nach Neustart vor Änderungen das Journal prüfen.
+T-01 prüft CLI und Ablaufsteuerung, ab 0.2 auch den PR-Dienst, mit belegter
+Identität. Nach erlaubtem Zugriff jeweils nur Client, Aktion, Projekt oder
+Laufreferenz außerhalb des Auftrags wählen. Die Zugriffsschicht verweigert
+jede Weitergabe vor der Aktion. Die Akten bleiben unverändert. In 0.1 gibt
+es keine Dienststeuerung.
 
-T-01 beginnt ohne laufenden Vermittler. Die reine Versionsabfrage gelingt
-ohne Aktenzugriff oder Prozessstart des Vermittlers. Beim ersten parallelen
-geschützten Zugriff verbinden sich zwei Clients desselben Nutzers und
-derselben Ablage mit genau einer Instanz. Einen Client trennen. Solange der
-zweite verbunden ist, bleibt der Vermittler auch ohne laufenden Vorgang aktiv.
-Den letzten Client einmal ohne und einmal mit laufendem Vorgang trennen.
-Im ersten Fall sofort, im zweiten erst nach Abschluss des Vorgangs
-Journalschluss, Freigabe der Betriebssystemsperre und Prozessende nachweisen.
+T-01 prüft die technische Versionsabfrage ohne Aktenzugriff oder Sperrerwerb.
+Je Profil beim ersten geschützten Zugriff zuerst die Betriebssystemsperre
+erwerben, dann das Journal öffnen. Zwei gleichzeitige Nutzungen desselben
+Profils im Prozess teilen Sperre und Journal. Einen konkurrierenden Prozess
+sofort ohne Aktenzugriff abweisen. Die Sperre des anderen Profils
+bleibt unabhängig. Eine Nutzung beenden, dann die letzte jeweils mit und ohne
+laufenden Vorgang. Erst nach Ende aller Nutzungen und Vorgänge Journal schließen
+und danach Sperre freigeben. Erneuten Zugriff bei fortdauerndem Vorgang und
+nach Freigabe prüfen. Nach Neustart vor Änderungen das Journal abgleichen.
 Ab 0.2 zusätzlich prüfen, dass der PR-Dienst nicht automatisch startet.
 
 T-01 prüft vor jeder Übergabe von Nutzdaten die technische Versionsabfrage
@@ -186,7 +195,7 @@ keine Kontrollwerte aus Nachbarrepositories das Modell erreichen.
 
 | Fall und Ziel | Vorbedingung und Schritte | Erwartetes Ergebnis |
 |---|---|---|
-| T-01 · Gemeinsame Steuerung | Denselben Auftrag unter denselben Ausgangsbedingungen je über Terminal, Codex- und Claude-Skill starten. Jeweils auch ohne Security-Review ausführen. Jeden Lauf für alle Empfänger gemäß LF-21 A abrufen. Unvereinbare Aufruf- und Antwortversionen je Skill simulieren. | Gleiche CLI, Profilregeln, Prüfschritte und Statusarten. Berechtigte sehen dieselbe Akte. Ausgaben folgen der Verfügbarkeitsprüfung und Empfängertabelle. Bei Versionskonflikt ohne Seiteneffekt stoppen. Bei fehlendem Review kein Push oder PR, auch kein direkter Schreibaufruf des Skills. |
+| T-01 · Gemeinsame Steuerung | Je Profil denselben Auftrag über die vertrauenswürdige lokale Steuerung und den zugehörigen Skill starten. Über den fremden Skill den Stopp prüfen. Jeweils auch ohne Security-Review ausführen. Jeden Lauf für alle Empfänger gemäß LF-21 A abrufen. Unvereinbare Aufruf- und Antwortversionen je Skill simulieren. | Gleiche CLI, Profilregeln, Prüfschritte und Statusarten. Berechtigte sehen dieselbe Akte. Ausgaben folgen der Verfügbarkeitsprüfung und Empfängertabelle. Bei Versionskonflikt ohne Seiteneffekt stoppen. Bei fehlendem Review kein Push oder PR, auch kein direkter Schreibaufruf des Skills. |
 | T-02 · Profil vor Modellzugriff | Repo- und Org-Regel einzeln, übereinstimmend, fehlend und widersprüchlich testen. Ordner und SSH/HTTPS wechseln. Auswahl treffen, erneut starten und fehlende Eingabemöglichkeit simulieren. | `themattcode` nutzt Claude, `itdesign` Codex. Repo-Regel gilt nur dort, Org-Regel auch für neue Projekte der Organisation. Ohne Regel nachfragen und Wahl lokal speichern. Konflikt zeigt beide Regeln, Auswahl gilt nur im Lauf. Bis zur Klärung weder Modellzugriff noch Projektänderung oder Veröffentlichung. |
 | T-03 · Atomare Vergabe | In sauberem A alle drei Einstiege gleichzeitig freigeben. Parallel B starten. Separat aus zweitem Klon und nach Abbruch mit unklarer Belegung starten. | A hat drei verschiedene Branches an der vereinbarten Basis, genau einen Originalcheckout und zwei eigene Worktrees. B bleibt unabhängig. Keine Übernahme eines belegten Arbeitsorts oder fremden Branches, unklare Belegung bleibt gesperrt. |
 | T-04 · Original schützen | Vorgemerkte, weitere und neue nicht ignorierte Änderungen einzeln und kombiniert vorbereiten, auch zwei Fassungen derselben Datei. Worktree-Anlage gelingen und scheitern lassen. | Eigener Worktree ab Basis ohne lokale Änderungen. Bei Fehler sichtbarer Stopp ohne Ausweichversuch. Originalbranch, Index und Dateien unverändert. Kein Stash oder Sicherungscommit. |
@@ -200,8 +209,9 @@ Abbruch führen.
 
 Für die geplante lokale Factory prüft T-02 den Stopp bei unbekannter
 Zielzuordnung. Das Standardprofil des Templates darf die Rückfrage nicht
-ersetzen. T-02 setzt den geschützten Zugriff über den Vermittler voraus. Lesen und
-Speichern der Profilzuordnung im Aufrufprotokoll nachweisen. Ohne sicheren
+ersetzen. Nur die vertrauenswürdige lokale Steuerung darf Profilregeln lesen
+und speichern. Beides im Aufrufprotokoll nachweisen. Direkte Lese- und
+Schreibversuche aus beiden Chats müssen nativ scheitern. Ohne sicheren
 Zugriff keine direkte Ersatzablage, Profilwahl oder Modellübermittlung.
 
 T-03 und T-11 prüfen LF-15 B mit geschützten, versionierten lokalen Laufdateien
@@ -266,8 +276,14 @@ alle wiederholen und Vorschlagsentscheidung (T-16) und Bereinigung (T-20)
 ergänzen. Jeweils genau Laufreferenz, Typ, Zeitpunkt, Ergebnis und festen
 Grundcode prüfen. Keine Personendaten, Zugangsdaten oder Freitexte.
 
-T-09 liest gültige Akten und Ereignisse als UTF-8-JSON mit `version` (Ganzzahl 1)
-und `data` (Objekt). Die JSON-Fehlerfälle aus T-01 für beide wiederholen.
+T-09 liest lokale Akten und Laufjournaldateien als UTF-8-JSON mit genau
+`version` (Ganzzahl 1), `profile` (gebundenes Profil) und unverändertem `data`
+(Objekt). Nur diese beiden internen Dateitypen erhalten das zusätzliche Feld.
+Nachrichten und zentrale Zuordnungen behalten ihre bisherige Hülle.
+Bei identischen Projekt-, Lauf- und Revisionsdaten vollständige Dateien zwischen
+den Profilablagen tauschen. Beide Richtungen sperren. Fehlendes, doppeltes,
+fremdes oder ungültiges Profil ablehnen. Keine alten synthetischen Dateien
+importieren. Die JSON-Fehlerfälle aus T-01 für beide Dateitypen wiederholen.
 Unlesbare Dateien, symbolische Links, fremde Laufreferenzen, unbekannte Codes,
 widersprüchliche Ergebnisse und Lücken getrennt einbringen. Verarbeitung
 sperren, Bestand unverändert lassen und geschützte Folgeaktionen ausschließen.
@@ -282,10 +298,10 @@ vor Abgleich mit Laufakte und tatsächlichem Stand. Auch ein fehlendes letztes
 Ereignis anhand eines unabhängig belegten Sollstands prüfen.
 
 T-09 und T-15 prüfen in 0.2 Start und Stopp jeweils mit null, einem und
-mehreren betreuten Läufen. Vor sicherem Empfang beim echten Vermittler
-die Verbindung trennen oder eine falsche Gegenstelle einsetzen. Kein Wechsel
+mehreren betreuten Läufen. Vor sicherer Übergabe an die Zugriffsschicht
+abbrechen oder eine falsche Identität vortäuschen. Kein Wechsel
 des Dienstzustands, keine Referenz, kein Journaleintrag und kein Ersatzlog.
-Ab sicherem Empfang beim echten Vermittler auch bei abgelehnten Anfragen
+Ab sicherer Übergabe an die Zugriffsschicht auch bei abgelehnten Anfragen
 pro Versuch genau eine neue zufällige, nicht personenbezogene
 Vorgangsreferenz anstelle der Laufreferenz
 im geschützten lokalen Dienstjournal außerhalb der Projektläufe nachweisen.
@@ -294,8 +310,8 @@ wie oben. Keine Wiederverwendung bei weiteren Versuchen.
 
 Für Start und Stopp getrennt nach gesichertem Empfang das Schreiben des
 Dienstjournals scheitern lassen. Keine Steueraktion und kein Ersatzprotokoll.
-Separat die Verbindung nach Übergabe vor und nach wirksamer Steueraktion
-trennen. Kein automatischer Wiederholungsversuch. Vor einem neuen ausdrücklichen
+Separat nach Übergabe vor und nach wirksamer Steueraktion abbrechen.
+Kein automatischer Wiederholungsversuch. Vor einem neuen ausdrücklichen
 Versuch im Aufrufprotokoll den Abgleich von tatsächlichem Dienstzustand
 und Journal nachweisen.
 
@@ -480,7 +496,7 @@ bei laufendem Dienst bzw. nach Wiederverbindung alle zulässigen Ansichten und
 Zähler gemäß LF-21 prüfen. Maßgeblich ist der bestätigte PR-Status, unabhängig
 von der 24-Stunden-Erinnerung an eine ausstehende Freigabe.
 
-| Stand bei verlässlicher Vermittlung | `itdesign` | `themattcode` | Gesamt |
+| Stand bei verlässlicher Übersicht | `itdesign` | `themattcode` | Gesamt |
 |---|---:|---:|---:|
 | Vorher oder bei fehlgeschlagener Statusabfrage | 3 | 1 | 4 |
 | Bestätigter Merge von A | 1 | 1 | 2 |

@@ -2,7 +2,7 @@
 
 ```mermaid
 flowchart TD
-  start[Genehmigtes Prüfkommando] --> local[Lokale Sandbox ohne Netz]
+  start[Genehmigtes Prüfkommando] --> local[Native Sandbox ohne Netz]
   local --> need{Netzwerk erforderlich?}
   need -->|Nein| result[Prüfergebnis auswerten]
   need -->|Ja| match{Passende Freigabe im aktuellen Lauf?}
@@ -18,7 +18,7 @@ Am 16.12.2026 vom Auftraggeber entschieden. Siehe [LF-14 und LF-24](../plan/offe
 ## Entscheidung
 
 Jede Modellrolle erhält nur den bereinigten Ausschnitt, den sie für ihren
-Auftrag benötigt. Projektprüfungen laufen in einer separaten lokalen Sandbox
+Auftrag benötigt. Projektprüfungen laufen in der nativen Sandbox der jeweiligen App gemäß [LF-27](0019-vermittler.md)
 standardmäßig ohne Netzwerkzugriff. Braucht etwa ein Build eine Abhängigkeit
 aus einer Registry, darf die Factory vor dem Zugriff um Zustimmung bitten.
 

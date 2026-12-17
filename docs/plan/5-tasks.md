@@ -28,17 +28,17 @@ Konfiguration, Fallback, Workflows, Demo und Dokumentation verwenden dieselben
 Namen. Die Regeln bleiben unverändert (AK-2, T-02). Diese Freigabe gilt
 ausschließlich für die Umbenennung.
 
-Die Grundentscheidungen LF-1 bis LF-26 sind dokumentiert. Die Planreviews sind bestanden und
+Die Entscheidungen LF-1 bis LF-28 sind dokumentiert. Die Planreviews sind bestanden und
 alle fünf Ebenen sind freigegeben. Pro Aufgabe gilt der zugehörige [Testfall](4-tests.md).
 
 | ID | Abgeschlossen, sobald … | Abnahme | Grundlage |
 |---|---|---|---|
-| P0 | der [lokale Vermittler](../adr/0019-vermittler.md) seinen Lebenszyklus und die gegenseitige Identitätsprüfung beherrscht und den geschützten Zugriff auf Zuordnungen, Akten und Journal bereitstellt | AK-1, AK-2, AK-8 | LF-5, LF-15, LF-21 |
+| P0 | die [interne Zugriffsprüfung](../adr/0019-vermittler.md) die nativen Rechte und Auftragsbindung prüft, Ablagen und Sperren strikt pro Profil trennt und unzulässige Zugriffe sperrt | AK-1, AK-2, AK-8 | LF-5, LF-15, LF-21, LF-27, LF-28 |
 | P1 | die CLI das Ziel im Workspace aus dem Kontext ermittelt, bei Unklarheit fragt und Ziel und Standardbranch bestätigen lässt, bevor sie mit dem geprüften Konto startet | AK-1, AK-9 | LF-1, LF-4, LF-13 |
 | P2 | die CLI über P0 Profilzuordnungen liest und speichert und bei Konflikten vor jedem Modellzugriff anhält | AK-2, AK-8 | LF-5, LF-6 |
 | P3 | die Ablaufsteuerung über P0 Reservierungen und Journal abgleicht und unterbrochene Aufträge bei eindeutiger Zuordnung genau einmal fortsetzt | AK-3, AK-8 | LF-3, LF-15, LF-20 |
 | P4 | Branch und Arbeitsort ohne Verlust lokaler Änderungen vergeben werden | AK-3, AK-4 | LF-7, LF-8 |
-| P5 | Rollen nur bereinigten Kontext erhalten und die lokale Sandbox Netz nur nach ausdrücklicher Zustimmung im erlaubten Umfang zulässt und vor jeder Wiederholung die Freigabe für diesen Lauf abgleicht | AK-6, AK-7 | LF-14, LF-24 |
+| P5 | Rollen nur bereinigten Kontext erhalten und die native Sandbox Netz nur nach ausdrücklicher Zustimmung im erlaubten Umfang zulässt und vor jeder Wiederholung die Freigabe für diesen Lauf abgleicht | AK-6, AK-7 | LF-14, LF-24 |
 | P6 | Planung, Testdesign und drei Planreviews offene Befunde zur Korrektur zurückgeben und den Plan erneut prüfen | AK-5, AK-6 | E1–E7, LF-19 |
 | P7 | die Umsetzung einen Auftrag committen kann und alle Pflichtchecks am Commit ohne Zeitlimit der Factory laufen | AK-7 | LF-1, LF-14, LF-20 |
 | P8 | drei Codeprüfungen, Korrekturrunden, Rückfrage im Einzelfall und Dossier auch nach Wiederaufnahme den Prüfstand erhalten | AK-6, AK-7, AK-8 | E5, E8, E10, LF-19 |
@@ -55,10 +55,10 @@ alle fünf Ebenen sind freigegeben. Pro Aufgabe gilt der zugehörige [Testfall](
 ## Arbeitspakete innerhalb von P0
 
 Die interne Zugriffsprüfung, die Empfängerfilterung und die Ablage lassen
-sich mit synthetischen Daten vor der Hostintegration prüfen. Die technische
+sich mit synthetischen Daten vor der App-Integration prüfen. Die technische
 Versionsabfrage benötigt keine Ablage. Für T-01 und T-09 gilt
-[LF-28](../adr/0020-json.md). LF-27 bleibt Voraussetzung für den produktiven
-Host und die Gesamtabnahme. Die arbeitsplatzbezogene Zielauswahl aus P1
+[LF-28](../adr/0020-json.md). Die reale Prüfung der App-Rechte nach LF-27 bleibt Voraussetzung
+für geschützte Aufträge und die Gesamtabnahme. Die arbeitsplatzbezogene Zielauswahl aus P1
 und die Regelauswertung aus P2 können separat getestet werden. Der Start
 eines echten Auftrags bleibt von allen Vorgängern abhängig.
 

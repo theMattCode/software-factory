@@ -1,6 +1,6 @@
 ---
 ebene: 2
-status: entwurf
+status: ready
 ---
 ```mermaid
 flowchart LR

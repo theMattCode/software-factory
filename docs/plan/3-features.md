@@ -1,6 +1,6 @@
 ---
 ebene: 3
-status: entwurf
+status: ready
 ---
 ```mermaid
 stateDiagram-v2

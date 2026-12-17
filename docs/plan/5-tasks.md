@@ -1,6 +1,6 @@
 ---
 ebene: 5
-status: entwurf
+status: ready
 ---
 ```mermaid
 flowchart LR
@@ -28,8 +28,8 @@ Konfiguration, Fallback, Workflows, Demo und Dokumentation verwenden dieselben
 Namen. Die Regeln bleiben unverändert (AK-2, T-02). Diese Freigabe gilt
 ausschließlich für die Umbenennung.
 
-Alle 26 Entscheidungen sind dokumentiert. Vor dem Umsetzungsstart die
-Planreviews abschließen und die Freigabe aller fünf Ebenen prüfen. Pro Aufgabe gilt der zugehörige [Testfall](4-tests.md).
+Alle 26 Entscheidungen sind dokumentiert. Die Planreviews sind bestanden und
+alle fünf Ebenen sind freigegeben. Pro Aufgabe gilt der zugehörige [Testfall](4-tests.md).
 
 | ID | Abgeschlossen, sobald … | Abnahme | Grundlage |
 |---|---|---|---|

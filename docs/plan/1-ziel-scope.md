@@ -53,4 +53,4 @@ Sicherung der Laufakten. Modellaufrufe können externe Dienste erreichen.
 Die [Architektur](2-architektur.md), [Stories](3-features.md),
 [Testfälle](4-tests.md) und [Aufgaben](5-tasks.md) konkretisieren die
 [Entscheidungen LF-1 bis LF-26](offene-fragen.yaml). Der Zielrahmen steht.
-Die Lieferfolge bleibt ein Vorschlag. Vor der Umsetzung müssen die Planreviews bestanden sein.
+Die Lieferfolge ist freigegeben. Die Planreviews sind bestanden.

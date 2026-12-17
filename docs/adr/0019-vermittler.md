@@ -10,8 +10,8 @@ flowchart LR
   end
 ```
 
-Stand 17.12.2026. Technischer Vorschlag zur Umsetzung von
-[LF-15 und LF-21](../plan/offene-fragen.yaml), noch ohne Umsetzungsfreigabe.
+Stand 17.12.2026. Freigegebene Umsetzung von
+[LF-15 und LF-21](../plan/offene-fragen.yaml).
 
 ## Begründung
 

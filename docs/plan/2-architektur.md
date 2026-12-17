@@ -33,8 +33,7 @@ flowchart LR
 # Grenzen und Datenfluss
 
 Die [ADRs 0004 bis 0018](../adr/0004-lokale-factory.md) bestimmen das Verhalten.
-Die folgenden Bausteine beschreiben Verantwortlichkeiten. Konkrete Verträge
-und Schutzmechanismen stehen zum [Refinement](offene-fragen.yaml).
+Die folgenden Bausteine beschreiben Verantwortlichkeiten. Die [Entscheidungen](offene-fragen.yaml) dokumentieren die gewählten Varianten.
 
 1. **Eingang** · Die CLI ermittelt auch in einem Workspace mit mehreren Repos
    lokal das passende Ziel aus Auftrag und Kontext. Sie klärt Mehrdeutigkeiten
@@ -95,7 +94,7 @@ LF-13 bis LF-17 betreffen Einstieg, Isolation, Laufakte, Veröffentlichung
 und Freigabe. LF-18 betrifft den Dienst. Die [Aufgaben](5-tasks.md) ordnen
 den Bestand den Bausteinen zu.
 
-## Varianten für die erste Runde
+## Entscheidungen zu Start, Isolation und Veröffentlichung
 
 ```mermaid
 flowchart LR
@@ -109,7 +108,7 @@ flowchart LR
   daemon[LF-18 entschieden] --> process[B · Manuell über CLI oder Chat]
 ```
 
-Unabhängig von der Variante muss die Umsetzung vor dem Pilot belegen, dass
+Die Umsetzung muss vor dem Pilot belegen, dass
 die lokalen Zuordnungen und Laufakten nur dem Nutzer zugänglich sind und
 Projektprozesse weder diese Dateien noch Git-Zugangsdaten lesen können.
 Auch Symlinks, Git-Konfiguration und Hooks des Ziels sind unvertrauenswürdig.
@@ -132,9 +131,12 @@ flowchart LR
   ci[LF-22 entschieden] --> rules[C · Bestehende Zielregeln ohne zusätzliche CI-Freigabe]
 ```
 
-Die folgenden Anforderungen sind Vorschläge zur Abnahme der offenen Verträge.
+Die folgenden Anforderungen präzisieren die Abnahme.
 
-- **Schnittstellenvorschlag zu LF-13 und LF-21** · Die CLI versioniert Aufruf und Antwort gemeinsam. Beide Skills
+- **Schnittstellenvorschlag zu LF-13 und LF-21** · Die technische Versionsabfrage
+  läuft vor der fachlichen Anfrage und liefert nur die Schnittstellenversion.
+  Sie enthält keine Projekt- oder Nutzerdaten und gelangt nicht in den Chat.
+  Die CLI versioniert Aufruf und Antwort gemeinsam. Beide Skills
   prüfen vor jedem Auftrag die angebotene Hauptversion. Bei fehlender oder
   inkompatibler Version ohne Seiteneffekt stoppen. Innerhalb einer Hauptversion
   nur optionale Felder ergänzen. Unbekannte Zustände erlauben keine Aktion.
@@ -144,6 +146,11 @@ Die folgenden Anforderungen sind Vorschläge zur Abnahme der offenen Verträge.
   Projekt vor Ausgabe. Ohne belastbare Berechtigung nur eine Gesamtzahl, keine
   identifizierenden Fehlertexte. Die vollständige Übersicht bleibt lokal.
   Ein Skill darf diese Sperre auch über direkte Dateizugriffe nicht umgehen.
+  Profilwahl, Konfliktauflösung, Netzwerkfreigabe, Veröffentlichung und
+  geschäftliche Vorschlagszustimmung erfordern eine belegte Nutzerentscheidung
+  zum konkreten Gegenstand. Ein Skill kann die Anfrage vermitteln. Seine eigene
+  Behauptung oder ein CLI-Parameter genügt nicht als Nachweis. Ohne Nachweis
+  bleibt der Schritt gesperrt und die Entscheidung dem lokalen Nutzer vorbehalten.
 - **LF-15** · Vergabe, Grenzverletzung, Gate, Zustimmung, Veröffentlichung und
   Bereinigung mit Laufreferenz, Typ, Zeitpunkt, Ergebnis und festem Grundcode
   protokollieren. Keine Freitexte, Personen oder Zugangsdaten im Ereignisprotokoll.
@@ -182,20 +189,13 @@ Format Minor-Befunde enthalten. Auch diese erfordern Bearbeitung.
 | Unklar, nicht lösbar oder nach drei Korrekturrunden noch offen | Anhalten und Nutzer im Einzelfall fragen |
 | Fehlender, ungültiger oder widersprüchlicher Nachweis | Übergang bis zum gültigen Nachweis sperren |
 
-## Grenzen vor der Entscheidung
+## Nacharbeit und Betriebsgrenzen
 
-```mermaid
-flowchart LR
-  race[LF-23 · PR-Status und Branch getrennt] --> check[A · Beidseitig prüfen und Teilerfolg melden]
-  race --> stop[B · Bei fehlender Garantie vor Push anhalten]
-```
-
-- **LF-16 und LF-23** · Auch bei unverändertem Head kann ein PR während der
-  Nacharbeit schließen. Bei A vor jedem Schreiben und unmittelbar danach
-  zusätzlich den offenen Status prüfen. Ein schon erfolgter Push kann die CI
-  ausgelöst haben. Bei Schließung den Teilerfolg melden, weitere Änderungen
-  sperren und den Arbeitsort bis zur Klärung behalten. B würde bei fehlender
-  Garantie die automatische Veröffentlichung aus ADR-0009 einschränken.
+- **LF-23** · Die [Nacharbeit](../adr/0009-review-kommentare.md) prüft
+  unmittelbar vor und nach jedem Folgepush und jeder Aktualisierung der
+  PR-Beschreibung, ob der PR offen und der Stand aktuell ist. Bei Schließung,
+  Merge oder Unklarheit keine weiteren Änderungen. Mögliche Teilerfolge
+  melden und den Arbeitsort bis zur Klärung behalten.
 - **LF-17** · Vor einer positiven Aussage müssen alle Seiten, Widerrufe,
   Berechtigungen und Head einen konsistenten Stand belegen. Bei Änderungen
   während der Abfrage vollständig neu bewerten. Fehlt der Nachweis, bleibt

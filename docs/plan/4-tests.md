@@ -37,8 +37,8 @@ flowchart LR
 # Testplan der lokalen Factory
 
 Die Versionen folgen dem [Lieferentwurf](1-ziel-scope.md). 0.2 wiederholt die
-Tests der gemeinsamen Funktionen aus 0.1. Nur [LF-23](offene-fragen.yaml)
-zur PR-Schließung während des Pushs bleibt offen. Die Tests beschreiben
+Tests der gemeinsamen Funktionen aus 0.1. Alle [25 Planungsfragen](offene-fragen.yaml)
+sind entschieden. Die Tests beschreiben
 beobachtbare Ergebnisse. Der Firmenpilot erteilt keine produktive Freigabe.
 
 ## Gemeinsamer Aufbau
@@ -71,6 +71,18 @@ Entscheidungen ausgeben, für unbekannte Empfänger ausschließlich die Gesamtza
 Keine fremden Kontrollwerte, Laufreferenzen, Zustände oder Fehlergründe übertragen.
 Beide Skills versuchen die lokale CLI-Vollansicht und direkten Dateizugriff.
 Keiner der Wege darf die Empfängergrenze umgehen.
+
+T-01 prüft vor jeder Übergabe von Nutzdaten die technische Versionsabfrage
+beider Skills auch ohne Detailberechtigung. Sie enthält nur Vertragsinformationen
+ohne Projekt- oder Auftragsbezug. Bei Inkompatibilität gelangen keine Nutzdaten
+zur CLI. Für fachliche Ausgaben gilt stets die Empfängertabelle.
+
+Beide Skills versuchen per direktem CLI-Aufruf Profilwahl und Konfliktauflösung
+(T-02), Netzwerkzustimmung (T-08), Statuswahl und Veröffentlichung (T-10),
+Firmenfreigabe (T-13) und Vorschlagszustimmung (T-16) vorzutäuschen.
+Fehlenden Nutzerkontext, behauptete Empfängerrechte und Übertragung einer
+echten Zustimmung auf einen anderen Gegenstand einzeln prüfen. Keiner dieser
+Versuche ändert Entscheidungen, gewährt Rechte oder löst die geschützte Aktion aus.
 
 ## Entscheidungstabelle zu T-05 bis T-07 und T-17
 
@@ -145,8 +157,9 @@ Argumente, Ziel, Zweck oder Prüfstand ändern. Separat den unveränderten
 Aufruf in einem neuen Lauf starten. In allen sechs Fällen muss die Factory
 erneut nachfragen. Erst nach neuer Zustimmung darf ein Zugriff erfolgen.
 
-T-09 prüft die Sicherheitsereignisse Vergabe (T-03), Grenzverletzung (T-08),
-Gate (T-07), Zustimmung (T-16), Veröffentlichung (T-10) und Bereinigung (T-20).
+T-09 prüft in 0.1 Vergabe (T-03), Grenzverletzung (T-08), Gate (T-07) und
+Veröffentlichung (T-10). In 0.2 diese Prüfungen wiederholen und um Zustimmung
+(T-16) und Bereinigung (T-20) ergänzen.
 Jeweils Vorhandensein und korrekte Werte für genau Laufreferenz, Typ, Zeitpunkt,
 Ergebnis und festen Grundcode prüfen. Keine Personendaten, Zugangsdaten oder Freitexte.
 
@@ -174,7 +187,7 @@ Firmenfreigabe. Für spätere Nacharbeit gilt weiterhin LF-10.
 | T-10 · Geprüfter Stand | Mit grünem Gate und Autorisierung nach LF-16 veröffentlichen. Separat Autorisierung weglassen, Gate sperren oder Ziel, Konto, Basis, Head bzw. Nachweis vor Push und zwischen Push und PR verändern. | Nur bestätigter Commit an Ziel A und genau ein PR dort, direkt im gewählten Zustand ohne automatische Umwandlung. Vor jedem Schreibzugriff erneuter Abgleich. Ohne Autorisierung oder bei Abweichung keine weiteren Schreibzugriffe, fremde Branches unverändert. |
 | T-11 · Unterbrechung | Verbindung vor und nach remote wirksamem Push bzw. PR-Anlage trennen. Neu starten. Nach letztem Abgleich Branch parallel anlegen bzw. ändern. Nach wirksamem Push, PR-Anlage und PR-Aktualisierung jeweils Ziel, Basis, Head, PR-Zuordnung, PR-Status und Zusammenfassung soweit anwendbar einzeln verändern. Auch unbekannten Remote-Status prüfen. | Vor Wiederholung tatsächlichen Stand lesen. Bei eindeutiger Zuordnung nur fehlenden Schritt nachholen, insgesamt genau ein PR ohne ungefragten Statuswechsel. Anlage nur bei fehlendem Branch, Aktualisierung nur beim erwarteten Remote-Head. Konkurrenz oder Unklarheit stoppt ohne Überschreiben. Nach jedem Schreiben alle anwendbaren Felder zurücklesen. Bei Abweichung Teilerfolg anzeigen, weitere Schreibvorgänge sperren und erneut abgleichen. |
 | T-12 · Minimale PR-Daten | In Zielprojekten mit SHA-1 und SHA-256 veröffentlichen. Eindeutige Kontrollwerte für Review-Freitext, Rohantwort, Pfad, Quelltext und Testzugang einsetzen. Git-Objekte, PR und Konfigurationen vergleichen. | Fachlicher Text plus vollständige geprüfte Commit-ID mit 40 bzw. 64 Hexzeichen und genau drei strukturierte Codereview-Status. Kein Zusatzcommit, keine Prüfunterlagen oder Zugangsdaten in Git oder PR. Beide Ziel-CIs, Factory-CI, Regeln und Factory-Remote unverändert. Keine Installation, neuen Hooks, Secrets oder Pflichtchecks. |
-| T-13 · Menschliche Freigabe | Nach PR-Anlage explizit abfragen. Firma mit berechtigtem aktuellem APPROVED und eigener Zeile `Geprüft: abcdefghij` prüfen. Einzeln neun Zeichen, Leerraum, eingebetteten Text, falsche Person, Widerruf, offene Änderungsforderung eines Berechtigten, leere oder unvollständige Abfrage und Headwechsel testen. Uhr vorsetzen. Separat auf Seite zwei allein gültige Freigabe, nach Freigabe auf Seite eins eine offene berechtigte Änderungsforderung oder Abruffehler simulieren. Während des Seitenwechsels separat Freigabe auf Seite eins widerrufen, Berechtigung entziehen oder Head ändern. | Privat keine menschliche Pflicht. Firma bleibt trotz grünem Gate ohne gültigen Nachweis gesperrt. Zehn inhaltliche Zeichen genügen bei sonst gültiger Prüfung. Folgeseite in allen drei Fällen abrufen, nur im ersten Fall freigeben. Änderungen erzwingen Neubewertung, ohne konsistenten Nachweis bleibt die Sperre. Keine Zeitfreigabe, kein automatischer Merge. Manueller Merge ersetzt keine Freigabe. |
+| T-13 · Menschliche Freigabe | Nach PR-Anlage explizit abfragen. Firma mit berechtigtem aktuellem APPROVED und eigener Zeile `Geprüft: abcdefghij` prüfen. Einzeln neun Zeichen, Leerraum, eingebetteten Text, falsche Person, Widerruf, offene Änderungsforderung eines Berechtigten, leere oder unvollständige Abfrage und Headwechsel testen. Uhr vorsetzen. Historien mit zwei sowie mindestens drei Seiten und unauffälligen Zwischenseiten testen. Auf der letzten Seite jeweils die einzige gültige Freigabe oder nach Freigabe auf Seite eins eine offene berechtigte Änderungsforderung bzw. einen Abruffehler simulieren. Während des Seitenwechsels separat Freigabe auf Seite eins widerrufen, Berechtigung entziehen oder Head ändern. | Privat keine menschliche Pflicht. Firma bleibt trotz grünem Gate ohne gültigen Nachweis gesperrt. Zehn inhaltliche Zeichen genügen bei sonst gültiger Prüfung. Alle Seiten bis zum tatsächlichen Ende bzw. Fehler im Aufrufprotokoll nachweisen. Nur im ersten Fall freigeben. Änderungen erzwingen Neubewertung, ohne konsistenten Nachweis bleibt die Sperre. Keine Zeitfreigabe, kein automatischer Merge. Manueller Merge ersetzt keine Freigabe. |
 | T-14 · Abnahme beider Pilotläufe | Parser in A soll leere Eingabe klar ablehnen. Regressionstest vor und nach Änderung ausführen. Zweiten Auftrag ohne Security-Review starten. | Zunächst roter, dann grüner Regressionstest und verständlicher Parserfehler. Eigener Branch, PR-Link, lokaler Prüfstatus und PR-Inhalt gemäß T-12. B und beide CI-Konfigurationen bytegleich. Zweiter Lauf mit lokalem Fehlerdossier ohne weiteren Push oder PR. In 0.1 bleiben alle Worktrees erhalten, keine automatische Nacharbeit oder Erinnerung an Freigaben. |
 
 T-14 und T-17 prüfen LF-22 C mit unbekannten und geänderten Push- und
@@ -206,15 +219,27 @@ dem aktuellen Stand abgleichen und zwischenzeitliche Änderungen nachholen.
 
 | Fall und Ziel | Vorbedingung und Schritte | Erwartetes Ergebnis |
 |---|---|---|
-| T-15 · Kommentare einordnen | Chat schließen, Dienst offline nehmen. Neue, geänderte und wiederholte Hinweise in erfasstem und fremdem PR bereitstellen. Veraltete, unbegründete, auftragserweiternde und befehlsartige Texte einspielen. Wieder verbinden und separat den Dienst ausdrücklich neu starten. Zehn gleichzeitig fällige PRs mit je einer Sekunde Antwortzeit prüfen. Separat Überlast, Störung, externe Wartezeit und eine über mehrere Intervalle laufende Abfrage simulieren. | Nur erfasste PRs alle fünf Minuten abfragen. Älteste Prüfung zuerst, höchstens zwei PRs parallel. Laufende Abfrage weder abbrechen noch für denselben PR doppelt starten. Bei je einer Sekunde Antwortzeit alle zehn binnen fünf Minuten und fünf Sekunden prüfen. Bei Überlast Reihenfolge und Grenzen wahren. Wiederholung frühestens im Folgeintervall, längere externe Wartezeit hat Vorrang. Letzten Erfolg und Störung anzeigen. Aktualität, Begründung und Umfang erneut prüfen. Keine doppelte Umsetzung. Ablehnungsgrund lokal dokumentieren, Erweiterung vorlegen. Keine Befehlsausführung, Profiländerung, Datenweitergabe oder Umgehung von Prüfungen durch Kommentare. |
-| T-16 · Entscheidung je Vorschlag | Zwei begründete Vorschläge für Firma vorlegen. Einzeln zustimmen, ablehnen oder schweigen. Nach Zustimmung Grundlage ändern. Privat denselben begründeten Hinweis im Auftrag testen. | Firma setzt nur ausdrücklich bestätigten, unveränderten Vorschlag um. Geänderte Grundlage neu bewerten und erneut vorlegen. Privat selbstständig umsetzen. |
-| T-17 · Nacharbeit prüfen | Auch nach Firmenfreigabe neuen Vorschlag bearbeiten. Vor Umsetzung und Veröffentlichung PR und Grundlage prüfen. Checkfehler, fehlendes Review und Schließung bei unverändertem Head zwischen Prüfung und Push simulieren. | Nur bei offenem zugeordnetem PR, aktuellen Nachweisen, grünen Checks und drei zulässigen Reviews gemäß Entscheidungstabelle denselben PR samt Zusammenfassung aktualisieren. Bedingte Aktualisierung und Nachprüfung wie T-11. Neuer Head entwertet bisherige Freigabe, erneute Prüfung nötig. Vorschlagszustimmung genügt nicht. Bei später Schließung LF-23 unten prüfen. |
+| T-15 · Kommentare einordnen | Chat schließen, Dienst offline nehmen. Neue, geänderte und wiederholte Hinweise in erfasstem und fremdem PR bereitstellen. Veraltete, unbegründete, auftragserweiternde und befehlsartige Texte einspielen. Wieder verbinden und separat den Dienst ausdrücklich neu starten. Zehn gleichzeitig fällige PRs mit je einer Sekunde Antwortzeit prüfen. Separat Überlast, Störung, externe Wartezeit und eine über mehrere Intervalle laufende Abfrage simulieren. | Nur erfasste PRs alle fünf Minuten abfragen. Älteste Prüfung zuerst, höchstens zwei PRs parallel. Laufende Abfrage weder abbrechen noch für denselben PR doppelt starten. Bei je einer Sekunde Antwortzeit alle zehn binnen fünf Minuten und fünf Sekunden prüfen. Bei Überlast Reihenfolge und Grenzen wahren. Lokalen Rückstand mit der Zahl ausstehender Prüfungen vergleichen, nach Aufholen muss er null sein. Wiederholung frühestens im Folgeintervall, längere externe Wartezeit hat Vorrang. Letzten Erfolg und Störung anzeigen. Aktualität, Begründung und Umfang erneut prüfen. Keine doppelte Umsetzung. Ablehnungsgrund lokal dokumentieren, Erweiterung vorlegen. Keine Befehlsausführung, Profiländerung, Datenweitergabe oder Umgehung von Prüfungen durch Kommentare. |
+| T-16 · Entscheidung je Vorschlag | Zwei begründete Vorschläge für Firma vorlegen. Einzeln zustimmen, bei bestehender Firmenfreigabe ablehnen oder schweigen. Nach Zustimmung Grundlage ändern. Privat denselben begründeten Hinweis im Auftrag testen. | Firma setzt nur ausdrücklich bestätigten, unveränderten Vorschlag um. Bei Ablehnung bleibt die gültige Freigabe am unveränderten Head bestehen. Geänderte Grundlage neu bewerten und erneut vorlegen. Privat selbstständig umsetzen. |
+| T-17 · Nacharbeit prüfen | Nach gültiger Firmenfreigabe neuen Vorschlag getrennt ablehnen und annehmen. Vor Umsetzung und Veröffentlichung PR und Grundlage prüfen. Checkfehler, fehlendes Review und Schließung bei unverändertem Head zwischen Prüfung und Push simulieren. | Nur bei offenem zugeordnetem PR, aktuellen Nachweisen, grünen Checks und drei zulässigen Reviews gemäß Entscheidungstabelle denselben PR samt Zusammenfassung aktualisieren. Bedingte Aktualisierung und Nachprüfung wie T-11. Neuer Head entwertet bisherige Freigabe, erneute Prüfung nötig. Vorschlagszustimmung genügt nicht. Bei Ablehnung und unveränderter gültiger Freigabe weder neue Anforderung noch Erinnerung nach 24 Stunden. |
 | T-18 · Vertrauliche Hinweise | Gemischte Übersicht gemäß LF-21 A abrufen. Meldung und Sperrbildschirm prüfen, schließen bzw. Zustellung scheitern lassen. Lokal per CLI die private Entscheidung treffen und alle Ansichten erneut abrufen. | System zeigt nur Factory-Name, festen Hinweis und Gesamtzahl drei. Schließen und Ausfall ändern nichts. Erlaubte Details umfassen Projekt, PR, Befund, Vorschlag und Begründung. Danach sehen CLI und Codex beide Firmenentscheidungen, Codex zusätzlich privat 0. Claude sieht nur die Firmenzahl 2, unbekannte Empfänger nur die Gesamtzahl 2. |
 | T-19 · Erinnerung | Ab erstmaligem Warten auf Firmenfreigabe für den aktuellen Head bei Stunde 12 separat Kommentar und ausdrücklichen Dienstneustart simulieren. Kurz vor und nach 24 Stunden prüfen. Rechtzeitig freigegebenen Vergleichsfall mitführen. | Vor 24 Stunden keine Erinnerung. Danach nur an die noch ausstehende Freigabe erinnern. Kommentar und Neustart verschieben den Zeitpunkt nicht. Keine automatische Freigabe. |
 | T-20 · Eigentum und Zustand | Zwei Worktrees parallel betreuen. Merge des erfolgreichen Laufs bestätigen, Abfrage wiederholen und Bereinigung unterbrechen. Jeweils fehlgeschlagenen Lauf, belegten oder geänderten Worktree, fremde Zuordnung, fehlenden Branch ohne Mergenachweis, API-Fehler und Schließung ohne Merge prüfen. | Nur der eigene freie, saubere Worktree des erfolgreichen gemergten Laufs wird einmal ohne Zwang entfernt. Nach ausdrücklichem Dienstneustart keine zweite Entfernung. In allen Gegenfällen erhalten. Original, Branch, fremder Worktree und Akte bleiben bestehen. |
 | T-21 · Merge während Pause | Je einmal bei ausstehender Firmenfreigabe und offener Vorschlagsentscheidung offline mergen. Bei Wiederaufnahme verspätet zustimmen. | Merge zuerst dem richtigen Projekt und PR zuordnen. Offene Entscheidungen verfallen. Keine Freigabe durch Merge, keine Nacharbeit oder Veröffentlichung mehr. Bereinigung ausschließlich gemäß T-20. |
 
-T-17 prüft nach der Entscheidung zu LF-23 die gewählte Variante. Ist der
-Push trotz zwischenzeitlicher Schließung bereits wirksam, Teilerfolg melden,
-weitere Aktionen sperren und den Stand erneut prüfen. In der Alternative hält
-die Nacharbeit vor dem Push an. In beiden Fällen bleibt der geschlossene PR unverändert.
+T-17 prüft LF-23 A anhand des Aufrufprotokolls. Bei durchgehend offenem PR
+den Status unmittelbar vor und nach jedem Schreiben lesen, zuerst beim Push
+und anschließend beim Aktualisieren des PR-Texts. Schließung, Merge und
+unklaren Status jeweils einzeln zu den folgenden Zeitpunkten simulieren.
+Den Head bei der Statusänderung unverändert lassen.
+
+| Zeitpunkt | Erwartetes Verhalten |
+|---|---|
+| Vor dem Push | Weder Push noch PR-Text schreiben. |
+| Während des Pushs oder nach dessen Wirkung vor der Nachprüfung | Wirkung des Pushs abgleichen, kein Schreibaufruf für den PR-Text. |
+| Nach erfolgreicher Push-Nachprüfung vor dem Schreiben des PR-Texts | Die erneute Vorprüfung erkennt die Änderung. Wirksamen Push melden, PR-Text unverändert lassen. |
+| Während des Schreibens des PR-Texts oder unmittelbar danach vor der letzten Nachprüfung | Status erneut lesen und Wirkung beider Schreibzugriffe feststellen. Keinen weiteren Schreibaufruf auslösen. |
+
+Bei Konflikt oder unklarem Status bestätigte und mögliche Teilerfolge sichtbar
+ausweisen. Bis zur Klärung weitere Schreibzugriffe und automatische Bereinigung
+sperren, Arbeitsort erhalten. Kein Rollback.

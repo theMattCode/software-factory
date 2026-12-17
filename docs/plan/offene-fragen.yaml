@@ -258,8 +258,9 @@ fragen:
     optionen:
       - "A – Status direkt vor und nach dem Push prüfen. Bei Schließung Teilerfolg anzeigen und weitere Aktionen sperren. Automatische Nacharbeit möglich, ein Commit kann im geschlossenen Branch verbleiben."
       - "B – Bei fehlender atomarer Absicherung Nacharbeit nur lokal vorbereiten und vor dem Push anhalten. Kein solches Zeitfenster durch die Factory, private Nacharbeit endet dann lokal."
-    status: offen
-    entscheidung: ""
+    status: entschieden
+    entscheidung: "A – PR-Status unmittelbar vor und nach dem Folgepush prüfen. Bei Schließung oder Merge weitere Aktionen stoppen und einen bereits übertragenen Commit melden. Dasselbe gilt für die Aktualisierung der PR-Beschreibung."
+    adr: docs/adr/0009-review-kommentare.md
   - id: LF-24
     ebene: architektur
     frage: Wie lange darf eine ausdrücklich erteilte Netzwerkfreigabe für eine Projektprüfung gelten?

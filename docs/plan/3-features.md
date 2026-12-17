@@ -22,7 +22,9 @@ stateDiagram-v2
   Codereviews --> Vorschau: Erste Veröffentlichung, Gate grün
   Vorschau --> Stopp: Abgelehnt oder Stand geändert
   Vorschau --> PR: PR-Status gewählt, Vorschau bestätigt, Stand geprüft
-  Codereviews --> PR: Nacharbeit nach LF-10, Gate grün
+  Codereviews --> Abgleich: Nacharbeit nach LF-10, Gate grün
+  Abgleich --> PR: Push und PR-Text jeweils vor und nach Schreiben geprüft
+  Abgleich --> Stopp: Konflikt oder Status unklar, Ergebnis melden
   PR --> Entwurf: Firma im Draft
   Entwurf --> Warten: Ready for review
   PR --> Warten: Firma bereits reviewbereit
@@ -30,7 +32,8 @@ stateDiagram-v2
   PR --> Nacharbeit: privat ab 0.2
   Warten --> Vorschlag: Hinweis ab 0.2
   Vorschlag --> Nacharbeit: Zustimmung bei aktuellem Stand
-  Vorschlag --> Warten: Ablehnung
+  Vorschlag --> Warten: Abgelehnt und Freigabe offen
+  Vorschlag --> Freigabe: Abgelehnt und Freigabe weiterhin gültig
   Warten --> Aufraeumpruefung: Merge ohne Freigabe
   Vorschlag --> Aufraeumpruefung: Merge entwertet Vorschlag
   Nacharbeit --> Umsetzung: Auftrag und Stand aktuell
@@ -83,7 +86,7 @@ stateDiagram-v2
 ## Als Nutzer möchte ich begründete Nacharbeit steuern
 
 - AK-12 · Über Terminal, Codex oder Claude dieselbe Dienstinstanz ausdrücklich starten und stoppen. Das Schließen des Clients lässt sie weiterlaufen. Nach Rechnerneustart kein Autostart. Beim nächsten manuellen Start verpasste Ereignisse nachholen. Nur erfasste Factory-PRs prüfen. Neue oder geänderte Review-Kommentare auf Aktualität, Begründung und Umfang prüfen. Unveränderte nicht doppelt umsetzen. Ablehnungsgründe lokal festhalten, Umfangserweiterung vorlegen. Kommentare haben keine Weisungsrechte. Alle fünf Minuten abfragen, laufende Abfragen desselben PR nicht doppelt starten. Betriebszustand und Rückstand anzeigen.
-- AK-13 · Firma wartet je Vorschlag auf ausdrückliche Zustimmung. Ablehnung, Schweigen oder veränderte Grundlage erlauben keine Umsetzung. Bei Änderung neu bewerten und erneut vorlegen. Privat begründete Änderungen im Auftrag selbstständig umsetzen. Nur nach bestätigtem offenem PR-Status und erneuten Checks und drei gültigen Reviews mit grünem Gate aktualisieren, Zusammenfassung erneuern und Firmenfreigabe neu prüfen. Bei Schließung während der Übertragung gilt die noch zu entscheidende Grenze aus LF-23.
+- AK-13 · Firma wartet je Vorschlag auf ausdrückliche Zustimmung. Ablehnung, Schweigen oder veränderte Grundlage erlauben keine Umsetzung. Bei Änderung neu bewerten und erneut vorlegen. Privat begründete Änderungen im Auftrag selbstständig umsetzen. Nur nach bestätigtem offenem PR-Status und erneuten Checks und drei gültigen Reviews mit grünem Gate aktualisieren, Zusammenfassung erneuern und Firmenfreigabe neu prüfen. Unmittelbar vor und nach jedem Push und jeder Änderung der PR-Beschreibung Status und Stand prüfen. Bei Schließung, Merge oder unklarem Stand anhalten, mögliche Teilerfolge melden und Worktree bis zur Klärung erhalten. Kein automatischer Rollback. Die Ablehnung eines Vorschlags entwertet keine weiterhin gültige Firmenfreigabe.
 - AK-14 · Systemhinweise enthalten ausschließlich Factory-Name, festen Hinweis und Gesamtzahl. Die lokale CLI zeigt dem Nutzer Projekt, PR, Befund, Vorschlag und Begründung aller offenen Entscheidungen. Codex sieht nur geschäftliche Details, Claude nur private. Für das jeweils andere Profil ausschließlich die Anzahl offener Entscheidungen ausgeben. Bei unbekanntem Empfänger nur die Gesamtzahl anzeigen. Schließen oder Ausfall der Meldung verändert keine Entscheidung. Nach 24 Stunden an ausstehende Firmenfreigaben erinnern. Kommentare und Neustarts verschieben den Zeitpunkt nicht.
 
 ## Als Entwickler möchte ich lokale Arbeit behalten

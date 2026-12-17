@@ -14,7 +14,15 @@ flowchart TD
   profile -->|privat| change
   change --> reviews[Lokale Checks und unabhängige Reviews]
   reviews --> gate{Gate}
-  gate -->|Grün| update[Bestehenden PR aktualisieren]
+  gate -->|Grün| before{PR offen und Stand aktuell?}
+  before -->|Nein oder unklar| stop
+  before -->|Ja| push[Geprüften Folgecommit pushen]
+  push --> check{Nach Push und vor PR-Änderung weiterhin offen und aktuell?}
+  check -->|Ja| update[Zusammenfassung aktualisieren]
+  update --> verify{Abgleich nach PR-Änderung erfolgreich?}
+  verify -->|Ja| done[Nacharbeit abgeschlossen]
+  check -->|Nein oder unklar| partial[Anhalten und möglichen Teilerfolg melden]
+  verify -->|Nein oder unklar| partial
   gate -->|Rot| stop[Kein Push]
 ```
 
@@ -56,3 +64,24 @@ Nach Änderungen prüft die Factory den neuen Stand lokal. Nur bei grünem Gate
 aktualisiert sie den bestehenden PR und dessen [Zusammenfassung](0005-lokale-pruefergebnisse.md).
 Die Ziel-CI bleibt unverändert. Der [lokale Hintergrunddienst](0010-hintergrunddienst.md)
 fragt die offenen PRs regelmäßig ab, auch wenn der Chat geschlossen ist.
+
+## Schließung oder Merge während der Nacharbeit
+
+Am 17.12.2026 mit [LF-23](../plan/offene-fragen.yaml) entschieden.
+Die Factory prüft unmittelbar vor und nach **jedem** Schreibzugriff den
+PR-Status, das Zielrepository, die PR-Nummer, den Branch und den erwarteten
+Head. Nach einem Push muss der Head dem geprüften Folgecommit entsprechen.
+Auch bei unverändertem Head kann der PR inzwischen geschlossen sein.
+
+Ein Push und die anschließende Änderung der Beschreibung sind getrennte
+Vorgänge. Vor dem zweiten Vorgang prüft die Factory erneut. Nach dem Schreiben
+liest sie auch die Zusammenfassung zurück. Bereits wirksame Änderungen können
+verbleiben, selbst wenn der PR im selben Moment geschlossen oder gemergt wurde.
+
+Bei einem Konflikt oder unklarem Status unterbleiben weitere Schreibzugriffe.
+Die Factory dokumentiert lokal, was bestätigt, ausgeblieben oder noch unklar
+ist. Sie informiert den Nutzer gemäß [ADR-0018](0018-profiltrennung.md) und
+behält den Worktree bis zur Klärung. Sie nimmt keinen Commit automatisch zurück,
+öffnet keinen Ersatz-PR und setzt einen übertragenen Commit nicht mit einem
+gemergten Commit gleich. Die [reguläre Bereinigung](0008-arbeitsverzeichnis.md)
+erfordert weiterhin den Nachweis eines erfolgreichen Auftrags.

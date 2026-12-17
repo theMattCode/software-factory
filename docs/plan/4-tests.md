@@ -153,6 +153,14 @@ belegen. Bereits erworbene Kurzsperren freigeben, aktuellen Stand erneut
 lesen und erneut konkurrieren. Bei unklarer Sperre anhalten. Nach Vergabe
 bleibt keine Kurzsperre über die Laufdauer bestehen.
 
+Für alle dauerhaften Sperrdateien (Profilindex, Projektvergabe, Regeln,
+Lauf und ab 0.2 Dienststeuerung und Dienstinstanz) Gerät und Inode vor und
+nach Freigabe, erneutem Erwerb und Prozessneustart vergleichen. Keine Datei
+umbenennen, löschen oder ersetzen. Ein zweiter Prozess öffnet die Datei vor
+der Freigabe und hält den Deskriptor offen. Abwechselnd über diesen Deskriptor
+und den neu geöffneten Pfad sperren. Beide müssen dieselbe Datei bezeichnen.
+Solange ein Prozess die exklusive Sperre hält, muss der andere scheitern.
+
 Nur für denselben Lauf im selben Prozess teilen zwei parallele Nutzungen
 Laufsperre und Journal. Erst Sperre erwerben, dann Journal öffnen. Einen
 anderen Prozess für denselben Lauf sofort ohne Aktenzugriff abweisen.

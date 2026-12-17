@@ -240,14 +240,16 @@ fragen:
     adr: docs/adr/0018-profiltrennung.md
   - id: LF-22
     ebene: architektur
-    frage: Wie belegen wir vor jedem Push die Eignung der bestehenden Ziel-CI für automatisch erzeugte Änderungen?
+    frage: Wie geht die Factory beim Push mit der bestehenden CI des Zielrepositories um?
     kritisch: true
     runde: 1
     optionen:
       - "A – Projektverantwortliche bestätigen lokal die geprüften Push- und PR-Ausführungspfade je Stand. Wenig Integration, manuelle Neubewertung bei Änderungen."
       - "B – Zunächst ausschließlich ausgewählte Testprojekte ohne privilegierte Ausführung zulassen. Kleinere Angriffsfläche, später weitere Projekte einzeln klären."
-    status: offen
-    entscheidung: ""
+      - "C – Wie ein Entwickler mit den bestehenden Rechten arbeiten. Keine zusätzliche CI-Freigabe, die vorhandenen Workflows können unmittelbar anlaufen."
+    status: entschieden
+    entscheidung: "C – Für Erstveröffentlichung und Nacharbeit gelten die bestehenden Regeln des Zielrepos. Keine zusätzliche CI-Freigabe durch die Factory. Die Bestätigung vor dem ersten Push bleibt bestehen."
+    adr: docs/adr/0004-lokale-factory.md
   - id: LF-23
     ebene: architektur
     frage: Darf ab 0.2 ein geprüfter Folgecommit bereits übertragen sein, wenn der PR während des Pushs geschlossen wird?

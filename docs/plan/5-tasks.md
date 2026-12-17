@@ -22,7 +22,7 @@ flowchart LR
 
 # Umsetzungsreihenfolge und Bestand
 
-Zuerst LF-22 entscheiden, Verträge und konkrete Negativtests ergänzen,
+Vor der Umsetzung Verträge und konkrete Negativtests ergänzen,
 die Liefergrenze bestätigen und den Plan erneut prüfen. Für einen unabhängigen
 Start von 0.1 die Folgeversion samt LF-23 in einen eigenen Plan ausgliedern.
 Solange beide im selben Entwurf stehen, sperren alle offenen kritischen Fragen
@@ -38,7 +38,7 @@ die Umsetzung. Pro Aufgabe gilt der zugehörige [Testfall](4-tests.md).
 | P6 | Planung, Testdesign und drei Planreviews offene Befunde zur Korrektur zurückgeben und den Plan erneut prüfen | AK-5, AK-6 | E1–E7, LF-19 |
 | P7 | die Umsetzung einen Auftrag committen kann und alle Pflichtchecks am Commit ohne Zeitlimit der Factory laufen | AK-7 | LF-1, LF-14, LF-20 |
 | P8 | drei Codeprüfungen, Korrekturrunden, Rückfrage im Einzelfall und Dossier auch nach Wiederaufnahme den Prüfstand erhalten | AK-6, AK-7, AK-8 | E5, E8, E10, LF-19 |
-| P9 | die bestätigte Vorschau einschließlich PR-Status den ersten Push und die PR-Anlage auf den geprüften Stand begrenzt, auch nach Wiederaufnahme | AK-9, AK-10 | LF-1, LF-2, LF-15, LF-16, LF-22, LF-25 |
+| P9 | die bestätigte Vorschau einschließlich PR-Status den ersten Push und die PR-Anlage auf den geprüften Stand begrenzt und die Factory die Zielregeln ohne zusätzliche CI-Freigabe einhält | AK-9, AK-10 | LF-1, LF-2, LF-15, LF-16, LF-22, LF-25 |
 | P10 | die CLI Entwurf, Review-Anfrage und gültige Firmenfreigabe nach CODEOWNERS für den aktuellen Stand unterscheidet | AK-11 | E4, E9, LF-17, LF-25 |
 | P11 | beide Skills dieselbe CLI bedienen und nur lokal nach Profil gefilterte Ausgaben erreichen | AK-1 | LF-4, LF-21 |
 | P12 | der Pilot aus Ebene 1 über alle Einstiege und mit absichtlich fehlendem Review belegt ist | AK-1, AK-7, AK-9, AK-10 | LF-1 |

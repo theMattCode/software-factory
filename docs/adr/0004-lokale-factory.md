@@ -11,13 +11,15 @@ flowchart LR
     impl --> checks[Lokale Checks]
     checks --> review[Drei getrennte Code-Reviews]
     review --> gate[Dossier und lokales Gate]
-    gate -->|grün| publish[Geprüften Stand veröffentlichen]
+    gate -->|grün| preview[Vorschau vor erstem Push bestätigen]
+    preview -->|Bestätigt| publish[Geprüften Stand veröffentlichen]
     gate -->|rot| stop[Kein Push und kein PR]
   end
   subgraph remote [GitHub des Zielprojekts]
     publish --> branch[Zielbranch für die Änderung]
     branch --> pr[Pull Request mit Review-Zusammenfassung]
-    pr --> ci[Bestehende CI und Reviewregeln]
+    branch -->|Push| ci[Bestehende CI und Reviewregeln]
+    pr --> ci
   end
   subgraph factory [GitHub der Factory]
     own[Änderung an der Factory] --> ownci[Eigene CI der Factory]
@@ -36,6 +38,18 @@ Ein Zielprojekt benötigt weder ein Factory-Template noch zusätzliche Workflows
 Secrets, Statuschecks, Hooks oder Änderungen an Branch-Regeln. Die Factory
 überträgt keine Projektänderungen oder Prüfunterlagen an ihr eigenes GitHub-Repo.
 Die vorhandene Ziel-CI reagiert auf Push und PR nach ihren eigenen Regeln.
+
+## Bestehende Ziel-CI
+
+Am 17.12.2026 mit [LF-22](../plan/offene-fragen.yaml) präzisiert.
+Die Factory verwendet die regulären Rechte des bestätigten GitHub-Kontos.
+Weder beim ersten Push noch bei der Nacharbeit verlangt sie einen Nachweis
+über die Eignung der Ziel-CI. Das gilt auch bei geänderten Workflows.
+Bereits ein Push kann die im Zielprojekt vorgesehenen Aktionen auslösen.
+
+Die lokalen Prüfungen und die [Bestätigung vor dem ersten Push](0014-veroeffentlichung.md)
+bleiben erforderlich. Lehnt das Zielrepository einen Schreibzugriff ab,
+meldet die Factory das Ergebnis und umgeht die Regel nicht.
 
 ## Konsequenzen
 

@@ -129,8 +129,7 @@ flowchart LR
   veto[LF-19 entschieden] --> fix[A · Alle berechtigten Befunde beheben]
   time[LF-20 entschieden] --> unlimited[Keine Laufzeitgrenze · Abfrage alle 5 Minuten · Erinnerung nach 24 Stunden]
   data[LF-21 entschieden] --> policy[A · Automatisch nach Profil trennen]
-  ci[LF-22 Ziel-CI] --> owner[A · Projektbestätigung]
-  ci --> pilot[B · Beschränkter Pilot]
+  ci[LF-22 entschieden] --> rules[C · Bestehende Zielregeln ohne zusätzliche CI-Freigabe]
 ```
 
 Die folgenden Anforderungen sind Vorschläge zur Abnahme der offenen Verträge.
@@ -152,8 +151,9 @@ Die folgenden Anforderungen sind Vorschläge zur Abnahme der offenen Verträge.
   die Factory Konfiguration und Ausführung. Keine projektspezifischen Hooks,
   Filter oder externen Helfer im privilegierten Kontext. Schreibrechte nur
   für den autorisierten Remote-Schritt. Bereits ein Push kann die Ziel-CI
-  mit eigenen Rechten ausführen. Unbekannte, geänderte oder ungeeignete
-  Ausführungspfade sperren die Veröffentlichung bis zur Prüfung.
+  mit eigenen Rechten ausführen. Die Factory hält die bestehenden Zielregeln
+  ein und verlangt gemäß [ADR-0004](../adr/0004-lokale-factory.md) keine
+  zusätzliche CI-Freigabe, auch bei unbekannten oder geänderten Workflows.
 - **Konkurrenz** · Nur die geprüfte Commit-ID übertragen. Branch serverseitig
   nur bei Abwesenheit anlegen, später nur vom erwarteten Remote-Head aus
   fortschreiben, ohne fremde Commits zu verwerfen. Push und PR bilden keine

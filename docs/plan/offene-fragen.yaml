@@ -292,5 +292,6 @@ fragen:
     optionen:
       - "A – Für jeden geänderten Pfad mindestens eine gültige Bestätigung eines zuständigen Code Owners. Eine Person kann mehrere Pfade abdecken. Lücken sperren, mehr Abstimmung möglich."
       - "B – Mindestens eine gültige Bestätigung eines zuständigen Code Owners für den PR insgesamt. Weitere Anforderungen verbleiben bei GitHub. Weniger Zusatzaufwand, nicht jeder Bereich muss den lokalen Marker liefern."
-    status: offen
-    entscheidung: ""
+    status: entschieden
+    entscheidung: "B – Für die lokale Firmenfreigabe genügt eine gültige Bestätigung mit Geprüft: eines für mindestens einen geänderten Pfad zuständigen Code Owners zum aktuellen Head. Weitere Freigaben richten sich nach den bestehenden GitHub-Regeln des Zielrepos."
+    adr: docs/adr/0015-codeowners.md

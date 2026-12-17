@@ -37,8 +37,8 @@ flowchart LR
 # Testplan der lokalen Factory
 
 Die Versionen folgen dem [Lieferentwurf](1-ziel-scope.md). 0.2 wiederholt die
-Tests der gemeinsamen Funktionen aus 0.1. Die Fragen LF-1 bis LF-25 sind entschieden.
-[LF-26](offene-fragen.yaml) zur Pfadabdeckung bleibt offen. Die Tests beschreiben
+Tests der gemeinsamen Funktionen aus 0.1. Alle [26 Planungsfragen](offene-fragen.yaml)
+sind entschieden. Die Tests beschreiben
 beobachtbare Ergebnisse. Der Firmenpilot erteilt keine produktive Freigabe.
 
 ## Gemeinsamer Aufbau
@@ -233,16 +233,17 @@ bleibt die automatische CODEOWNERS-Anforderung aus. Bei `Ready for review`
 fordert GitHub die zuständigen CODEOWNERS automatisch an. Die Anforderung
 allein ersetzt kein gültiges APPROVED mit `Geprüft:`.
 
-T-13 prüft zusätzlich LF-26 mit zwei geänderten Pfaden und disjunkten bzw.
-überlappenden Personen- und Teamzuständigkeiten. Vollständige Zustimmung,
-nur einen abgedeckten Pfad und fehlende Zuordnung einzeln testen. Bis zur
-Entscheidung bleibt jede Teilabdeckung gesperrt.
+T-13 prüft LF-26 B mit zwei geänderten Pfaden und getrennten sowie
+überlappenden Personen- und Teamzuständigkeiten. Ein einziges gültiges,
+aktuelles APPROVED mit `Geprüft:` von einem nachweislich für mindestens
+einen geänderten Pfad zuständigen Code Owner genügt lokal für den gesamten
+PR. Für den zweiten Bereich keinen weiteren Marker verlangen.
 
-- **A** verlangt für jeden Pfad mindestens ein gültiges Review eines zuständigen
-  Code Owners. Eine für beide Pfade zuständige Person kann beide abdecken.
-- **B** verlangt erfüllte GitHub-Regeln und mindestens ein gültiges
-  Codeowner-Review mit `Geprüft:` für den gesamten PR. Beide Bedingungen
-  getrennt weglassen und die Sperre prüfen.
+Die lokale Freigabe und die Mergefähigkeit auf GitHub getrennt prüfen.
+Verlangt GitHub ein weiteres Review, bleibt der Merge trotz lokaler Freigabe
+gesperrt. Auch bei zulässigem Merge bleibt die lokale Freigabe gesperrt,
+wenn ein passendes Review fehlt, die Berechtigung nicht belegbar ist oder
+eine Änderungsforderung eines Berechtigten offen ist. Jeden Fall einzeln prüfen.
 
 ## 0.2 · Betreuung und Bereinigung
 

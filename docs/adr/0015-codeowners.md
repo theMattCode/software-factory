@@ -9,7 +9,8 @@ flowchart TD
   paths --> request[GitHub fordert zuständige Code Owner an]
   ready --> request
   request --> review{Gültige menschliche Firmenfreigabe belegt?}
-  review -->|Ja| approved[Freigabe für geprüften Head]
+  review -->|Ja| approved[Lokale Firmenfreigabe für geprüften Head]
+  ready --> rules[GitHub prüft die bestehenden Merge-Regeln]
   review -->|Nein oder unklar| wait[Freigabe bleibt offen]
 ```
 
@@ -38,9 +39,17 @@ Fehlen belastbare Belege für die Zuständigkeit oder die Freigabe, bleibt
 der lokale Freigabestatus offen. Änderungen an CODEOWNERS im Auftragsbranch
 dürfen die Zuständigkeit für den eigenen PR nicht ändern.
 
-## Offene Präzisierung für mehrere Zuständigkeiten
+## Mehrere Zuständigkeiten
 
-[LF-26](../plan/offene-fragen.yaml) betrifft nur die lokale Auswertung von
-`Geprüft:`. Bis zur Entscheidung bleibt eine teilweise Abdeckung gesperrt.
-Die Review- und Merge-Regeln des Zielrepositories bleiben in beiden Fällen
-unverändert.
+Am 17.12.2026 mit [LF-26](../plan/offene-fragen.yaml) entschieden.
+Für den gesamten PR genügt lokal ein gültiges `APPROVED` mit der
+vorgeschriebenen Zeile `Geprüft:` zum aktuellen Head. Die Person muss
+nachweislich für mindestens einen geänderten Pfad zuständig sein. Die
+Factory verlangt keinen weiteren Marker pro Datei, Team oder Bereich.
+Offene Änderungsforderungen Berechtigter bleiben eine Sperre.
+
+Ändert ein PR beispielsweise Frontend und Backend, kann das gültige Review
+eines Frontend-Code-Owners die lokale Prüfung erfüllen. Verlangt das Zielrepo
+zusätzlich die Zustimmung des Backend-Teams, bleibt diese Anforderung auf
+GitHub bestehen. Die Factory weist lokale Firmenfreigabe und GitHub-Status
+getrennt aus. Sie leitet aus dem lokalen Ergebnis keine Merge-Erlaubnis ab.

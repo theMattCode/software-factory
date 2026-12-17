@@ -22,7 +22,7 @@ flowchart LR
 
 # Umsetzungsreihenfolge und Bestand
 
-LF-1 bis LF-25 sind entschieden. LF-26 präzisiert die Firmenfreigabe. Vor dem Umsetzungsstart die
+Alle 26 Entscheidungen sind dokumentiert. Vor dem Umsetzungsstart die
 Planreviews abschließen und die Freigabe aller fünf Ebenen prüfen. Pro Aufgabe gilt der zugehörige [Testfall](4-tests.md).
 
 | ID | Abgeschlossen, sobald … | Abnahme | Grundlage |
@@ -36,7 +36,7 @@ Planreviews abschließen und die Freigabe aller fünf Ebenen prüfen. Pro Aufgab
 | P7 | die Umsetzung einen Auftrag committen kann und alle Pflichtchecks am Commit ohne Zeitlimit der Factory laufen | AK-7 | LF-1, LF-14, LF-20 |
 | P8 | drei Codeprüfungen, Korrekturrunden, Rückfrage im Einzelfall und Dossier auch nach Wiederaufnahme den Prüfstand erhalten | AK-6, AK-7, AK-8 | E5, E8, E10, LF-19 |
 | P9 | die bestätigte Vorschau einschließlich PR-Status den ersten Push und die PR-Anlage auf den geprüften Stand begrenzt und die Factory die Zielregeln ohne zusätzliche CI-Freigabe einhält | AK-9, AK-10 | LF-1, LF-2, LF-15, LF-16, LF-22, LF-25 |
-| P10 | die CLI Entwurf, Review-Anfrage und gültige Firmenfreigabe nach CODEOWNERS für den aktuellen Stand unterscheidet | AK-11 | E4, E9, LF-17, LF-25, LF-26 |
+| P10 | die CLI Entwurf, Review-Anfrage, lokale Firmenfreigabe und GitHub-Anforderungen für den aktuellen Stand unterscheidet | AK-11 | E4, E9, LF-17, LF-25, LF-26 |
 | P11 | die lokalen Zugriffsgrenzen für beide Skills nachgewiesen sind und nur nach Profil gefilterte Ausgaben den Chat erreichen | AK-1 | LF-4, LF-21 |
 | P12 | der Pilot aus Ebene 1 über alle Einstiege und mit absichtlich fehlendem Review belegt ist | AK-1, AK-7, AK-9, AK-10 | LF-1 |
 | D1 | alle drei Einstiege denselben Dienst starten und stoppen und dieser bei jedem manuellen Start und danach alle fünf Minuten die erfassten PRs ohne Doppelabfragen abgleicht | AK-12, AK-15 | LF-11, LF-15, LF-18, LF-20 |

@@ -104,6 +104,7 @@ flowchart LR
   state[LF-15 entschieden] --> resume[B · Automatisch fortsetzen oder nachfragen]
   publish[LF-16 entschieden] --> confirm[A · Vor erstem Push bestätigen]
   approval[LF-17 entschieden] --> owners[C · CODEOWNERS im Zielrepo]
+  owners --> coverage[LF-26 · Ein gültiges Review mit Marker pro PR]
   draft[LF-25 entschieden] --> choice[C · Draft oder Ready for review in der Vorschau]
   daemon[LF-18 entschieden] --> process[B · Manuell über CLI oder Chat]
 ```
@@ -197,7 +198,10 @@ Format Minor-Befunde enthalten. Auch diese erfordern Bearbeitung.
   PR-Beschreibung, ob der PR offen und der Stand aktuell ist. Bei Schließung,
   Merge oder Unklarheit keine weiteren Änderungen. Mögliche Teilerfolge
   melden und den Arbeitsort bis zur Klärung behalten.
-- **LF-17** · Vor einer positiven Aussage müssen alle Seiten, Widerrufe,
+- **LF-17 und LF-26** · Eine nachgewiesene Zuständigkeit für mindestens einen
+  geänderten Pfad genügt für das lokale Review mit Marker. Die übrigen
+  GitHub-Anforderungen werden unabhängig davon ausgewiesen.
+  Vor einer positiven Aussage müssen alle Seiten, Widerrufe,
   Berechtigungen und Head einen konsistenten Stand belegen. Bei Änderungen
   während der Abfrage vollständig neu bewerten. Fehlt der Nachweis, bleibt
   die Freigabe gesperrt. Die technische Nachweismethode gehört zum Vertrag.

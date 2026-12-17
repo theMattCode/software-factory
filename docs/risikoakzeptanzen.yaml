@@ -1,5 +1,5 @@
 # Bewusst akzeptierte Befunde. Nur mit Begründung und Namen gültig.
-# Ein akzeptierter Blocker erzwingt im Profil "firma" immer die menschliche Freigabe.
+# Ein akzeptierter Blocker erzwingt im Profil "itdesign" immer die menschliche Freigabe.
 akzeptanzen: []
 # Beispiel:
 # - finding_id: security-2

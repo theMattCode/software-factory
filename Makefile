@@ -22,8 +22,8 @@ test:             ## Tests der Factory-Skripte
 	$(PY) -m pytest -q factory/tests
 
 demo:             ## Beispiel-Dossier aus examples/demo erzeugen (ohne Agenten)
-	$(PY) factory/scripts/gate.py --results examples/demo/results --profile firma \
+	$(PY) factory/scripts/gate.py --results examples/demo/results --profile itdesign \
 	  --acceptances examples/demo/risikoakzeptanzen.yaml --out examples/demo/out/gate.json || true
 	$(PY) factory/scripts/dossier.py --results examples/demo/results --gate examples/demo/out/gate.json \
-	  --risk examples/demo/risk.json --profile firma --old-dir examples/demo/vorher \
+	  --risk examples/demo/risk.json --profile itdesign --old-dir examples/demo/vorher \
 	  --new-dir examples/demo/nachher --out examples/demo/out/dossier.md

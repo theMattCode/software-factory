@@ -1,12 +1,12 @@
 # Zentrale Konfiguration der Software Factory.
 # Aktives Profil: hier setzen oder per Umgebungsvariable / GitHub-Variable FACTORY_PROFILE.
 version: 1
-active_profile: privat
+active_profile: themattcode
 
 reviewers: [architecture, security, quality]
 
 profiles:
-  privat:
+  themattcode:
     engine: claude              # Claude Code
     human_review: off           # Black Box erlaubt
     dossier: minimal
@@ -14,7 +14,7 @@ profiles:
     allow_blocker_override: true
     require_ready_plan: false   # Plan-Status "entwurf" warnt nur
 
-  firma:
+  itdesign:
     engine: codex               # OpenAI Codex
     human_review: required      # off | opt-in | required
     dossier: full

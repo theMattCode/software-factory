@@ -39,4 +39,4 @@ Befunde, Quelltextauszüge, lokale Pfade und Protokolle bleiben außerhalb des
 Abschnitts. Der Abschnitt ist PR-Metadaten und erzeugt keinen Commit.
 
 Die Aussage gilt nur für den genannten Commit. Sie ersetzt weder die menschliche
-Freigabe im Firmenprofil noch die vorhandenen Prüfungen des Zielprojekts.
+Freigabe im Profil `itdesign` noch die vorhandenen Prüfungen des Zielprojekts.

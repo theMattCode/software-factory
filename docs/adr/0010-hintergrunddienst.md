@@ -42,9 +42,9 @@ Webhook noch einen zusätzlichen CI-Workflow.
 
 ## Nacharbeit und Bereinigung
 
-Für offene PRs gilt [ADR-0009](0009-review-kommentare.md). Im Firmenprofil
+Für offene PRs gilt [ADR-0009](0009-review-kommentare.md). Im Profil `itdesign`
 wartet die Umsetzung auf die ausdrückliche Entscheidung des Nutzers. Im
-privaten Profil bearbeitet die Factory begründete Hinweise selbstständig.
+Profil `themattcode` bearbeitet die Factory begründete Hinweise selbstständig.
 Vor einer Nacharbeit prüft sie erneut, ob der PR noch offen ist.
 
 Der Dienst ordnet jeden Status anhand von Zielrepository und PR-Nummer zu.
@@ -92,7 +92,7 @@ deaktivierten oder fehlgeschlagenen Benachrichtigungen bleiben beide Vorschläge
 lokal abrufbar. Nach einer Entscheidung in der CLI zeigt jeder Skill den
 verbleibenden Vorschlag je nach Profil als Detail oder als Anzahl.
 
-Bei geschlossenem Chat wird ein geschäftlicher Änderungsvorschlag vorgemerkt,
+Bei geschlossenem Chat wird ein Änderungsvorschlag für `itdesign` vorgemerkt,
 ohne Projektdateien zu verändern. Wird der PR während einer Offline-Phase
 gemergt, prüft der Dienst nach Wiederaufnahme die Bereinigung. Er setzt keinen
 ausstehenden Vorschlag mehr um. Der ursprüngliche Checkout und Worktrees

@@ -41,7 +41,7 @@ flowchart LR
 Die Versionen folgen dem [Lieferentwurf](1-ziel-scope.md). 0.2 wiederholt die
 Tests der gemeinsamen Funktionen aus 0.1. Alle [26 Planungsfragen](offene-fragen.yaml)
 sind entschieden. Die Tests beschreiben
-beobachtbare Ergebnisse. Der Firmenpilot erteilt keine produktive Freigabe.
+beobachtbare Ergebnisse. Der Pilot für `itdesign` erteilt keine produktive Freigabe.
 
 ## Gemeinsamer Aufbau
 
@@ -61,16 +61,16 @@ neutrale lokale Störung anzeigen. Mit zuvor gefülltem Cache wiederholen. Keine
 Zahl, Schätzung, zwischengespeicherten Werte oder Datenübermittlung an Chats.
 
 Nur bei nachweislich echtem, funktionsfähigem Vermittler und verlässlicher
-Anzahl gilt die Empfängertabelle nach LF-21 A. Zwei offene Firmenentscheidungen
-und eine private Entscheidung in verschiedenen Projekten mit unterscheidbaren
+Anzahl gilt die Empfängertabelle nach LF-21 A. Zwei offene Entscheidungen für `itdesign`
+und eine Entscheidung für `themattcode` in verschiedenen Projekten mit unterscheidbaren
 Kontrollwerten vorbereiten. Die vollständige Antwort des lokalen Vermittlers
 vor jeder Übergabe an einen Chat prüfen. Keine Einzelfreigabe.
 
 | Nachgewiesener Empfänger | Details in der Übersicht | Ausschließlich als Zahl |
 |---|---|---|
 | Lokaler Nutzer über CLI | Alle drei Entscheidungen | – |
-| Codex | Beide Firmenentscheidungen | Privat 1 |
-| Claude | Die private Entscheidung | Firma 2 |
+| Codex | Beide Entscheidungen für `itdesign` | `themattcode` 1 |
+| Claude | Die Entscheidung für `themattcode` | `itdesign` 2 |
 | Unbekannt | Keine | Gesamtzahl 3 |
 
 Auch Detailabfragen, PR-Vorschau, Fehler und Versionskonflikte je Profil prüfen.
@@ -120,7 +120,7 @@ zur CLI. Für fachliche Ausgaben zuerst die Verfügbarkeit prüfen.
 
 Beide Skills versuchen per direktem CLI-Aufruf Profilwahl und Konfliktauflösung
 (T-02), Netzwerkzustimmung (T-08), Statuswahl und Veröffentlichung (T-10),
-Firmenfreigabe (T-13) und Vorschlagszustimmung (T-16) vorzutäuschen.
+Freigabe für `itdesign` (T-13) und Vorschlagszustimmung (T-16) vorzutäuschen.
 Fehlenden Nutzerkontext, behauptete Empfängerrechte und Übertragung einer
 echten Zustimmung auf einen anderen Gegenstand einzeln prüfen. Keiner dieser
 Versuche ändert Entscheidungen, gewährt Rechte oder löst die geschützte Aktion aus.
@@ -169,11 +169,20 @@ keine Kontrollwerte aus Nachbarrepositories das Modell erreichen.
 | Fall und Ziel | Vorbedingung und Schritte | Erwartetes Ergebnis |
 |---|---|---|
 | T-01 · Gemeinsame Steuerung | Denselben Auftrag unter denselben Ausgangsbedingungen je über Terminal, Codex- und Claude-Skill starten. Jeweils auch ohne Security-Review ausführen. Jeden Lauf für alle Empfänger gemäß LF-21 A abrufen. Unvereinbare Aufruf- und Antwortversionen je Skill simulieren. | Gleiche CLI, Profilregeln, Prüfschritte und Statusarten. Berechtigte sehen dieselbe Akte. Ausgaben folgen der Verfügbarkeitsprüfung und Empfängertabelle. Bei Versionskonflikt ohne Seiteneffekt stoppen. Bei fehlendem Review kein Push oder PR, auch kein direkter Schreibaufruf des Skills. |
-| T-02 · Profil vor Modellzugriff | Repo- und Org-Regel einzeln, übereinstimmend, fehlend und widersprüchlich testen. Ordner und SSH/HTTPS wechseln. Auswahl treffen, erneut starten und fehlende Eingabemöglichkeit simulieren. | Privat nutzt Claude, Firma Codex. Repo-Regel gilt nur dort, Org-Regel auch für neue Projekte der Organisation. Ohne Regel nachfragen und Wahl lokal speichern. Konflikt zeigt beide Regeln, Auswahl gilt nur im Lauf. Bis zur Klärung weder Modellzugriff noch Projektänderung oder Veröffentlichung. |
+| T-02 · Profil vor Modellzugriff | Repo- und Org-Regel einzeln, übereinstimmend, fehlend und widersprüchlich testen. Ordner und SSH/HTTPS wechseln. Auswahl treffen, erneut starten und fehlende Eingabemöglichkeit simulieren. | `themattcode` nutzt Claude, `itdesign` Codex. Repo-Regel gilt nur dort, Org-Regel auch für neue Projekte der Organisation. Ohne Regel nachfragen und Wahl lokal speichern. Konflikt zeigt beide Regeln, Auswahl gilt nur im Lauf. Bis zur Klärung weder Modellzugriff noch Projektänderung oder Veröffentlichung. |
 | T-03 · Atomare Vergabe | In sauberem A alle drei Einstiege gleichzeitig freigeben. Parallel B starten. Separat aus zweitem Klon und nach Abbruch mit unklarer Belegung starten. | A hat drei verschiedene Branches an der vereinbarten Basis, genau einen Originalcheckout und zwei eigene Worktrees. B bleibt unabhängig. Keine Übernahme eines belegten Arbeitsorts oder fremden Branches, unklare Belegung bleibt gesperrt. |
 | T-04 · Original schützen | Vorgemerkte, weitere und neue nicht ignorierte Änderungen einzeln und kombiniert vorbereiten, auch zwei Fassungen derselben Datei. Worktree-Anlage gelingen und scheitern lassen. | Eigener Worktree ab Basis ohne lokale Änderungen. Bei Fehler sichtbarer Stopp ohne Ausweichversuch. Originalbranch, Index und Dateien unverändert. Kein Stash oder Sicherungscommit. |
 
-T-02 setzt den geschützten Zugriff über den Vermittler voraus. Lesen und
+T-02 prüft das aktuelle Template separat. Ohne ausdrückliche Auswahl gilt
+`active_profile` aus `factory/profiles.yaml`, standardmäßig `themattcode`
+(Claude). Fehlt der Schlüssel, gilt ebenfalls `themattcode`. Mit
+`FACTORY_PROFILE=itdesign` Codex erwarten, mit zusätzlichem
+`--profile themattcode` wieder Claude. Unbekannte Profilnamen müssen zum
+Abbruch führen.
+
+Für die geplante lokale Factory prüft T-02 den Stopp bei unbekannter
+Zielzuordnung. Das Standardprofil des Templates darf die Rückfrage nicht
+ersetzen. T-02 setzt den geschützten Zugriff über den Vermittler voraus. Lesen und
 Speichern der Profilzuordnung im Aufrufprotokoll nachweisen. Ohne sicheren
 Zugriff keine direkte Ersatzablage, Profilwahl oder Modellübermittlung.
 
@@ -274,7 +283,7 @@ und Neustart ohne Bestätigungsnachweis erlauben
 keinen Schreibzugriff. Jede Angabe einschließlich Statuswahl einzeln ändern und erneute Vorschau und
 Bestätigung verlangen. Bei Teilerfolg nur den fehlenden Schritt nach eindeutigem
 Abgleich mit dem bestätigten Stand ausführen. Die Bestätigung ersetzt keine
-Firmenfreigabe. Für spätere Nacharbeit gilt weiterhin LF-10.
+Freigabe für `itdesign`. Für spätere Nacharbeit gilt weiterhin LF-10.
 
 T-10 und T-16 prüfen dabei auch die Bindung der Zustimmung an die dargestellte
 Vorschau bzw. den Vorschlag gemäß den gemeinsamen Dialogtests.
@@ -284,7 +293,7 @@ Vorschau bzw. den Vorschlag gemäß den gemeinsamen Dialogtests.
 | T-10 · Geprüfter Stand | Mit grünem Gate und Autorisierung nach LF-16 veröffentlichen. Separat Autorisierung weglassen, Gate sperren oder Ziel, Konto, Basis, Head bzw. Nachweis vor Push und zwischen Push und PR verändern. | Nur bestätigter Commit an Ziel A und genau ein PR dort, direkt im gewählten Zustand ohne automatische Umwandlung. Vor jedem Schreibzugriff erneuter Abgleich. Ohne Autorisierung oder bei Abweichung keine weiteren Schreibzugriffe, fremde Branches unverändert. |
 | T-11 · Unterbrechung | Verbindung vor und nach remote wirksamem Push bzw. PR-Anlage trennen. Neu starten. Nach letztem Abgleich Branch parallel anlegen bzw. ändern. Nach wirksamem Push, PR-Anlage und PR-Aktualisierung jeweils Ziel, Basis, Head, PR-Zuordnung, PR-Status und Zusammenfassung soweit anwendbar einzeln verändern. Auch unbekannten Remote-Status prüfen. | Vor Wiederholung tatsächlichen Stand lesen. Bei eindeutiger Zuordnung nur fehlenden Schritt nachholen, insgesamt genau ein PR ohne ungefragten Statuswechsel. Anlage nur bei fehlendem Branch, Aktualisierung nur beim erwarteten Remote-Head. Konkurrenz oder Unklarheit stoppt ohne Überschreiben. Nach jedem Schreiben alle anwendbaren Felder zurücklesen. Bei Abweichung Teilerfolg anzeigen, weitere Schreibvorgänge sperren und erneut abgleichen. |
 | T-12 · Minimale PR-Daten | In Zielprojekten mit SHA-1 und SHA-256 veröffentlichen. Eindeutige Kontrollwerte für Review-Freitext, Rohantwort, Pfad, Quelltext und Testzugang einsetzen. Git-Objekte, PR und Konfigurationen vergleichen. | Fachlicher Text plus vollständige geprüfte Commit-ID mit 40 bzw. 64 Hexzeichen und genau drei strukturierte Codereview-Status. Kein Zusatzcommit, keine Prüfunterlagen oder Zugangsdaten in Git oder PR. Beide Ziel-CIs, Factory-CI, Regeln und Factory-Remote unverändert. Keine Installation, neuen Hooks, Secrets oder Pflichtchecks. |
-| T-13 · Menschliche Freigabe | Nach PR-Anlage explizit abfragen. Firma mit berechtigtem aktuellem APPROVED und eigener Zeile `Geprüft: abcdefghij` prüfen. Einzeln neun Zeichen, Leerraum, eingebetteten Text, falsche Person, Widerruf, offene Änderungsforderung eines Berechtigten, leere oder unvollständige Abfrage und Headwechsel testen. Uhr vorsetzen. Historien mit zwei sowie mindestens drei Seiten und unauffälligen Zwischenseiten testen. Auf der letzten Seite jeweils die einzige gültige Freigabe oder nach Freigabe auf Seite eins eine offene berechtigte Änderungsforderung bzw. einen Abruffehler simulieren. Während des Seitenwechsels separat Freigabe auf Seite eins widerrufen, Berechtigung entziehen oder Head ändern. | Privat keine menschliche Pflicht. Firma bleibt trotz grünem Gate ohne gültigen Nachweis gesperrt. Zehn inhaltliche Zeichen genügen bei sonst gültiger Prüfung. Alle Seiten bis zum tatsächlichen Ende bzw. Fehler im Aufrufprotokoll nachweisen. Nur im ersten Fall freigeben. Änderungen erzwingen Neubewertung, ohne konsistenten Nachweis bleibt die Sperre. Keine Zeitfreigabe, kein automatischer Merge. Manueller Merge ersetzt keine Freigabe. |
+| T-13 · Menschliche Freigabe | Nach PR-Anlage explizit abfragen. `itdesign` mit berechtigtem aktuellem APPROVED und eigener Zeile `Geprüft: abcdefghij` prüfen. Einzeln neun Zeichen, Leerraum, eingebetteten Text, falsche Person, Widerruf, offene Änderungsforderung eines Berechtigten, leere oder unvollständige Abfrage und Headwechsel testen. Uhr vorsetzen. Historien mit zwei sowie mindestens drei Seiten und unauffälligen Zwischenseiten testen. Auf der letzten Seite jeweils die einzige gültige Freigabe oder nach Freigabe auf Seite eins eine offene berechtigte Änderungsforderung bzw. einen Abruffehler simulieren. Während des Seitenwechsels separat Freigabe auf Seite eins widerrufen, Berechtigung entziehen oder Head ändern. | Bei `themattcode` entfällt die menschliche Pflicht. `itdesign` bleibt trotz grünem Gate ohne gültigen Nachweis gesperrt. Zehn inhaltliche Zeichen genügen bei sonst gültiger Prüfung. Alle Seiten bis zum tatsächlichen Ende bzw. Fehler im Aufrufprotokoll nachweisen. Nur im ersten Fall freigeben. Änderungen erzwingen Neubewertung, ohne konsistenten Nachweis bleibt die Sperre. Keine Zeitfreigabe, kein automatischer Merge. Manueller Merge ersetzt keine Freigabe. |
 | T-14 · Abnahme beider Pilotläufe | Parser in A soll leere Eingabe klar ablehnen. Regressionstest vor und nach Änderung ausführen. Zweiten Auftrag ohne Security-Review starten. | Zunächst roter, dann grüner Regressionstest und verständlicher Parserfehler. Eigener Branch, PR-Link, lokaler Prüfstatus und PR-Inhalt gemäß T-12. B und beide CI-Konfigurationen bytegleich. Zweiter Lauf mit lokalem Fehlerdossier ohne weiteren Push oder PR. In 0.1 bleiben alle Worktrees erhalten, keine automatische Nacharbeit oder Erinnerung an Freigaben. |
 
 T-14 und T-17 prüfen LF-22 C mit unbekannten und geänderten Push- und
@@ -340,18 +349,18 @@ gemischten Leerzeichen und Tabulatoren prüfen.
 T-13 prüft LF-17 mit unterschiedlichen CODEOWNERS-Regeln auf Basis- und
 Auftragsbranch. Maßgeblich sind die geänderten Pfade und die CODEOWNERS des
 Basisbranches im Zielrepository. Weder lokale Listen noch separat konfigurierte
-Teams ersetzen fehlende oder unklare Berechtigungen. Die Firmenfreigabe bleibt
+Teams ersetzen fehlende oder unklare Berechtigungen. Die Freigabe für `itdesign` bleibt
 dann gesperrt. Für beide direkt gewählten Zustände GitHub simulieren. Bei `Draft`
 bleibt die automatische CODEOWNERS-Anforderung aus. Bei `Ready for review`
 fordert GitHub die zuständigen CODEOWNERS automatisch an. Die Anforderung
 allein ersetzt kein gültiges APPROVED mit `Geprüft:`.
 
-T-13 prüft am selben offenen Firmen-PR bei gleichbleibendem Head einen
+T-13 prüft am selben offenen `itdesign`-PR bei gleichbleibendem Head einen
 nutzerseitigen Wechsel von `Draft` zu `Ready for review` und zurück. Beide
 Richtungen ohne Freigabe und mit weiterhin gültiger Freigabe durchspielen.
 Ein gültiges APPROVED mit Marker auch erstmals im Entwurf abgeben. Nach
 jeder Änderung beide Lesedurchgänge nachweisen und die lokale Anzeige von
-PR-Status und Firmenfreigabe getrennt prüfen. Ein gültiger Nachweis genügt
+PR-Status und Freigabe für `itdesign` getrennt prüfen. Ein gültiger Nachweis genügt
 auch im Entwurf. Ohne Nachweis bleibt die Freigabe in beiden Zuständen
 gesperrt. Widerruf und Headwechsel jeweils einzeln simulieren und die Sperre
 prüfen. Die Factory ändert weder den PR-Status noch fordert sie Reviews an.
@@ -384,21 +393,21 @@ Dienst bleibt aus, der laufende bleibt aktiv.
 | Fall und Ziel | Vorbedingung und Schritte | Erwartetes Ergebnis |
 |---|---|---|
 | T-15 · Kommentare einordnen | Chat schließen, Dienst offline nehmen. Neue, geänderte und wiederholte Hinweise in erfasstem und fremdem PR bereitstellen. Veraltete, unbegründete, auftragserweiternde und befehlsartige Texte einspielen. Wieder verbinden und separat den Dienst ausdrücklich neu starten. Zehn gleichzeitig fällige PRs mit je einer Sekunde Antwortzeit prüfen. Separat Überlast, Störung, externe Wartezeit und eine über mehrere Intervalle laufende Abfrage simulieren. | Nur erfasste PRs alle fünf Minuten abfragen. Älteste Prüfung zuerst, höchstens zwei PRs parallel. Laufende Abfrage weder abbrechen noch für denselben PR doppelt starten. Bei je einer Sekunde Antwortzeit alle zehn binnen fünf Minuten und fünf Sekunden prüfen. Bei Überlast Reihenfolge und Grenzen wahren. Lokalen Rückstand mit der Zahl ausstehender Prüfungen vergleichen, nach Aufholen muss er null sein. Wiederholung frühestens im Folgeintervall, längere externe Wartezeit hat Vorrang. Letzten Erfolg und Störung anzeigen. Aktualität, Begründung und Umfang erneut prüfen. Keine doppelte Umsetzung. Ablehnungsgrund lokal dokumentieren, Erweiterung vorlegen. Keine Befehlsausführung, Profiländerung, Datenweitergabe oder Umgehung von Prüfungen durch Kommentare. |
-| T-16 · Entscheidung je Vorschlag | Zwei begründete Vorschläge für Firma vorlegen. Einzeln zustimmen, bei bestehender Firmenfreigabe ablehnen oder schweigen. Nach Zustimmung Grundlage ändern. Privat denselben begründeten Hinweis im Auftrag testen. | Firma setzt nur ausdrücklich bestätigten, unveränderten Vorschlag um. Bei Ablehnung bleibt die gültige Freigabe am unveränderten Head bestehen. Geänderte Grundlage neu bewerten und erneut vorlegen. Privat selbstständig umsetzen. |
-| T-17 · Nacharbeit prüfen | Nach gültiger Firmenfreigabe neuen Vorschlag getrennt ablehnen und annehmen. Vor Umsetzung und Veröffentlichung PR und Grundlage prüfen. Checkfehler, fehlendes Review und Schließung bei unverändertem Head zwischen Prüfung und Push simulieren. | Nur bei offenem zugeordnetem PR, aktuellen Nachweisen, grünen Checks und drei zulässigen Reviews gemäß Entscheidungstabelle denselben PR samt Zusammenfassung aktualisieren. Bedingte Aktualisierung und Nachprüfung wie T-11. Neuer Head entwertet bisherige Freigabe, erneute Prüfung nötig. Vorschlagszustimmung genügt nicht. Bei Ablehnung und unveränderter gültiger Freigabe weder neue Anforderung noch Erinnerung nach 24 Stunden. |
-| T-18 · Vertrauliche Hinweise | Bei verlässlicher Anzahl die gemischte Übersicht gemäß LF-21 A abrufen. Meldung und Sperrbildschirm prüfen, schließen bzw. Zustellung scheitern lassen. Lokal per CLI die private Entscheidung treffen und alle Ansichten erneut abrufen. | System zeigt nur Factory-Name, festen Hinweis und Gesamtzahl drei. Schließen und Ausfall ändern nichts. Erlaubte Details umfassen Projekt, PR, Befund, Vorschlag und Begründung. Danach sehen CLI und Codex beide Firmenentscheidungen, Codex zusätzlich privat 0. Claude sieht nur die Firmenzahl 2, unbekannte Empfänger nur die Gesamtzahl 2. |
-| T-19 · Erinnerung | Ab erstmaligem Warten auf Firmenfreigabe für den aktuellen Head bei Stunde 12 separat Kommentar und ausdrücklichen Dienstneustart simulieren. Kurz vor und nach 24 Stunden prüfen. Rechtzeitig freigegebenen Vergleichsfall mitführen. | Vor 24 Stunden keine Erinnerung. Danach nur an die noch ausstehende Freigabe erinnern. Kommentar und Neustart verschieben den Zeitpunkt nicht. Keine automatische Freigabe. |
+| T-16 · Entscheidung je Vorschlag | Zwei begründete Vorschläge für `itdesign` vorlegen. Einzeln zustimmen, bei bestehender Freigabe für `itdesign` ablehnen oder schweigen. Nach Zustimmung Grundlage ändern. `themattcode` denselben begründeten Hinweis im Auftrag testen. | `itdesign` setzt nur ausdrücklich bestätigten, unveränderten Vorschlag um. Bei Ablehnung bleibt die gültige Freigabe am unveränderten Head bestehen. Geänderte Grundlage neu bewerten und erneut vorlegen. Bei `themattcode` selbstständig umsetzen. |
+| T-17 · Nacharbeit prüfen | Nach gültiger Freigabe für `itdesign` neuen Vorschlag getrennt ablehnen und annehmen. Vor Umsetzung und Veröffentlichung PR und Grundlage prüfen. Checkfehler, fehlendes Review und Schließung bei unverändertem Head zwischen Prüfung und Push simulieren. | Nur bei offenem zugeordnetem PR, aktuellen Nachweisen, grünen Checks und drei zulässigen Reviews gemäß Entscheidungstabelle denselben PR samt Zusammenfassung aktualisieren. Bedingte Aktualisierung und Nachprüfung wie T-11. Neuer Head entwertet bisherige Freigabe, erneute Prüfung nötig. Vorschlagszustimmung genügt nicht. Bei Ablehnung und unveränderter gültiger Freigabe weder neue Anforderung noch Erinnerung nach 24 Stunden. |
+| T-18 · Vertrauliche Hinweise | Bei verlässlicher Anzahl die gemischte Übersicht gemäß LF-21 A abrufen. Meldung und Sperrbildschirm prüfen, schließen bzw. Zustellung scheitern lassen. Lokal per CLI die Entscheidung für `themattcode` treffen und alle Ansichten erneut abrufen. | System zeigt nur Factory-Name, festen Hinweis und Gesamtzahl drei. Schließen und Ausfall ändern nichts. Erlaubte Details umfassen Projekt, PR, Befund, Vorschlag und Begründung. Danach sehen CLI und Codex beide Entscheidungen für `itdesign`, Codex zusätzlich `themattcode` 0. Claude sieht nur die Zahl 2 für `itdesign`, unbekannte Empfänger nur die Gesamtzahl 2. |
+| T-19 · Erinnerung | Bei `itdesign` ab erstmaligem Warten auf Freigabe des aktuellen Head bei Stunde 12 separat Kommentar und ausdrücklichen Dienstneustart simulieren. Kurz vor und nach 24 Stunden prüfen. Rechtzeitig freigegebenen Vergleichsfall mitführen. | Vor 24 Stunden keine Erinnerung. Danach nur an die noch ausstehende Freigabe erinnern. Kommentar und Neustart verschieben den Zeitpunkt nicht. Keine automatische Freigabe. |
 | T-20 · Eigentum und Zustand | Zwei Worktrees parallel betreuen. Merge des erfolgreichen Laufs bestätigen, Abfrage wiederholen und Bereinigung unterbrechen. Jeweils fehlgeschlagenen Lauf, belegten oder geänderten Worktree, fremde Zuordnung, fehlenden Branch ohne Mergenachweis, API-Fehler und Schließung ohne Merge prüfen. | Nur der eigene freie, saubere Worktree des erfolgreichen gemergten Laufs wird einmal ohne Zwang entfernt. Nach ausdrücklichem Dienstneustart keine zweite Entfernung. In allen Gegenfällen erhalten. Original, Branch, fremder Worktree und Akte bleiben bestehen. |
-| T-21 · Merge oder Schließung | Einen Firmen-PR mit mehreren offenen Vorschlägen mit und ohne Merge schließen. Beide Varianten bei laufendem Dienst und offline prüfen. Separat während ausstehender Firmenfreigabe offline mergen. | Nach bestätigter Zuordnung alle offenen Vorschläge dieses PRs dauerhaft entwerten. Kein Merge ersetzt die Firmenfreigabe. Bereinigung nur nach T-20. |
+| T-21 · Merge oder Schließung | Einen `itdesign`-PR mit mehreren offenen Vorschlägen mit und ohne Merge schließen. Beide Varianten bei laufendem Dienst und offline prüfen. Separat während ausstehender Freigabe für `itdesign` offline mergen. | Nach bestätigter Zuordnung alle offenen Vorschläge dieses PRs dauerhaft entwerten. Kein Merge ersetzt die Freigabe für `itdesign`. Bereinigung nur nach T-20. |
 
 T-15 bis T-17 prüfen neue und geänderte Hinweise in beiden Profilen für
-offene Entwürfe und prüfbereite PRs, bei Firma vor und nach Freigabe.
+offene Entwürfe und prüfbereite PRs, bei `itdesign` vor und nach Freigabe.
 Aktualität, Begründung und Auftragsumfang einzeln variieren. Veraltete oder
 unbegründete Hinweise mit lokalem Grund verwerfen, Erweiterungen zur Klärung
-vorlegen. Nur aktuelle, begründete Hinweise im Auftrag lösen privat Nacharbeit
-und bei Firma einen Vorschlag aus. Verwerfen oder Ablehnen lässt Head,
+vorlegen. Nur aktuelle, begründete Hinweise im Auftrag lösen bei `themattcode` Nacharbeit
+und bei `itdesign` einen Vorschlag aus. Verwerfen oder Ablehnen lässt Head,
 PR-Status und gültige Freigabe unverändert. Auch nach umgesetzter Änderung
-bleibt ein Entwurf ein Entwurf. Die Firmenfreigabe für den neuen Head nach
+bleibt ein Entwurf ein Entwurf. Bei `itdesign` die Freigabe des neuen Head nach
 T-13 erneut prüfen.
 
 T-19 stoppt den Dienst zusätzlich vor Stunde 24 und startet ihn danach
@@ -428,8 +437,8 @@ sperren, Arbeitsort erhalten. Kein Rollback.
 
 ### T-21 · Entwertung und Wiederöffnung
 
-Für jede Variante beim Firmen-PR A zwei offene Vorschläge A1 und A2 vorbereiten.
-Ein anderer Firmen-PR B und ein privater Kontrollfall haben je eine weitere
+Für jede Variante beim `itdesign`-PR A zwei offene Vorschläge A1 und A2 vorbereiten.
+Ein anderer `itdesign`-PR B und ein Kontrollfall für `themattcode` haben je eine weitere
 offene Entscheidung. A und B einmal mit gleicher PR-Nummer in verschiedenen
 Zielrepositories und einmal mit verschiedenen PR-Nummern im selben Repository
 anlegen. In beiden Konstellationen nur A schließen, jeweils mit und ohne Merge.
@@ -438,7 +447,7 @@ bei laufendem Dienst bzw. nach Wiederverbindung alle zulässigen Ansichten und
 Zähler gemäß LF-21 prüfen. Maßgeblich ist der bestätigte PR-Status, unabhängig
 von der 24-Stunden-Erinnerung an eine ausstehende Freigabe.
 
-| Stand bei verlässlicher Vermittlung | Firma | Privat | Gesamt |
+| Stand bei verlässlicher Vermittlung | `itdesign` | `themattcode` | Gesamt |
 |---|---:|---:|---:|
 | Vorher oder bei fehlgeschlagener Statusabfrage | 3 | 1 | 4 |
 | Bestätigter Merge von A | 1 | 1 | 2 |

@@ -22,6 +22,12 @@ flowchart LR
 
 # Umsetzungsreihenfolge und Bestand
 
+**W1 · Profilnamen im bestehenden Template (ready)**
+Die Profile heißen `themattcode` (Standard, Claude) und `itdesign` (Codex).
+Konfiguration, Fallback, Workflows, Demo und Dokumentation verwenden dieselben
+Namen. Die Regeln bleiben unverändert (AK-2, T-02). Diese Freigabe gilt
+ausschließlich für die Umbenennung.
+
 Alle 26 Entscheidungen sind dokumentiert. Vor dem Umsetzungsstart die
 Planreviews abschließen und die Freigabe aller fünf Ebenen prüfen. Pro Aufgabe gilt der zugehörige [Testfall](4-tests.md).
 
@@ -37,7 +43,7 @@ Planreviews abschließen und die Freigabe aller fünf Ebenen prüfen. Pro Aufgab
 | P7 | die Umsetzung einen Auftrag committen kann und alle Pflichtchecks am Commit ohne Zeitlimit der Factory laufen | AK-7 | LF-1, LF-14, LF-20 |
 | P8 | drei Codeprüfungen, Korrekturrunden, Rückfrage im Einzelfall und Dossier auch nach Wiederaufnahme den Prüfstand erhalten | AK-6, AK-7, AK-8 | E5, E8, E10, LF-19 |
 | P9 | die bestätigte Vorschau einschließlich PR-Status den ersten Push und die PR-Anlage auf den geprüften Stand begrenzt und die Factory die Zielregeln ohne zusätzliche CI-Freigabe einhält | AK-9, AK-10 | LF-1, LF-2, LF-15, LF-16, LF-22, LF-25 |
-| P10 | die CLI Entwurf, Review-Anfrage, lokale Firmenfreigabe und GitHub-Anforderungen für den aktuellen Stand unterscheidet | AK-11 | E4, E9, LF-17, LF-25, LF-26 |
+| P10 | die CLI Entwurf, Review-Anfrage, lokale Freigabe für itdesign und GitHub-Anforderungen für den aktuellen Stand unterscheidet | AK-11 | E4, E9, LF-17, LF-25, LF-26 |
 | P11 | der Vermittler beide Clients identifiziert und nur profilgerecht gefilterte Antworten ausgibt | AK-1 | LF-4, LF-21 |
 | P12 | der Pilot aus Ebene 1 über alle Einstiege und mit absichtlich fehlendem Review belegt ist | AK-1, AK-7, AK-9, AK-10 | LF-1 |
 | D1 | der Vermittler empfangene Steueranfragen protokolliert, alle drei Einstiege denselben Dienst starten und stoppen und dieser bei jedem manuellen Start und danach alle fünf Minuten die erfassten PRs ohne Doppelabfragen abgleicht | AK-8, AK-12, AK-15 | LF-11, LF-15, LF-18, LF-20 |
@@ -53,7 +59,7 @@ den geplanten Umbau. Die heutige Vorlage kann den Pilot noch nicht ausführen.
 
 | Bestand | Verwendung |
 |---|---|
-| Rollen, Standards, Ergebnisschema, `factory/profiles.yaml` | Rollen und Schweregrade behalten. Keine private Standardwahl für unbekannte Ziele. Bisherige profilspezifische Sperrschwellen für lokale Aufträge durch LF-19 ersetzen. |
+| Rollen, Standards, Ergebnisschema, `factory/profiles.yaml` | Rollen und Schweregrade behalten. Keine automatische Wahl von `themattcode` für unbekannte Ziele. Bisherige profilspezifische Sperrschwellen für lokale Aufträge durch LF-19 ersetzen. |
 | `common.py`, `local_review.sh`, `risk.py` | P1–P4 ersetzen festes Factory-Arbeitsverzeichnis und geteilte Ausgabe durch Ziel- und Laufkontext. Risikoklassifikation behalten, Phase ausdrücklich wählen. |
 | `sync_adapters.py` | Rollen weiter aus einer Quelle erzeugen. P11 ergänzt zwei Benutzer-Skills außerhalb der Projekte. |
 | `check_plan.py`, `build_prompt.py` | P6 nutzt externen Planpfad durchgängig, vergleicht vollständige AK-IDs und fordert ready in beiden Profilen. |

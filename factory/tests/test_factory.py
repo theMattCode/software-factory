@@ -13,8 +13,29 @@ from mermaid_diff import diff_flowchart, diff_markdown, parse
 from risk import classify
 
 CFG = load_config()
-PRIVAT = active_profile(CFG, "privat")
-FIRMA = active_profile(CFG, "firma")
+THEMATTCODE = active_profile(CFG, "themattcode")
+ITDESIGN = active_profile(CFG, "itdesign")
+
+
+def test_template_profile_selection(monkeypatch):
+    monkeypatch.delenv("FACTORY_PROFILE", raising=False)
+    assert CFG["active_profile"] == "themattcode"
+    assert active_profile(CFG) == THEMATTCODE
+    assert active_profile({**CFG, "active_profile": "itdesign"}) == ITDESIGN
+    without_default = CFG.copy()
+    del without_default["active_profile"]
+    assert active_profile(without_default) == THEMATTCODE
+    assert THEMATTCODE["engine"] == "claude"
+    assert ITDESIGN["engine"] == "codex"
+
+    monkeypatch.setenv("FACTORY_PROFILE", "itdesign")
+    assert active_profile(CFG) == ITDESIGN
+    assert active_profile(CFG, "themattcode") == THEMATTCODE
+    with pytest.raises(SystemExit, match="Unbekanntes Profil: unbekannt"):
+        active_profile(CFG, "unbekannt")
+    monkeypatch.setenv("FACTORY_PROFILE", "unbekannt")
+    with pytest.raises(SystemExit, match="Unbekanntes Profil: unbekannt"):
+        active_profile(CFG)
 
 
 def result(reviewer, *findings, verdict="pass"):
@@ -111,26 +132,26 @@ ALL = ["architecture", "security", "quality"]
 
 def test_gate_pass():
     res = {r: result(r) for r in ALL}
-    assert evaluate(res, PRIVAT, ALL, [])["status"] == "pass"
+    assert evaluate(res, THEMATTCODE, ALL, [])["status"] == "pass"
 
 
 def test_gate_missing_reviewer_fails():
     res = {r: result(r) for r in ALL[:2]}
-    assert evaluate(res, PRIVAT, ALL, [])["status"] == "fail"
+    assert evaluate(res, THEMATTCODE, ALL, [])["status"] == "fail"
 
 
-def test_major_blocks_only_in_firma():
+def test_major_blocks_only_in_itdesign():
     res = {r: result(r) for r in ALL}
     res["quality"] = result("quality", finding("quality-1", "major"), verdict="fail")
-    assert evaluate(res, PRIVAT, ALL, [])["status"] == "pass"
-    assert evaluate(res, FIRMA, ALL, [])["status"] == "fail"
+    assert evaluate(res, THEMATTCODE, ALL, [])["status"] == "pass"
+    assert evaluate(res, ITDESIGN, ALL, [])["status"] == "fail"
 
 
 def test_acceptance_unblocks_and_flags_blocker_override():
     res = {r: result(r) for r in ALL}
     res["security"] = result("security", finding("security-1", "blocker"), verdict="fail")
     acc = [{"finding_id": "security-1", "begruendung": "intern", "akzeptiert_von": "Max"}]
-    gate = evaluate(res, FIRMA, ALL, acc)
+    gate = evaluate(res, ITDESIGN, ALL, acc)
     assert gate["status"] == "pass" and gate["blocker_override"]
 
 
@@ -138,29 +159,29 @@ def test_invalid_output_cannot_be_accepted():
     res = {r: result(r) for r in ALL}
     res["security"] = failed("security", "code", "leer")
     acc = [{"finding_id": "security-ungueltig", "begruendung": "x", "akzeptiert_von": "y"}]
-    assert evaluate(res, FIRMA, ALL, acc)["status"] == "fail"
+    assert evaluate(res, ITDESIGN, ALL, acc)["status"] == "fail"
 
 
 def test_red_checks_fail_gate():
     res = {r: result(r) for r in ALL}
-    assert evaluate(res, PRIVAT, ALL, [], checks_ok=False)["status"] == "fail"
+    assert evaluate(res, THEMATTCODE, ALL, [], checks_ok=False)["status"] == "fail"
 
 
 # ---------- Risiko ----------
 def test_risk_plan_stage_and_depth():
-    r = classify(["docs/plan/2-architektur.md"], CFG, FIRMA)
+    r = classify(["docs/plan/2-architektur.md"], CFG, ITDESIGN)
     assert r["stage"] == "plan" and r["depth"] == "full" and "architecture" in r["tags"]
 
 
 def test_risk_light_for_docs_only():
-    r = classify(["src/README.md"], CFG, FIRMA)
+    r = classify(["src/README.md"], CFG, ITDESIGN)
     assert r["depth"] == "light" and r["stage"] == "code"
 
 
 def test_human_review_modes():
-    assert classify(["src/a.py"], CFG, PRIVAT)["human_review"] is False
-    assert classify(["src/a.py"], CFG, FIRMA)["human_review"] is True
-    optin = {**FIRMA, "human_review": "opt-in"}
+    assert classify(["src/a.py"], CFG, THEMATTCODE)["human_review"] is False
+    assert classify(["src/a.py"], CFG, ITDESIGN)["human_review"] is True
+    optin = {**ITDESIGN, "human_review": "opt-in"}
     assert classify(["src/a.py"], CFG, optin)["human_review"] is False
     assert classify(["src/a.py"], CFG, optin, ["factory:human-review"])["human_review"] is True
     assert classify(["src/auth/login.py"], CFG, optin)["human_review"] is True

@@ -19,18 +19,18 @@ Entwickler wählen ein bestehendes GitHub-Projekt und beschreiben eine Änderung
 Die lokale Factory plant, implementiert und prüft sie. Das Projektteam erhält
 einen PR, der den geprüften Stand benennt. Die Verantwortung für CI, Branchregeln
 und Merge bleibt beim Projektteam. Der Auftraggeber entscheidet über Konflikte,
-Umfang und geschäftliche Nacharbeit. Berechtigte Personen geben Firmenänderungen frei.
+Umfang und Nacharbeit für `itdesign`. Berechtigte Personen geben Änderungen für `itdesign` frei.
 
 ## Vorgeschlagene Lieferfolge
 
 1. **0.1 · Einen Auftrag bis zum Pull Request führen.** Terminal, Codex und Claude
    starten denselben lokalen Ablauf. Er endet mit PR-Link und lokalem Prüfstatus
-   oder einem nachvollziehbaren Stopp. Die Firmenfreigabe lässt sich danach
+   oder einem nachvollziehbaren Stopp. Die Freigabe für itdesign lässt sich danach
    explizit abfragen. Alle Worktrees bleiben in dieser Version erhalten.
 2. **0.2 · Offene PRs weiterbetreuen.** Der über CLI oder Chat gestartete Dienst verarbeitet Kommentare,
    überwacht ausstehende Freigaben, meldet Entscheidungen und räumt nach Merge auf.
    Bis dahin läuft keine unbeaufsichtigte Nacharbeit oder automatische Eskalation.
-   Der Firmenpilot darf daher keine produktive Freigabe erteilen.
+   Der Pilot für `itdesign` darf daher keine produktive Freigabe erteilen.
 
 ## Pilot für 0.1
 

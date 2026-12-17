@@ -6,8 +6,8 @@ flowchart TD
   available -->|Nein| error[Nur neutrale lokale Störungsmeldung]
   available -->|Ja| filter{Empfänger lokal nachgewiesen?}
   filter -->|Interaktiver Nutzer| cli[CLI · Alle Details]
-  filter -->|Codex| codex[Firma · Details und Anzahl privater Entscheidungen]
-  filter -->|Claude| claude[Privat · Details und Anzahl geschäftlicher Entscheidungen]
+  filter -->|Codex| codex[itdesign · Details und Anzahl für themattcode]
+  filter -->|Claude| claude[themattcode · Details und Anzahl für itdesign]
   filter -->|Unklar| count[Nur Gesamtzahl offener Entscheidungen]
 ```
 
@@ -18,7 +18,7 @@ Am 17.12.2026 vom Auftraggeber entschieden. Siehe [LF-21](../plan/offene-fragen.
 Die Factory nutzt die [lokale Profilzuordnung](0007-profilzuordnung.md)
 und prüft vor jeder Ausgabe, wer sie erhält. Die lokale CLI zeigt dem
 interaktiven Nutzer die vollständige Übersicht. Codex erhält Details aus
-dem Profil `firma`, Claude aus `privat`. Vom jeweils anderen Profil erscheint
+dem Profil `itdesign`, Claude aus `themattcode`. Vom jeweils anderen Profil erscheint
 ausschließlich die Anzahl offener Entscheidungen über alle Projekte hinweg.
 Eine Einzelfreigabe im Chat ist nicht vorgesehen.
 
@@ -26,13 +26,13 @@ Diese Sichten setzen einen erreichbaren, authentischen Vermittler mit
 verlässlichem aktuellem Stand voraus. Bei [Ausfall](0019-vermittler.md)
 gilt für alle Empfänger ausschließlich die neutrale lokale Störungsmeldung.
 
-Beispiel mit zwei geschäftlichen und drei privaten Entscheidungen
+Beispiel mit zwei Entscheidungen für `itdesign` und drei für `themattcode`
 
 | Empfänger | Sichtbare Details | Zusätzliche Angabe |
 |---|---|---|
 | Nutzer in der lokalen CLI | Alle fünf Entscheidungen | – |
-| Codex | Zwei geschäftliche Entscheidungen | Drei weitere offen |
-| Claude | Drei private Entscheidungen | Zwei weitere offen |
+| Codex | Zwei Entscheidungen für `itdesign` | Drei weitere offen |
+| Claude | Drei Entscheidungen für `themattcode` | Zwei weitere offen |
 | Unbekannter Empfänger | Keine | Fünf offen |
 
 ## Grenzen

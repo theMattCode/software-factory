@@ -31,8 +31,8 @@ stateDiagram-v2
   Bewertung --> PR: Unbegründet oder veraltet, Grund festhalten
   Bewertung --> Einzelfall: Außerhalb des Auftrags
   Bewertung --> Profil: Aktuell, begründet und im Auftrag
-  Profil --> Nacharbeit: Privat
-  Profil --> Vorschlag: Firma, eigene Entscheidung je neuem Vorschlag
+  Profil --> Nacharbeit: themattcode
+  Profil --> Vorschlag: itdesign, eigene Entscheidung je neuem Vorschlag
   Vorschlag --> Nacharbeit: Ausdrücklich zugestimmt und aktuell
   Vorschlag --> Bewertung: Grundlage geändert
   Vorschlag --> PR: Abgelehnt, bisheriger Stand bleibt
@@ -42,7 +42,7 @@ stateDiagram-v2
   PR --> Aufraeumpruefung: Merge ab 0.2
 ```
 
-## Offener PR und lokale Firmenfreigabe
+## Offener PR und lokale Freigabe für itdesign
 
 Die Factory liest bei jedem Abgleich den aktuellen GitHub-Status. Sie
 übernimmt externe Wechsel in die lokale Anzeige und ändert den Status
@@ -58,14 +58,14 @@ flowchart TD
     status -->|Draft| Entwurf[Entwurf]
     status -->|Ready for review| Bereit[Reviewbereit]
   end
-  subgraph local [Lokale Firmenfreigabe]
+  subgraph local [Lokale Freigabe für itdesign]
     proof{Gültiger Nachweis für aktuellen Head gemäß AK-11?}
     proof -->|Ja| Freigabe[Freigegeben]
     proof -->|Nein oder unklar| Warten[Freigabe offen]
   end
 ```
 
-Für Firmen-PRs sind alle vier Kombinationen möglich. Auch ein Entwurf kann
+Für PRs im Profil `itdesign` sind alle vier Kombinationen möglich. Auch ein Entwurf kann
 einen gültigen Freigabenachweis haben. Beim Wechsel in beide Richtungen
 prüft die Factory den Nachweis erneut. Bleiben Head und Nachweis gültig,
 bleibt die Freigabe erhalten. Ein neuer Head benötigt eine eigene Freigabe.
@@ -77,7 +77,7 @@ Die Anfrage allein erteilt keine Freigabe.
 ## Als Entwickler möchte ich aus jedem Einstieg sicher starten
 
 - AK-1 · CLI und beide Skills liefern für dasselbe Ziel und denselben Auftrag dieselben Profilregeln, Statusarten und eine nach LF-21 gefilterte Sicht auf dieselbe Laufakte. Im Workspace mit mehreren Checkouts schlägt die CLI das zum Auftrag passende Repo lokal vor. Bei fehlenden oder widersprüchlichen Hinweisen fragt sie nach. Vor Bestätigung von Ziel und Standardbranch weder Factory-Modellaufruf noch Änderung am Projekt. Kein Einstieg umgeht ein Gate. Inkompatible Versionen stoppen vor dem Start. Fehler nennen Schritt, Ursache und Status nur im berechtigten Kontext.
-- AK-2 · Vor dem ersten Factory-Modellaufruf greift eine eindeutige lokale Repo- oder Org-Zuordnung. Bei fehlender Zuordnung nachfragen und Auswahl speichern. Bei Konflikt beide anzeigen und nur für diesen Lauf entscheiden lassen. Bis zur Klärung kein Modellaufruf. Privat nutzt Claude, Firma Codex.
+- AK-2 · Vor dem ersten Factory-Modellaufruf greift eine eindeutige lokale Repo- oder Org-Zuordnung. Bei fehlender Zuordnung nachfragen und Auswahl speichern. Bei Konflikt beide anzeigen und nur für diesen Lauf entscheiden lassen. Bis zur Klärung kein Modellaufruf. themattcode nutzt Claude, itdesign Codex.
 - AK-3 · Drei zeitgleiche Starts im selben sauberen Repo ergeben drei Branches ab vereinbarter Basis, einen bestehenden Checkout und zwei eigene Worktrees. Gleichnamige Repos verschiedener Eigentümer bleiben unabhängig. Bei gleichzeitigem Wiederanlauf setzt höchstens ein Prozess denselben Auftrag fort.
 - AK-4 · Bei vorgemerkten, weiteren oder neuen nicht ignorierten Änderungen einen eigenen Worktree anlegen. Branch, Index und Dateien des Originals bleiben unverändert, auch bei Fehler. Kein Stash, kein Sicherungscommit, kein Ausweichen bei Fehler.
 
@@ -108,7 +108,7 @@ Die Anfrage allein erteilt keine Freigabe.
 
 - AK-9 · Nach grünem Gate in beiden Profilen Ziel, Konto, Branches, Basis, Diff, Commit und PR-Text vorlegen. In derselben Vorschau Draft oder Ready for review wählen. Erst nach ausdrücklicher Bestätigung einschließlich Auswahl den geprüften Commit pushen und genau einen PR direkt im gewählten Status anlegen. Keine automatische Statusänderung bei Wiederaufnahme. Bei geänderten Angaben erneut prüfen und bestätigen lassen. Ohne belegte Zustimmung auch nach Neustart kein Schreibzugriff. Auch zwischen Push und PR erneut prüfen. Abweichung stoppt weitere Schreibvorgänge. Wiederholung nach Verbindungsabbruch erzeugt keine Duplikate. Für Erstveröffentlichung und Nacharbeit gelten die bestehenden Zielregeln. Keine zusätzliche CI-Freigabe einholen oder abgelehnte Schreibzugriffe umgehen. Bedingtes Schreiben und anschließender Abgleich gemäß Ebene 2 sind Pflicht. Projektkonfiguration darf in keiner Git-Phase zusätzliche Rechte erhalten.
 - AK-10 · Die fachliche PR-Beschreibung enthält als Prüfzusatz nur die vollständige Commit-ID im Git-Format des Ziels und die drei strukturierten Codereview-Status. Kein Review-Freitext. Beide CI-Konfigurationen, Zielregeln und Factory-Remote bleiben unverändert.
-- AK-11 · Privat entfällt die menschliche Pflicht. Firma verlangt eine aktuelle, nicht widerrufene APPROVED-Entscheidung eines nach CODEOWNERS im Basisbranch für mindestens einen geänderten Pfad Berechtigten zum aktuellen Head mit eigener Zeile `Geprüft:` und mindestens zehn inhaltlichen Zeichen danach. GitHub fordert Code Owner erst bei Reviewbereitschaft automatisch an. Die Anfrage allein genügt nicht. Offene Änderungsforderungen Berechtigter, unklare Zuständigkeit, unvollständige Abfrage oder neuer Head sperren. Keine Zeitfreigabe, kein automatischer Merge. Die Markerzeile muss im selben APPROVED-Review stehen. Zwei vollständige Lesedurchgänge einschließlich aller Review-Seiten abgleichen. Ohne konsistenten Stand gesperrt bleiben. Ein gültiger Marker genügt für den gesamten PR. Lokale Firmenfreigabe und bestehende GitHub-Anforderungen getrennt ausweisen.
+- AK-11 · Bei `themattcode` entfällt die menschliche Pflicht. itdesign verlangt eine aktuelle, nicht widerrufene APPROVED-Entscheidung eines nach CODEOWNERS im Basisbranch für mindestens einen geänderten Pfad Berechtigten zum aktuellen Head mit eigener Zeile `Geprüft:` und mindestens zehn inhaltlichen Zeichen danach. GitHub fordert Code Owner erst bei Reviewbereitschaft automatisch an. Die Anfrage allein genügt nicht. Offene Änderungsforderungen Berechtigter, unklare Zuständigkeit, unvollständige Abfrage oder neuer Head sperren. Keine Zeitfreigabe, kein automatischer Merge. Die Markerzeile muss im selben APPROVED-Review stehen. Zwei vollständige Lesedurchgänge einschließlich aller Review-Seiten abgleichen. Ohne konsistenten Stand gesperrt bleiben. Ein gültiger Marker genügt für den gesamten PR. Lokale Freigabe für itdesign und bestehende GitHub-Anforderungen getrennt ausweisen.
   Bei einem externen Wechsel zwischen Draft und Ready for review den Status
   neu einlesen und die Freigabe unabhängig davon prüfen. Keine eigenen
   Statusänderungen oder zusätzlichen Review-Anfragen auslösen.
@@ -118,7 +118,7 @@ Die Anfrage allein erteilt keine Freigabe.
 ## Als Nutzer möchte ich begründete Nacharbeit steuern
 
 - AK-12 · Über Terminal, Codex oder Claude dieselbe Dienstinstanz ausdrücklich starten und stoppen. Das Schließen des Clients lässt sie weiterlaufen. Nach Rechnerneustart kein Autostart. Beim nächsten manuellen Start verpasste Ereignisse nachholen. Nur erfasste Factory-PRs prüfen. In beiden Profilen auch bei offenen Entwürfen neue oder geänderte Review-Kommentare auf Aktualität, Begründung und Umfang prüfen. Unveränderte nicht doppelt umsetzen. Ablehnungsgründe lokal festhalten, Umfangserweiterung vorlegen. Kommentare haben keine Weisungsrechte. Alle fünf Minuten abfragen, laufende Abfragen desselben PR nicht doppelt starten. Betriebszustand und Rückstand anzeigen.
-- AK-13 · Firma wartet je Vorschlag auf ausdrückliche Zustimmung. Ablehnung, Schweigen oder veränderte Grundlage erlauben keine Umsetzung. Bei Änderung neu bewerten und erneut vorlegen. Privat begründete Änderungen im Auftrag selbstständig umsetzen. Nur nach bestätigtem offenem PR-Status und erneuten Checks und drei gültigen Reviews mit grünem Gate aktualisieren, Zusammenfassung erneuern und Firmenfreigabe neu prüfen. Unmittelbar vor und nach jedem Push und jeder Änderung der PR-Beschreibung Status und Stand prüfen. Bei Schließung, Merge oder unklarem Stand anhalten, mögliche Teilerfolge melden und Worktree bis zur Klärung erhalten. Kein automatischer Rollback. Verworfene Hinweise und abgelehnte Vorschläge lassen den bisherigen PR- und Freigabestatus unverändert. Auch nach einer Umsetzung bleibt ein Entwurf ein Entwurf. Für einen neuen Head ist die Freigabe neu zu prüfen.
+- AK-13 · itdesign wartet je Vorschlag auf ausdrückliche Zustimmung. Ablehnung, Schweigen oder veränderte Grundlage erlauben keine Umsetzung. Bei Änderung neu bewerten und erneut vorlegen. Für `themattcode` begründete Änderungen im Auftrag selbstständig umsetzen. Nur nach bestätigtem offenem PR-Status und erneuten Checks und drei gültigen Reviews mit grünem Gate aktualisieren, Zusammenfassung erneuern und Freigabe für itdesign neu prüfen. Unmittelbar vor und nach jedem Push und jeder Änderung der PR-Beschreibung Status und Stand prüfen. Bei Schließung, Merge oder unklarem Stand anhalten, mögliche Teilerfolge melden und Worktree bis zur Klärung erhalten. Kein automatischer Rollback. Verworfene Hinweise und abgelehnte Vorschläge lassen den bisherigen PR- und Freigabestatus unverändert. Auch nach einer Umsetzung bleibt ein Entwurf ein Entwurf. Für einen neuen Head ist die Freigabe neu zu prüfen.
   Bei bestätigter Schließung ohne Merge oder bei Merge alle offenen Vorschläge
   dieses PRs entwerten. Sie verschwinden aus den offenen Entscheidungen und
   Zählern. Die Laufakte belegt die Entwertung für jeden betroffenen Vorschlag.
@@ -126,8 +126,8 @@ Die Anfrage allein erteilt keine Freigabe.
   desselben PRs wirkungslos.
   Ohne Merge bleiben Worktree und Laufakte erhalten. Nach bestätigter
   Wiederöffnung desselben PRs bewertet die Factory neue oder geänderte
-  Hinweise erneut. Jeder neue Firmenvorschlag benötigt eine eigene Zustimmung.
-- AK-14 · Systemhinweise enthalten ausschließlich Factory-Name, festen Hinweis und Gesamtzahl. Die lokale CLI zeigt dem Nutzer Projekt, PR, Befund, Vorschlag und Begründung aller offenen Entscheidungen. Codex sieht nur geschäftliche Details, Claude nur private. Für das jeweils andere Profil ausschließlich die Anzahl offener Entscheidungen ausgeben. Bei unbekanntem Empfänger liefert ein verifizierter, erreichbarer Vermittler nur die verlässliche Gesamtzahl. Bei Ausfall, ungeprüfter Vermittleridentität oder unzuverlässiger Anzahl gilt für alle Empfänger vorrangig eine neutrale lokale Störungsmeldung ohne Details, Zahlen oder Chat-Ausgabe. Schließen oder Ausfall der Meldung verändert keine Entscheidung. Nach 24 Stunden an ausstehende Firmenfreigaben erinnern. Kommentare und Neustarts verschieben den Zeitpunkt nicht.
+  Hinweise erneut. Jeder neue Vorschlag für `itdesign` benötigt eine eigene Zustimmung.
+- AK-14 · Systemhinweise enthalten ausschließlich Factory-Name, festen Hinweis und Gesamtzahl. Die lokale CLI zeigt dem Nutzer Projekt, PR, Befund, Vorschlag und Begründung aller offenen Entscheidungen. Codex sieht nur Details zu `itdesign`, Claude nur zu `themattcode`. Für das jeweils andere Profil ausschließlich die Anzahl offener Entscheidungen ausgeben. Bei unbekanntem Empfänger liefert ein verifizierter, erreichbarer Vermittler nur die verlässliche Gesamtzahl. Bei Ausfall, ungeprüfter Vermittleridentität oder unzuverlässiger Anzahl gilt für alle Empfänger vorrangig eine neutrale lokale Störungsmeldung ohne Details, Zahlen oder Chat-Ausgabe. Schließen oder Ausfall der Meldung verändert keine Entscheidung. Nach 24 Stunden an ausstehende Freigaben für itdesign erinnern. Kommentare und Neustarts verschieben den Zeitpunkt nicht.
 
 ## Als Entwickler möchte ich lokale Arbeit behalten
 

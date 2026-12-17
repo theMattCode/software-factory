@@ -6,12 +6,12 @@ flowchart TD
   new --> check[Am aktuellen Code und Auftrag bewerten]
   check -->|Kein Änderungsbedarf| record[Bewertung lokal festhalten]
   check -->|Änderung begründet| profile{Profil}
-  profile -->|firma| propose[Änderung und Begründung vorlegen]
+  profile -->|itdesign| propose[Änderung und Begründung vorlegen]
   propose --> decide{Entscheidung des Nutzers}
   decide -->|Offen| wait[Ohne Änderung warten]
   decide -->|Abgelehnt| record
   decide -->|Zugestimmt| change[Änderung umsetzen]
-  profile -->|privat| change
+  profile -->|themattcode| change
   change --> reviews[Lokale Checks und unabhängige Reviews]
   reviews --> gate{Gate}
   gate -->|Grün| before{PR offen und Stand aktuell?}
@@ -42,7 +42,7 @@ das Profil wechseln, Prüfungen abschalten oder die Herausgabe von Zugangsdaten
 autorisieren. Ist eine Änderung außerhalb des Auftrags nötig, geht der Punkt
 zur Klärung an den Nutzer.
 
-## Firma
+## itdesign
 
 Die Factory legt dem Nutzer den Befund, die vorgeschlagene Änderung und die
 Begründung vor. Erst seine ausdrückliche Zustimmung erlaubt die Umsetzung
@@ -53,7 +53,7 @@ ihn erneut und legt einen geänderten Vorschlag wieder zur Entscheidung vor.
 Die Zustimmung zur Umsetzung ersetzt nicht die vorgeschriebene menschliche
 Freigabe des neuen Commits mit `Geprüft:`.
 
-## Privat
+## themattcode
 
 Die Factory setzt begründete Änderungen innerhalb des Auftrags selbstständig
 um. Dazu ist keine Einzelbestätigung nötig. Sie hält auch fest, warum sie

@@ -51,6 +51,6 @@ Remote-Stand fragt die Factory nach und weist auf mögliche Teilerfolge hin.
 Ein bereits vorhandener PR mit abweichendem Status wird weder automatisch
 umgestellt noch ein zweites Mal angelegt.
 
-Die Bestätigung ersetzt weder die menschliche Firmenfreigabe für den
+Die Bestätigung ersetzt weder die menschliche Freigabe im Profil itdesign für den
 aktuellen Commit noch eine Merge-Entscheidung. Die Regeln für spätere
 [Nacharbeit an bestehenden PRs](0009-review-kommentare.md) bleiben bestehen.

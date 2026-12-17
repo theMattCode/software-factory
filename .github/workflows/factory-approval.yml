@@ -1,5 +1,5 @@
 # Menschliche Freigabe als eigener Status-Check "factory-human-approval".
-# Profil privat: immer grün. Profil firma: grün erst nach gültiger Freigabe
+# Profil themattcode: immer grün. Profil itdesign: grün erst nach gültiger Freigabe
 # (berechtigte Person, aktueller Commit, Zeile "Geprüft: …").
 name: factory-approval
 

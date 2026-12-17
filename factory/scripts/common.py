@@ -23,7 +23,7 @@ def load_config(path: str | Path | None = None) -> dict:
 
 
 def active_profile(cfg: dict, override: str | None = None) -> dict:
-    name = override or os.environ.get("FACTORY_PROFILE") or cfg.get("active_profile", "privat")
+    name = override or os.environ.get("FACTORY_PROFILE") or cfg.get("active_profile", "themattcode")
     if name not in cfg["profiles"]:
         raise SystemExit(f"Unbekanntes Profil: {name}")
     prof = dict(cfg["profiles"][name])

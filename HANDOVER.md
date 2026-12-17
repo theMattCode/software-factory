@@ -8,8 +8,8 @@ Lies diese Datei vollständig, bevor du etwas änderst. Danach `AGENTS.md`, `REA
 
 Dieses Repository ist ein **Template für eine Software Factory**: ein Fließband für KI-gestützte Entwicklung mit getrennten Architektur-, Security- und Qualitätsreviews. Ein gemeinsamer Kern bedient zwei Profile:
 
-- **privat**: Engine Claude, keine menschliche Freigabe (Black Box), Protokolle bleiben erhalten.
-- **firma**: Engine Codex, menschliche Freigabe ist **Pflicht**.
+- **themattcode**: Engine Claude, keine menschliche Freigabe (Black Box), Protokolle bleiben erhalten.
+- **itdesign**: Engine Codex, menschliche Freigabe ist **Pflicht**.
 
 Du übernimmst die Weiterentwicklung des Templates selbst, nicht eines Produkts, das damit gebaut wird.
 
@@ -25,7 +25,7 @@ flowchart TB
   checks --> rev[Code-Reviews x3, getrennte Jobs]
   rev --> dossier[Review-Dossier]
   dossier --> gate[factory-gate]
-  dossier --> human[factory-human-approval, nur firma]
+  dossier --> human[factory-human-approval, nur itdesign]
   betrieb[Betrieb] -.->|Befunde zurück an die Ebene| plan
 ```
 
@@ -37,8 +37,8 @@ Diese Punkte hat der Auftraggeber ausdrücklich entschieden. **Nicht abschwäche
 |---|---|
 | E1 | Drei **getrennte** Reviews (Architektur, Security, Qualität), jeweils eigene Session, eigener Kontext, eigenes Vetorecht. Sie laufen am Plan **und** am Code. |
 | E2 | Wer erzeugt, prüft nicht. Reviewer sehen weder PR-Beschreibung noch Commit-Nachrichten noch den Verlauf des Autors. |
-| E3 | Profil **privat** nutzt Claude, Profil **firma** nutzt Codex. |
-| E4 | Profil **firma**: Die menschliche Freigabe ist immer Pflicht (`human_review: required`). Privat: aus. |
+| E3 | Profil **themattcode** nutzt Claude, Profil **itdesign** nutzt Codex. |
+| E4 | Profil **itdesign**: Die menschliche Freigabe ist immer Pflicht (`human_review: required`). Für `themattcode` entfällt sie. |
 | E5 | Keine Black Box im Nachhinein: Das Dossier wird immer erzeugt, Rohprotokolle werden aufbewahrt. |
 | E6 | Planung in Ebenen (Ziel, Architektur, Features, Tests, Tasks). Unklarheiten gehen ins Refinement, maximal 3 Runden, dann Eskalation. |
 | E7 | Schaubild zuerst: Artefakte beginnen mit Mermaid; Text nur ergänzend. |
@@ -99,7 +99,7 @@ Annahmen, die gegen die aktuelle Doku zu prüfen sind:
 2. **Codex lokal**: `codex exec --sandbox read-only "<Aufgabe>"` in `run_agent.sh` verifizieren; die letzte Nachricht muss auf stdout landen.
 3. **Claude lokal/CI**: `claude -p "<Aufgabe>" --allowedTools "Read,Grep,Glob"` in `run_agent.sh` verifizieren.
 4. **Werkzeugversionen** in `factory.yml`: gitleaks `8.24.2` (Unterbefehl `gitleaks git`), osv-scanner `2.0.2` (`scan source --recursive`, Exit 128 = keine Paketquellen). Download-URLs und Aufrufe prüfen.
-5. **Plattform**: GitHub angenommen. Ob die Firma GitHub oder GitLab nutzt, ist offen (siehe 8).
+5. **Plattform**: GitHub angenommen. Ob das Unternehmen GitHub oder GitLab nutzt, ist offen (siehe 8).
 
 Bekannte Schwächen im Code:
 
@@ -112,7 +112,7 @@ Bekannte Schwächen im Code:
 12. Glob-Matching (`common.match`) nutzt `fnmatch`; `*` passt auch über `/`. Für die aktuellen Regeln ausreichend.
 13. PRs aus Forks bekommen keine Secrets → Reviews fallen fail-closed rot aus. Bewusst so, aber nicht dokumentiert.
 14. Claude-Hooks sind nicht umgesetzt.
-15. `firma.approvers` ist leer → im Profil firma ist `factory-human-approval` rot, bis es konfiguriert ist. Gewollt.
+15. `profiles.itdesign.approvers` ist leer → im Profil itdesign ist `factory-human-approval` rot, bis es konfiguriert ist. Gewollt.
 
 ## 6. Aufgaben, priorisiert
 
@@ -161,8 +161,8 @@ Jede Aufgabe mit Definition of Done. Halte dich an die Arbeitsregeln in Abschnit
 
 | ID | Frage |
 |---|---|
-| F1 | Nutzt die Firma GitHub oder GitLab? |
-| F2 | GitHub-Logins für `firma.approvers` (du und Vertretung)? |
+| F1 | Nutzt das Unternehmen GitHub oder GitLab? |
+| F2 | GitHub-Logins für `profiles.itdesign.approvers` (du und Vertretung)? |
 | F3 | Wer oder welches Team ist `escalate_to`? |
 | F4 | Welcher Tech-Stack gehört in `factory/project-checks.sh` (Tests, Architekturregeln, Linter)? |
 | F5 | Wie authentifiziert sich Codex in der Firmen-CI (API-Key oder anderes Verfahren)? |

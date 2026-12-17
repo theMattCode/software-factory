@@ -8,25 +8,33 @@
 
 ## 2. Profil wählen
 
-Standard ist `active_profile: privat` in `factory/profiles.yaml`. In GitHub kannst du es pro Repository überschreiben:
-**Settings → Secrets and variables → Actions → Variables → `FACTORY_PROFILE`** = `privat` oder `firma`.
+Standard ist `active_profile: themattcode` in `factory/profiles.yaml`. In GitHub kannst du es pro Repository überschreiben:
+**Settings → Secrets and variables → Actions → Variables → `FACTORY_PROFILE`** = `themattcode` oder `itdesign`.
+
+### Umstieg auf Profilwahl v2
+
+Ersetze vor dem ersten Lauf `privat` durch `themattcode` und `firma` durch
+`itdesign`. Prüfe dafür die lokale Umgebungsvariable und die GitHub-Variable
+`FACTORY_PROFILE` sowie Skripte mit `--profile`. Bei eigenen Kopien von
+`profiles.yaml` auch `active_profile` und die Schlüssel unter `profiles` anpassen.
+Veraltete Namen stoppen den Lauf. Ohne eigene Einstellungen ist nichts zu tun.
 
 ## 3. Secrets
 
 | Profil | Secret |
 |---|---|
-| privat (Claude) | `ANTHROPIC_API_KEY` |
-| firma (Codex) | `OPENAI_API_KEY` |
+| themattcode (Claude) | `ANTHROPIC_API_KEY` |
+| itdesign (Codex) | `OPENAI_API_KEY` |
 
 ## 4. Branch Protection (Settings → Branches bzw. Rulesets)
 
 | Profil | Pflicht-Status-Checks |
 |---|---|
-| privat | `factory-gate` |
-| firma | `factory-gate`, `factory-human-approval` |
+| themattcode | `factory-gate` |
+| itdesign | `factory-gate`, `factory-human-approval` |
 
-Zusätzlich für **firma**:
-- In `profiles.yaml` unter `firma.approvers` deinen GitHub-Login und den deiner Vertretung eintragen.
+Zusätzlich für **itdesign**:
+- In `profiles.yaml` unter `profiles.itdesign.approvers` deinen GitHub-Login und den deiner Vertretung eintragen.
 - `escalate_to` setzen (z. B. ein Team-Handle), damit die Eskalation jemanden erreicht.
 - „Dismiss stale pull request approvals when new commits are pushed“ aktivieren.
 

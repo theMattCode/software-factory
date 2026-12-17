@@ -48,5 +48,5 @@ der Übergang gesperrt. Es gibt keine pauschale Ausnahme für einen Schweregrad
 und keine Übertragung einer Einzelentscheidung auf weitere Aufträge.
 
 Die Regeln für [externe PR-Kommentare](0009-review-kommentare.md) bleiben
-bestehen. Im Firmenprofil erfordert die Umsetzung eines solchen Vorschlags
+bestehen. Im Profil `itdesign` erfordert die Umsetzung eines solchen Vorschlags
 weiterhin die Zustimmung des Nutzers.

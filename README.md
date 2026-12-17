@@ -1,6 +1,6 @@
 # Software Factory
 
-Fließband für KI-gestützte Entwicklung mit getrennten Architektur-, Security- und Qualitätsreviews. Ein Kern, zwei Profile: **privat** mit Claude, **firma** mit Codex.
+Fließband für KI-gestützte Entwicklung mit getrennten Architektur-, Security- und Qualitätsreviews. Ein Kern, zwei Profile: **themattcode** mit Claude, **itdesign** mit Codex.
 
 ```mermaid
 flowchart TB
@@ -14,8 +14,8 @@ flowchart TB
   checks --> rev[Code-Reviews x3, getrennte Sessions]
   rev --> dossier[Review-Dossier: Vorher/Nachher]
   dossier --> human{Profil}
-  human -->|privat| gate[Release-Gate]
-  human -->|firma| approve[Pflicht-Freigabe mit Geprüft-Zeile]
+  human -->|themattcode| gate[Release-Gate]
+  human -->|itdesign| approve[Pflicht-Freigabe mit Geprüft-Zeile]
   approve --> gate
   gate --> betrieb[Betrieb]
   betrieb -.->|Befunde zurück an die Ebene| plan
@@ -40,7 +40,7 @@ flowchart LR
 
 | Ordner/Datei | Inhalt |
 |---|---|
-| `factory/profiles.yaml` | Profile `privat`/`firma`, Risiko-Regeln, Diff-Arten |
+| `factory/profiles.yaml` | Profile `themattcode`/`itdesign`, Risiko-Regeln, Diff-Arten |
 | `factory/standards/` | Regeln je Review (A1–A8, S1–S9, Q1–Q7), Planung, Schaubilder |
 | `factory/roles/` | Rollen: planner, test-designer, implementer, 3 Reviewer |
 | `factory/schemas/` | JSON-Schema für Review-Ergebnisse |
@@ -50,7 +50,7 @@ flowchart LR
 | `docs/risikoakzeptanzen.yaml` | Bewusst akzeptierte Befunde mit Begründung |
 | `CLAUDE.md`, `AGENTS.md`, `.claude/`, `.agents/` | **Generiert** – nicht von Hand ändern |
 
-## Schnellstart (privat, lokal)
+## Schnellstart (themattcode, lokal)
 
 ```bash
 make setup                      # Abhängigkeiten + Adapter
@@ -62,7 +62,7 @@ open .factory/work/dossier.md
 make demo                       # Beispiel-Dossier ohne Agenten ansehen
 ```
 
-Einrichtung der CI und des Firma-Profils: siehe [SETUP.md](SETUP.md).
+[SETUP.md](SETUP.md) beschreibt die Einrichtung der CI und des Profils `itdesign`.
 
 ## Prinzipien
 

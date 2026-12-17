@@ -31,13 +31,13 @@ zwischen SSH und HTTPS ändert die Zuordnung zum selben GitHub-Ziel nicht.
 
 | Lokale Regel | Ziel | Ergebnis |
 |---|---|---|
-| Repository `github.com/alex/demo` → `privat` | `alex/demo` | Privat mit Claude |
-| Organisation `github.com/beispiel-gmbh` → `firma` | `beispiel-gmbh/demo` | Firma mit Codex und Pflichtfreigabe |
+| Repository `github.com/alex/demo` → `themattcode` | `alex/demo` | themattcode mit Claude |
+| Organisation `github.com/beispiel-gmbh` → `itdesign` | `beispiel-gmbh/demo` | itdesign mit Codex und Pflichtfreigabe |
 | Keine passende Regel | `anderes-team/demo` | Vor dem ersten Modellaufruf nachfragen |
-| Organisation `beispiel-gmbh` → `firma`, Repository `beispiel-gmbh/demo` → `privat` | `beispiel-gmbh/demo` | Beide Regeln anzeigen und anhalten |
+| Organisation `beispiel-gmbh` → `itdesign`, Repository `beispiel-gmbh/demo` → `themattcode` | `beispiel-gmbh/demo` | Beide Regeln anzeigen und anhalten |
 
 Die Namen sind Beispiele. Für unbekannte Projekte darf die CLI das heutige
-Standardprofil `privat` aus `factory/profiles.yaml` nicht still übernehmen.
+Standardprofil `themattcode` aus `factory/profiles.yaml` nicht still übernehmen.
 Bei mehreren passenden Regeln mit demselben Profil ist das Ergebnis eindeutig.
 
 ## Widersprüchliche Zuordnungen

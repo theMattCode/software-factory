@@ -109,7 +109,7 @@ jobs:
           --depth "${{ needs.setup.outputs.depth }}" --base "$BASE_SHA" --head "$HEAD_SHA"
           --out ".factory/work/prompt-$R.md"
 
-      - name: Review mit Claude Code (Profil privat)
+      - name: Review mit Claude Code (Profil themattcode)
         if: env.ENGINE == 'claude'
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -117,7 +117,7 @@ jobs:
           npm install -g @anthropic-ai/claude-code
           bash factory/scripts/run_agent.sh claude ".factory/work/prompt-$R.md" ".factory/work/raw-$R.md" || true
 
-      - name: Review mit Codex (Profil firma)
+      - name: Review mit Codex (Profil itdesign)
         if: env.ENGINE == 'codex'
         continue-on-error: true
         uses: openai/codex-action@v1

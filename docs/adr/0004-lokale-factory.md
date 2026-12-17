@@ -68,7 +68,7 @@ meldet die Factory das Ergebnis und umgeht die Regel nicht.
 - Architektur, Security und Qualität prüfen Plan und Code jeweils unabhängig.
   Dossier und Rohprotokolle bleiben erhalten. Lokal gestartete Claude- und
   Codex-Sessions können weiterhin die jeweiligen Modelldienste verwenden.
-- Im Firmenprofil bleibt die menschliche Freigabe mit `Geprüft:` für den
+- Im Profil `itdesign` bleibt die menschliche Freigabe mit `Geprüft:` für den
   aktuellen Commit Pflicht. Ein PR ist keine Freigabe. Ohne Eingriff in die
   Zielregeln kann die Factory nur ihre eigenen Aktionen sperren. Sie kann
   manuelle Merges auf GitHub nicht allgemein verhindern.

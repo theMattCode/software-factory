@@ -23,7 +23,7 @@ standardmäßig ohne Netzwerkzugriff. Braucht etwa ein Build eine Abhängigkeit
 aus einer Registry, darf die Factory vor dem Zugriff um Zustimmung bitten.
 
 Ohne ausdrückliche Zustimmung bleibt die Verbindung gesperrt. Das gilt auch
-bei geschlossenem Chat und für private Nacharbeit. Bleibt ein Pflichtcheck
+bei geschlossenem Chat und für Nacharbeit für themattcode. Bleibt ein Pflichtcheck
 dadurch unvollständig, darf die Factory den Stand nicht veröffentlichen.
 
 ## Grenzen

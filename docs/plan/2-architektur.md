@@ -73,7 +73,7 @@ Die folgenden Bausteine beschreiben Verantwortlichkeiten. Die [Entscheidungen](o
    fremden Branch überschreiben oder einen zweiten PR auf Verdacht erzeugen.
 6. **Freigabe** · Nach grünem Gate bestätigt der Nutzer in beiden Profilen
    die Vorschau samt PR-Status vor dem ersten Push ([ADR-0014](../adr/0014-veroeffentlichung.md)). Die Zuständigkeit folgt
-   [CODEOWNERS im Basisbranch](../adr/0015-codeowners.md). Im Firmenprofil bleibt der Release separat gesperrt,
+   [CODEOWNERS im Basisbranch](../adr/0015-codeowners.md). Im Profil `itdesign` bleibt der Release separat gesperrt,
    bis die menschliche Prüfung für den aktuellen Head belegt ist. Die Factory
    kann manuelle GitHub-Merges weder verhindern noch als Freigabe werten.
 7. **Dienst** · Ab 0.2 starten und stoppen Nutzer den [Dienst](../adr/0010-hintergrunddienst.md)
@@ -154,7 +154,7 @@ Die folgenden Anforderungen präzisieren die Abnahme.
   profilabhängigen Ausgaben. Die vollständige Übersicht bleibt lokal.
   Ein Skill darf diese Sperre auch über direkte Dateizugriffe nicht umgehen.
   Dienststart und -stopp, Profilwahl, Konfliktauflösung, Netzwerkfreigabe, Veröffentlichung und
-  geschäftliche Vorschlagszustimmung erfordern eine belegte Nutzerentscheidung
+  Vorschlagszustimmung für `itdesign` erfordern eine belegte Nutzerentscheidung
   zum konkreten Gegenstand. Ein Skill kann die Anfrage vermitteln. Seine eigene
   Behauptung oder ein CLI-Parameter genügt nicht als Nachweis. Ohne Nachweis
   bleibt der Schritt gesperrt und die Entscheidung dem lokalen Nutzer vorbehalten.
@@ -189,7 +189,7 @@ Die folgenden Anforderungen präzisieren die Abnahme.
   mögliche Teilerfolge prüfen. Die Reservierung bis zum belegten Ende halten.
   Ab 0.2 alle fünf Minuten prüfen, höchstens eine aktive Abfrage je PR.
   Letzten Erfolg und Störungen lokal anzeigen. Nach 24 Stunden an die
-  ausstehende Firmenfreigabe für den jeweiligen Head erinnern.
+  ausstehende Freigabe im Profil itdesign für den jeweiligen Head erinnern.
 
 ### LF-19 · Plan, Code und Nacharbeit in beiden Profilen
 
@@ -239,7 +239,7 @@ Format Minor-Befunde enthalten. Auch diese erfordern Bearbeitung.
   Wartezeiten des externen Dienstes haben Vorrang. Rückstand lokal ausweisen
   und in derselben Reihenfolge abarbeiten, ohne mehr Prozesse zu starten.
 - **LF-21** · Die [Profiltrennung](../adr/0018-profiltrennung.md) greift vor
-  jeder Ausgabe. Codex erhält geschäftliche Details, Claude private. Vom
+  jeder Ausgabe. Codex erhält Details zu `itdesign`, Claude zu `themattcode`. Vom
   jeweils anderen Profil bleibt nur die Anzahl offener Entscheidungen. Weder ein
   CLI-Schalter noch der lokale Prozessstart beweist eine menschliche Sitzung.
   Der Vermittler muss den Benutzer technisch von aufrufenden Skills trennen,
@@ -283,3 +283,18 @@ Format Minor-Befunde enthalten. Auch diese erfordern Bearbeitung.
   sichtbar kodieren, aktive Formatierung unterbinden und vertrauenswürdige
   Entscheidungsfelder getrennt anzeigen. Die Zustimmung gilt für die
   vollständigen Originalwerte. Bei unvollständiger Darstellung anhalten.
+
+## W1 · Profilwahl im Template, Version 2
+
+Die Profilwahl wechselt von allgemeinen Bezeichnungen zu eindeutigen Namen
+für die beiden Nutzungskontexte. Damit gilt pro Kontext genau ein Name.
+Vor dem ersten Lauf mit Version 2 in `active_profile`, `FACTORY_PROFILE`
+und `--profile` den Wert `privat` durch `themattcode` und `firma` durch
+`itdesign` ersetzen. Eigene Profildefinitionen unter `profiles` entsprechend
+umbenennen. Alte Namen erhalten keine Aliase. Eine unbekannte Auswahl stoppt
+den Lauf vor dem Modellzugriff, damit sie nicht zum falschen Dienst führt.
+
+Die Version der Profilwahl betrifft die zulässigen Namen. Das YAML-Format
+von `factory/profiles.yaml` bleibt bei `version: 1`, da sich Struktur und
+Datentypen nicht ändern. Die Zuordnung von Zielrepos im lokalen Pilot bleibt
+von dieser Migration unberührt.

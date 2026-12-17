@@ -5,7 +5,7 @@ flowchart TD
   service[Laufender PR-Dienst] -->|Alle fünf Minuten| check{Abfrage für diesen PR aktiv?}
   check -->|Ja| wait[Weiterlaufen lassen]
   check -->|Nein| query[PR unter Beachtung externer Wartezeiten abfragen]
-  query --> due{Firmenfreigabe seit mindestens 24 Stunden offen?}
+  query --> due{Freigabe für itdesign seit mindestens 24 Stunden offen?}
   due -->|Ja| remind[Lokal erinnern]
   due -->|Nein| next[Regulär weiter überwachen]
 ```
@@ -30,7 +30,7 @@ Der [manuell gestartete Dienst](0010-hintergrunddienst.md) prüft erfasste
 PRs alle fünf Minuten. Eine laufende Abfrage desselben PRs wird weder
 abgebrochen noch doppelt gestartet. Externe Wartezeiten haben Vorrang.
 
-Nach 24 Stunden ausstehender Firmenfreigabe für den aktuellen Head erinnert
+Nach 24 Stunden ausstehender Freigabe im Profil itdesign für den aktuellen Head erinnert
 die Factory lokal. Kommentare und Dienstneustarts verschieben den Beginn
 der Wartezeit nicht. Nach einer Pause prüft der Dienst vor einer überfälligen
 Erinnerung, ob die Freigabe noch aussteht. Zeitablauf erteilt keine Freigabe.

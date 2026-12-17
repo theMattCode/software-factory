@@ -9,9 +9,9 @@ flowchart TD
   owners[CODEOWNERS im Basisbranch] --> paths[Betroffene Pfade]
   ready --> request[GitHub fordert zuständige Code Owner an]
   paths --> request
-  paths --> review{Gültige menschliche Firmenfreigabe für aktuellen Head belegt?}
+  paths --> review{Gültige menschliche Freigabe im Profil itdesign für aktuellen Head belegt?}
   evidence[Reviews zum offenen PR in beiden Zuständen] --> review
-  review -->|Ja| approved[Lokale Firmenfreigabe für geprüften Head]
+  review -->|Ja| approved[Lokale Freigabe im Profil itdesign für geprüften Head]
   ready --> rules[GitHub prüft die bestehenden Merge-Regeln]
   review -->|Nein oder unklar| wait[Freigabe bleibt offen]
 ```
@@ -20,7 +20,7 @@ Am 16.12.2026 vom Auftraggeber entschieden. Siehe [LF-17](../plan/offene-fragen.
 
 ## Entscheidung
 
-Für die geschäftliche Zuständigkeit gelten die vorhandenen CODEOWNERS-Regeln
+Für die Zuständigkeit im Profil `itdesign` gelten die vorhandenen CODEOWNERS-Regeln
 des Zielrepositorys für die geänderten Pfade im Basisbranch. Die Factory
 pflegt dafür weder eine eigene Personenliste noch eine zusätzliche Teamzuordnung.
 Sie ändert keine CODEOWNERS-Dateien oder GitHub-Regeln und versendet keine
@@ -38,7 +38,7 @@ vor einem GitHub-Merge hängt von den bestehenden Regeln des Zielprojekts ab.
 Die Factory liest Statuswechsel auf GitHub beim nächsten Abgleich ein.
 In beiden Richtungen prüft sie die lokale Freigabe am aktuellen Head erneut.
 Ein reiner Statuswechsel lässt einen weiterhin gültigen Nachweis bestehen,
-auch im Entwurf. Eine Review-Anfrage belegt keine Zustimmung. Für das Firmenprofil gilt
+auch im Entwurf. Eine Review-Anfrage belegt keine Zustimmung. Für das Profil `itdesign` gilt
 weiterhin die menschliche Prüfung mit `Geprüft:` zum aktuellen Commit.
 Fehlen belastbare Belege für die Zuständigkeit oder die Freigabe, bleibt
 der lokale Freigabestatus offen. Änderungen an CODEOWNERS im Auftragsbranch
@@ -56,5 +56,5 @@ Offene Änderungsforderungen Berechtigter bleiben eine Sperre.
 Ändert ein PR beispielsweise Frontend und Backend, kann das gültige Review
 eines Frontend-Code-Owners die lokale Prüfung erfüllen. Verlangt das Zielrepo
 zusätzlich die Zustimmung des Backend-Teams, bleibt diese Anforderung auf
-GitHub bestehen. Die Factory weist lokale Firmenfreigabe und GitHub-Status
+GitHub bestehen. Die Factory weist lokale Freigabe für itdesign und GitHub-Status
 getrennt aus. Sie leitet aus dem lokalen Ergebnis keine Merge-Erlaubnis ab.

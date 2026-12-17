@@ -1,1 +1,1 @@
-{"profile":"firma","engine":"codex","stage":"code","tags":["architecture","authz"],"depth":"full","human_review":true,"human_review_reasons":["Profil verlangt immer eine menschliche Freigabe"]}
+{"profile":"itdesign","engine":"codex","stage":"code","tags":["architecture","authz"],"depth":"full","human_review":true,"human_review_reasons":["Profil verlangt immer eine menschliche Freigabe"]}

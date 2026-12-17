@@ -63,7 +63,7 @@ fragen:
     runde: 1
     optionen:
       - "A – Vor dem Start anhalten und beide Zuordnungen zur Klärung anzeigen. Verhindert die falsche Engine, erfordert eine Entscheidung."
-      - "B – Bei Konflikten immer firma verwenden. Erhält die Pflichtfreigabe, kann aber Projektinhalte an den falschen Modelldienst übermitteln."
+      - "B – Bei Konflikten immer itdesign verwenden. Erhält die Pflichtfreigabe, kann aber Projektinhalte an den falschen Modelldienst übermitteln."
     status: entschieden
     entscheidung: "A – Bei widersprüchlichen Profilen vor dem ersten Modellaufruf anhalten, beide Zuordnungen anzeigen und eine ausdrückliche Entscheidung abwarten."
     adr: docs/adr/0007-profilzuordnung.md
@@ -112,7 +112,7 @@ fragen:
       - "B – Automatisch bewerten und berechtigte Änderungen umsetzen. Weniger Wartezeit, keine Einzelentscheidung vor der Änderung."
       - "C – Automatisch bewerten und Änderungen vorschlagen. Der Nutzer entscheidet, die Umsetzung wartet."
     status: entschieden
-    entscheidung: "Firma C – Ich entscheide über die Umsetzung. Privat B – Die Factory bearbeitet neue Review-Kommentare selbstständig."
+    entscheidung: "itdesign C – Ich entscheide über die Umsetzung. themattcode B – Die Factory bearbeitet neue Review-Kommentare selbstständig."
     adr: docs/adr/0009-review-kommentare.md
   - id: LF-11
     ebene: architektur
@@ -127,7 +127,7 @@ fragen:
     adr: docs/adr/0010-hintergrunddienst.md
   - id: LF-12
     ebene: features
-    frage: Wie erfährt der Nutzer bei geschlossenem Chat von ausstehenden Entscheidungen im Firmenprofil?
+    frage: Wie erfährt der Nutzer bei geschlossenem Chat von ausstehenden Entscheidungen im Profil itdesign?
     kritisch: false
     runde: 1
     optionen:
@@ -182,7 +182,7 @@ fragen:
     adr: docs/adr/0014-veroeffentlichung.md
   - id: LF-17
     ebene: architektur
-    frage: Wer darf im Firmenprofil freigeben und woher stammt die verbindliche Liste?
+    frage: Wer darf im Profil itdesign freigeben und woher stammt die verbindliche Liste?
     kritisch: true
     runde: 1
     optionen:
@@ -225,7 +225,7 @@ fragen:
       - "B – Lokale Vorgaben je Projekt vor dem ersten Lauf verlangen. Für große Builds anpassbar, mehr Einrichtungsaufwand."
       - "C – Keine Factory-Zeitlimits. Überwachung alle fünf Minuten und Erinnerung nach 24 Stunden. Lange Schritte können fertiglaufen, hängende Prozesse können manuelles Eingreifen erfordern."
     status: entschieden
-    entscheidung: "C – Keine Zeitlimits für automatische Schritte. PRs alle fünf Minuten überwachen, nach 24 Stunden an ausstehende Firmenfreigaben erinnern."
+    entscheidung: "C – Keine Zeitlimits für automatische Schritte. PRs alle fünf Minuten überwachen, nach 24 Stunden an ausstehende Freigaben für itdesign erinnern."
     adr: docs/adr/0017-zeitverhalten.md
   - id: LF-21
     ebene: architektur
@@ -236,7 +236,7 @@ fragen:
       - "A – Je Profil freigegebene Empfänger und Felder. Andere Chats sehen nur die Anzahl, Details bleiben über die lokale CLI verfügbar. Geringe Streuung, eingeschränkte Ansicht."
       - "B – Je Abruf lokal Empfänger und konkrete Felder bestätigen. Feine Kontrolle, wiederholte Dialoge. Ohne Bestätigung nur die Anzahl."
     status: entschieden
-    entscheidung: "A – Die lokale CLI zeigt dem Nutzer alle Details. Codex sieht geschäftliche, Claude private Details. Für das jeweils andere Profil erscheint nur die Anzahl offener Entscheidungen."
+    entscheidung: "A – Die lokale CLI zeigt dem Nutzer alle Details. Codex sieht Details zu itdesign, Claude zu themattcode. Für das jeweils andere Profil erscheint nur die Anzahl offener Entscheidungen."
     adr: docs/adr/0018-profiltrennung.md
   - id: LF-22
     ebene: architektur
@@ -257,7 +257,7 @@ fragen:
     runde: 1
     optionen:
       - "A – Status direkt vor und nach dem Push prüfen. Bei Schließung Teilerfolg anzeigen und weitere Aktionen sperren. Automatische Nacharbeit möglich, ein Commit kann im geschlossenen Branch verbleiben."
-      - "B – Bei fehlender atomarer Absicherung Nacharbeit nur lokal vorbereiten und vor dem Push anhalten. Kein solches Zeitfenster durch die Factory, private Nacharbeit endet dann lokal."
+      - "B – Bei fehlender atomarer Absicherung Nacharbeit nur lokal vorbereiten und vor dem Push anhalten. Kein solches Zeitfenster durch die Factory, Nacharbeit für themattcode endet dann lokal."
     status: entschieden
     entscheidung: "A – PR-Status unmittelbar vor und nach dem Folgepush prüfen. Bei Schließung oder Merge weitere Aktionen stoppen und einen bereits übertragenen Commit melden. Dasselbe gilt für die Aktualisierung der PR-Beschreibung."
     adr: docs/adr/0009-review-kommentare.md
@@ -286,12 +286,12 @@ fragen:
     adr: docs/adr/0014-veroeffentlichung.md
   - id: LF-26
     ebene: architektur
-    frage: Welche Abdeckung verlangt die lokale Firmenfreigabe mit „Geprüft:“ bei mehreren CODEOWNERS-Zuständigkeiten?
+    frage: Welche Abdeckung verlangt die lokale Freigabe für itdesign mit „Geprüft:“ bei mehreren CODEOWNERS-Zuständigkeiten?
     kritisch: true
     runde: 1
     optionen:
       - "A – Für jeden geänderten Pfad mindestens eine gültige Bestätigung eines zuständigen Code Owners. Eine Person kann mehrere Pfade abdecken. Lücken sperren, mehr Abstimmung möglich."
       - "B – Mindestens eine gültige Bestätigung eines zuständigen Code Owners für den PR insgesamt. Weitere Anforderungen verbleiben bei GitHub. Weniger Zusatzaufwand, nicht jeder Bereich muss den lokalen Marker liefern."
     status: entschieden
-    entscheidung: "B – Für die lokale Firmenfreigabe genügt eine gültige Bestätigung mit Geprüft: eines für mindestens einen geänderten Pfad zuständigen Code Owners zum aktuellen Head. Weitere Freigaben richten sich nach den bestehenden GitHub-Regeln des Zielrepos."
+    entscheidung: "B – Für die lokale Freigabe für itdesign genügt eine gültige Bestätigung mit Geprüft: eines für mindestens einen geänderten Pfad zuständigen Code Owners zum aktuellen Head. Weitere Freigaben richten sich nach den bestehenden GitHub-Regeln des Zielrepos."
     adr: docs/adr/0015-codeowners.md

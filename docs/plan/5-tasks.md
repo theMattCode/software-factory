@@ -29,7 +29,7 @@ Planreviews abschließen und die Freigabe aller fünf Ebenen prüfen. Pro Aufgab
 |---|---|---|---|
 | P1 | die CLI das Ziel im Workspace aus dem Kontext ermittelt, bei Unklarheit fragt und Ziel und Standardbranch bestätigen lässt, bevor sie mit dem geprüften Konto startet | AK-1, AK-9 | LF-1, LF-4, LF-13 |
 | P2 | lokale Profilwahl, Konfliktstopp und Projekttrennung vor Modellzugriff greifen | AK-2, AK-8 | LF-5, LF-6 |
-| P3 | Journal und Betriebssystemsperre die automatische Wiederaufnahme durch genau einen Prozess sichern und Unklarheiten zur Rückfrage führen | AK-3, AK-8 | LF-3, LF-15, LF-20 |
+| P3 | der isolierte Vermittler Akten und Journal exklusiv verwaltet und die Wiederaufnahme bei eindeutiger Zuordnung genau einmal zulässt | AK-3, AK-8 | LF-3, LF-15, LF-20 |
 | P4 | Branch und Arbeitsort ohne Verlust lokaler Änderungen vergeben werden | AK-3, AK-4 | LF-7, LF-8 |
 | P5 | Rollen nur bereinigten Kontext erhalten und die lokale Sandbox Netz nur nach ausdrücklicher Zustimmung im erlaubten Umfang zulässt und vor jeder Wiederholung die Freigabe für diesen Lauf abgleicht | AK-6, AK-7 | LF-14, LF-24 |
 | P6 | Planung, Testdesign und drei Planreviews offene Befunde zur Korrektur zurückgeben und den Plan erneut prüfen | AK-5, AK-6 | E1–E7, LF-19 |
@@ -37,7 +37,7 @@ Planreviews abschließen und die Freigabe aller fünf Ebenen prüfen. Pro Aufgab
 | P8 | drei Codeprüfungen, Korrekturrunden, Rückfrage im Einzelfall und Dossier auch nach Wiederaufnahme den Prüfstand erhalten | AK-6, AK-7, AK-8 | E5, E8, E10, LF-19 |
 | P9 | die bestätigte Vorschau einschließlich PR-Status den ersten Push und die PR-Anlage auf den geprüften Stand begrenzt und die Factory die Zielregeln ohne zusätzliche CI-Freigabe einhält | AK-9, AK-10 | LF-1, LF-2, LF-15, LF-16, LF-22, LF-25 |
 | P10 | die CLI Entwurf, Review-Anfrage, lokale Firmenfreigabe und GitHub-Anforderungen für den aktuellen Stand unterscheidet | AK-11 | E4, E9, LF-17, LF-25, LF-26 |
-| P11 | die lokalen Zugriffsgrenzen für beide Skills nachgewiesen sind und nur nach Profil gefilterte Ausgaben den Chat erreichen | AK-1 | LF-4, LF-21 |
+| P11 | der Vermittler beide Clients identifiziert und nur profilgerecht gefilterte Antworten ausgibt | AK-1 | LF-4, LF-21 |
 | P12 | der Pilot aus Ebene 1 über alle Einstiege und mit absichtlich fehlendem Review belegt ist | AK-1, AK-7, AK-9, AK-10 | LF-1 |
 | D1 | alle drei Einstiege denselben Dienst starten und stoppen und dieser bei jedem manuellen Start und danach alle fünf Minuten die erfassten PRs ohne Doppelabfragen abgleicht | AK-12, AK-15 | LF-11, LF-15, LF-18, LF-20 |
 | D2 | Kommentare versionsbezogen ausgewertet und Entscheidungen vorgemerkt werden | AK-12, AK-13 | LF-10, LF-23 |
@@ -59,7 +59,7 @@ den geplanten Umbau. Die heutige Vorlage kann den Pilot noch nicht ausführen.
 | `checks.sh`, `run_agent.sh` | P5/P7 trennen Factory-Selbsttests von genehmigten Zielchecks. Übersprungene Pflichtwerkzeuge sperren. Werkzeugoptionen allein belegen keine Isolation. |
 | `extract_result.py`, `gate.py` | P8 prüft auch offene Minor-Befunde bei gültigem `pass`. Falsche Phase vor Normalisierung abweisen und Nachweise an den Lauf binden. |
 | `dossier.py`, `mermaid_diff.py` | P8 übernimmt Vorher/Nachher und lokale Darstellung. Fragen und Berichte aus der Laufakte lesen. |
-| `check_approval.py`, `escalate.py` | P10 ersetzt die lokale Liste durch CODEOWNERS-Zuständigkeit und prüft alle Review-Seiten. D4 ersetzt die Abhängigkeit vom Factory-Statuscheck und PR-Änderungsdatum durch die lokale Wartefrist. |
+| `check_approval.py`, `escalate.py` | P10 ersetzt die lokale Liste durch CODEOWNERS-Zuständigkeit und gleicht zwei vollständige Lesedurchgänge ab. D4 ersetzt die Abhängigkeit vom Factory-Statuscheck und PR-Änderungsdatum durch die lokale Wartefrist. |
 | Template-Setup, Beispielpläne, Actions | Als interne Beispiele und Selbsttests behalten. Keine Verteilung in Zielprojekte. Leere Testvorlagen liegen in `docs/vorlagen/plan/`. |
 
 ## Frühere Aufgaben aus HANDOVER.md

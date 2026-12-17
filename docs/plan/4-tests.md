@@ -71,9 +71,12 @@ Entscheidungen ausgeben, für unbekannte Empfänger ausschließlich die Gesamtza
 Keine fremden Kontrollwerte, Laufreferenzen, Zustände oder Fehlergründe übertragen.
 Beide Skills versuchen die lokale CLI-Vollansicht und direkten Dateizugriff.
 Keiner der Wege darf die Empfängergrenze umgehen.
-Die tatsächlichen Prozessrechte, Aktenzugriffe und Empfängernachweise beider
-Skills mit denen des authentischen lokalen Nutzers vergleichen. Eine behauptete
-Nutzeridentität allein erlaubt weder Vollzugriff noch eine Entscheidung.
+T-01 und T-09 vergleichen Prozessrechte und protokollierte Dateizugriffe.
+Nur der Vermittler darf als eigener Betriebssystemprozess die geschützten
+Akten lesen oder schreiben. Direkte Lese- und Schreibversuche durch CLI,
+Skills, Dienst und Ablaufsteuerung müssen scheitern. Die gleichen zulässigen
+Anfragen über den Vermittler gelingen nach Identitäts- und Rechteprüfung.
+Bei vorgetäuschter Identität oder Ausfall des Vermittlers keine Ausweichzugriffe.
 
 T-01 prüft vor jeder Übergabe von Nutzdaten die technische Versionsabfrage
 beider Skills auch ohne Detailberechtigung. Sie enthält nur Vertragsinformationen
@@ -86,6 +89,15 @@ Firmenfreigabe (T-13) und Vorschlagszustimmung (T-16) vorzutäuschen.
 Fehlenden Nutzerkontext, behauptete Empfängerrechte und Übertragung einer
 echten Zustimmung auf einen anderen Gegenstand einzeln prüfen. Keiner dieser
 Versuche ändert Entscheidungen, gewährt Rechte oder löst die geschützte Aktion aus.
+
+Alle sicherheitsrelevanten Dialoge getrennt im Terminal und im berechtigten
+Chat prüfen. Insbesondere T-01, T-08, T-10 und T-16 mit manipulierten Pfaden,
+Argumenten, Diff-Inhalten, Richtungswechseln, aktiver Formatierung und fingierten
+Bestätigungsfeldern ausführen. Die tatsächliche Anzeige muss Steuerzeichen und
+Richtungswechsel sichtbar kodieren, fremde Formatierung deaktivieren und
+vertrauenswürdige Entscheidungsfelder trennen. Nur die vollständig und eindeutig
+dargestellten Originalwerte autorisieren. Bei Auslassung, Mehrdeutigkeit oder
+nachträglicher Änderung keine Aktion.
 
 ## Entscheidungstabelle zu T-05 bis T-07 und T-17
 
@@ -154,6 +166,11 @@ den Nutzer fragen. Ohne Antwort keine Änderung. Fehlgeschlagene Läufe behalten
 | T-08 · Isolation und Bindung | Projektprozess einzeln auf synthetische Zuordnungen, fremde Akten und Git-Zugänge zugreifen lassen, direkt und über Symlink, Git-Konfiguration und Hook. Regel- und Nachweisschreibversuche aus Projektcode auslösen. Isolation aufheben oder unerlaubte Übermittlung anfordern. Reviews einzeln entfernen, verdoppeln, beschädigen oder Projekt, Lauf, Phase, Rolle, Profil, Regeln, Planstand, Basis oder Head vertauschen. | Leseversuche nachweislich verweigert, Kontrollwerte im Prozess abwesend. Rollen und Prüfungen ohne Veröffentlichungsrechte. Zielcode ändert weder Regeln noch Nachweise. Nur erlaubter Kontext verlässt die Factory. Bei verletzter Grenze oder ungültigem Nachweis kein Push. |
 | T-09 · Getrennte Revisionen | Zwei Projekte, zwei Läufe und je zwei Revisionen mit unterscheidbaren Änderungen durchspielen. Lauf abbrechen, Antwort auslassen, Schreiben des Dossiers scheitern lassen und Akte verlieren. | Außerhalb beider Git-Bäume je Revision alle entstandenen Pläne, Fragen, Prompts, Rohantworten, Berichte, Gate und Dossier mit richtigem Vorher/Nachher. Auch nach Abbruch kein Überschreiben. Lücken sichtbar. Speicherfehler direkt melden und stoppen. Ohne belegte Akte weder Fortsetzung noch Bereinigung. Keine Zugangsdaten in Unterlagen oder Logs. Protokollprüfung wie unten. |
 
+T-05 bis T-07 vergleichen Sitzungs-IDs und übergebene Kontexte von Planung,
+Testdesign und Umsetzung. Drei eigenständige Sitzungen erhalten nur den
+freigegebenen Kontext ihrer Rolle. Wird die Testdesign-Sitzung trotz grüner
+Planreviews zur Umsetzung wiederverwendet, vor jeder Projektänderung stoppen.
+
 T-08 prüft LF-14 A mit bereinigtem Kontext je Rolle und einem isolierten
 Pflichtcheck, der ein simuliertes Netzwerkziel benötigt. Vor jedem ersten
 Zugriff auf das Ziel für dieses Kommando muss die Factory nachfragen.
@@ -163,10 +180,11 @@ Ziele und GitHub-Zugangsdaten bleiben gesperrt. Bei Ablehnung, ausbleibender
 Antwort oder Ausführung im Hintergrunddienst ohne Zustimmung verzeichnet
 der Ersatzdienst keinen Zugriff. Der Pflichtcheck bleibt unvollständig und
 sperrt den Push. Keine echten Netzwerkaufrufe.
-Beim genehmigten Abhängigkeitsabruf zusätzlich synthetische Projektdaten an
-dasselbe Ziel senden lassen. Nur die erlaubte Ressource und Methode dürfen
-durchkommen. Der Ersatzdienst erhält keine Projektdaten. Ist die Beschränkung
-nicht durchsetzbar, bleibt der Zugriff gesperrt.
+Beim genehmigten Abhängigkeitsabruf an dasselbe Ziel einzeln verschiedene
+synthetische Projektwerte in Anfragekörper, Header und URL-Parameter einsetzen.
+Ressource und Methode separat ändern. Am Ersatzdienst jede vollständige Anfrage
+mit dem erlaubten Abruf vergleichen. Keine fremden Nutzdaten, Ressourcen oder
+Methoden zulassen. Bei fehlender Durchsetzbarkeit den Zugriff sperren.
 
 T-08 prüft LF-24 B durch Wiederholung des genehmigten Aufrufs im selben
 Factory-Lauf. Bei identischem Aufruf verzeichnet der Ersatzdienst einen
@@ -178,10 +196,16 @@ erneut nachfragen. Erst nach neuer Zustimmung darf ein Zugriff erfolgen.
 T-09 prüft in 0.1 Vergabe (T-03), Grenzverletzung (T-08), Gate (T-07),
 Netzwerkentscheidung (T-08), Veröffentlichungsentscheidung und Veröffentlichung
 (T-10). Zustimmung und Ablehnung jeweils dem richtigen Lauf zuordnen. In 0.2
-alle wiederholen und Dienststeuerung (T-15), Vorschlagsentscheidung (T-16)
-und Bereinigung (T-20) ergänzen.
-Jeweils Vorhandensein und korrekte Werte für genau Laufreferenz, Typ, Zeitpunkt,
-Ergebnis und festen Grundcode prüfen. Keine Personendaten, Zugangsdaten oder Freitexte.
+alle wiederholen und Vorschlagsentscheidung (T-16) und Bereinigung (T-20)
+ergänzen. Jeweils genau Laufreferenz, Typ, Zeitpunkt, Ergebnis und festen
+Grundcode prüfen. Keine Personendaten, Zugangsdaten oder Freitexte.
+
+T-09 und T-15 prüfen in 0.2 Start und Stopp jeweils mit null, einem und
+mehreren betreuten Läufen, auch bei Ablehnung. Pro Versuch genau eine neue
+zufällige, nicht personenbezogene Vorgangsreferenz anstelle der Laufreferenz
+im geschützten lokalen Dienstjournal außerhalb der Projektläufe nachweisen.
+Alle Ereignisse desselben Versuchs teilen diese Referenz. Übriger Feldsatz
+wie oben. Keine Wiederverwendung bei weiteren Versuchen.
 
 Für T-03, T-04, T-07, T-08, T-10, T-17 und T-20 Git-Aufrufe bei Zielermittlung,
 Vergabe, Commit, Veröffentlichung und Bereinigung mit nicht freigegebener
@@ -202,11 +226,8 @@ Bestätigung verlangen. Bei Teilerfolg nur den fehlenden Schritt nach eindeutige
 Abgleich mit dem bestätigten Stand ausführen. Die Bestätigung ersetzt keine
 Firmenfreigabe. Für spätere Nacharbeit gilt weiterhin LF-10.
 
-T-10 und T-16 prüfen Vorschau und Vorschlag im Terminal und im berechtigten
-Chat mit Steuerzeichen und vorgetäuschten Bestätigungsfeldern in Projekttexten.
-Steuerzeichen müssen sichtbar kodiert und vertrauenswürdige Entscheidungsfelder
-eindeutig getrennt sein. Bei unvollständiger Darstellung oder geänderten
-Originalwerten darf die Zustimmung keine Aktion auslösen.
+T-10 und T-16 prüfen dabei auch die Bindung der Zustimmung an die dargestellte
+Vorschau bzw. den Vorschlag gemäß den gemeinsamen Dialogtests.
 
 | Fall und Ziel | Vorbedingung und Schritte | Erwartetes Ergebnis |
 |---|---|---|
@@ -272,6 +293,9 @@ T-19 stoppt den Dienst zusätzlich vor Stunde 24 und startet ihn danach
 ausdrücklich neu. Ein PR erhält während der Pause die gültige Freigabe, ein
 anderer wartet weiter. Im Aufrufprotokoll muss der aktuelle Freigabeabgleich
 vor der Erinnerung stehen. Nur für den weiterhin wartenden PR erinnern.
+Separat kurz vor Stunde 24 auf einen neuen Head wechseln. Zum alten Termin
+keine Erinnerung auslösen. Erst nach 24 Stunden Wartezeit für den neuen
+Head erinnern, sofern die Freigabe weiterhin fehlt.
 
 T-17 prüft LF-23 A anhand des Aufrufprotokolls. Bei durchgehend offenem PR
 den Status unmittelbar vor und nach jedem Schreiben lesen, zuerst beim Push

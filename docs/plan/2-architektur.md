@@ -6,14 +6,18 @@ status: entwurf
 flowchart LR
   subgraph local [Lokaler Rechner]
     skills[Terminal und beide Skills] --> cli[Factory-CLI]
-    cli -->|Manueller Start und Stopp| service[PR-Dienst ab 0.2]
-    service --> core[Ablaufsteuerung]
-    cli --> core
-    core --> store[(Lokale Laufakten und Zuordnungen)]
+    cli <-->|Anfrage und gefilterte Antwort| broker
+    subgraph protected [Betriebssystemgrenze · lokaler Vermittler]
+      broker[Identität und Nutzerentscheidung prüfen]
+      broker <--> store[(Laufakten, Zuordnungen und Dienstjournal)]
+    end
+    broker -->|Autorisierter Start oder Stopp| service[PR-Dienst ab 0.2]
+    service <-->|Dienstauftrag und Status| broker
+    broker <-->|Geprüfte Aufträge und Ergebnisse| core[Ablaufsteuerung]
     core --> gate[Prüfung und Dossier]
-    gate -->|Erste Veröffentlichung| preview[Vorschau und Nutzerbestätigung]
-    preview -->|Bestätigter Stand| publisher[GitHub-Zugriff]
-    gate -->|Geprüfte Nacharbeit nach LF-10| publisher
+    gate -->|Prüfergebnis und Vorschau| broker
+    broker -->|Autorisierter Schreibschritt| publisher[GitHub-Zugriff]
+    publisher -->|Ergebnis| broker
     core --> roles[Getrennte Rollen]
     service -->|Nur Anzahl| os[Systemhinweis]
     subgraph isolated [Unvertrauenswürdige Projektinhalte]
@@ -21,7 +25,7 @@ flowchart LR
     end
     roles -->|Nur Umsetzung schreibt| checkout
     checks -->|Netzbedarf| core
-    core -->|Netz nur nach Zustimmung| checks
+    broker -->|Netz nur nach Zustimmung| checks
     checks -->|Ergebnis| gate
     roles -->|Reviews| gate
   end
@@ -155,7 +159,12 @@ Die folgenden Anforderungen präzisieren die Abnahme.
   bleibt der Schritt gesperrt und die Entscheidung dem lokalen Nutzer vorbehalten.
 - **LF-15** · Vergabe, Grenzverletzung, Gate, Zustimmung, Veröffentlichung und
   Bereinigung mit Laufreferenz, Typ, Zeitpunkt, Ergebnis und festem Grundcode
-  protokollieren. Keine Freitexte, Personen oder Zugangsdaten im Ereignisprotokoll.
+  protokollieren. Für jeden Start- oder Stoppversuch des Dienstes vergibt
+  der Vermittler eine eigene zufällige Vorgangsreferenz anstelle der
+  Laufreferenz. Sie gilt nur für diesen Versuch, auch bei Ablehnung und
+  unabhängig von der Anzahl betreuter PRs. Der Eintrag bleibt im geschützten
+  lokalen Dienstjournal außerhalb der Projektläufe. Keine Freitexte, Personen
+  oder Zugangsdaten im Ereignisprotokoll.
 - **LF-16 und LF-22** · Vom ersten Git-Aufruf bis zur Bereinigung kontrolliert
   die Factory Konfiguration und Ausführung. Keine projektspezifischen Hooks,
   Filter oder externen Helfer im privilegierten Kontext. Schreibrechte nur
@@ -204,7 +213,19 @@ Format Minor-Befunde enthalten. Auch diese erfordern Bearbeitung.
   Vor einer positiven Aussage müssen alle Seiten, Widerrufe,
   Berechtigungen und Head einen konsistenten Stand belegen. Bei Änderungen
   während der Abfrage vollständig neu bewerten. Fehlt der Nachweis, bleibt
-  die Freigabe gesperrt. Die technische Nachweismethode gehört zum Vertrag.
+  die Freigabe gesperrt. P10 führt zwei vollständige aufeinanderfolgende
+  Lesedurchgänge aus. Jeweils zu Beginn und Ende Ziel, PR, Basis und Head
+  vergleichen. Alle Seiten der geänderten Pfade und Reviews sowie die
+  CODEOWNERS-Version im Basisbranch und die relevanten Berechtigungen
+  einschließlich Teamzugehörigkeiten erneut lesen. Reviews mit stabiler ID,
+  Autor, Reihenfolge, Commit, Zustand und Text vergleichen. Nur ein einzelner
+  gültiger APPROVED-Eintrag desselben zuständigen Reviewers darf die
+  erforderliche Markerzeile für dessen Zustimmung liefern.
+  Bei Abweichung beide Durchgänge verwerfen und neu bewerten. Bei Lücken,
+  nicht nachweisbarer Vollständigkeit oder anhaltendem Widerspruch bleibt
+  der Status offen. Zwei übereinstimmende Durchgänge belegen den beobachteten
+  Stand zum Prüfzeitpunkt. Sie garantieren keine atomare Momentaufnahme und
+  keine zukünftige Mergefähigkeit.
 - **LF-20** · Vorschlag für die Dienstabnahme mit zehn offenen PRs
   und jeweils einer Sekunde Antwortzeit pro vollständiger PR-Prüfung.
   Höchstens zwei PRs gleichzeitig, zuerst die am längsten ungeprüften.
@@ -221,6 +242,14 @@ Format Minor-Befunde enthalten. Auch diese erfordern Bearbeitung.
 
 ## Abnahmekriterien für die lokalen Zugriffsgrenzen
 
+- **P3** · Der Vermittler ist ein eigener, durch das Betriebssystem isolierter
+  Prozess. Er verwaltet die geschützten Dateien und vermittelt den Austausch
+  über lokale, zugriffsbeschränkte Prozesskommunikation. CLI, Dienst und
+  Ablaufsteuerung dürfen nur auf ihren jeweiligen Auftrag begrenzte Anfragen
+  stellen. Sie erhalten keine Dateizugriffe auf die Akten. Der Vermittler
+  prüft Identität, Aktion und Umfang vor jeder Weitergabe. Reine
+  Versionsabfragen bleiben unabhängig von Laufakten und Dienststeuerung.
+
 - **P5 und P11** · Nur der lokale Vermittler erhält direkten Zugriff auf die
   Laufakten. Modell- und Projektprozesse müssen durch das Betriebssystem vom
   Speicher und den Berechtigungen des Vermittlers getrennt sein. Eine
@@ -235,8 +264,9 @@ Format Minor-Befunde enthalten. Auch diese erfordern Bearbeitung.
   die benötigten Ressourcen und Methoden erlauben. Keine frei wählbaren
   Nutzdaten, Header oder URL-Parameter aus dem Projektprozess durchreichen.
   Ohne durchsetzbare Begrenzung bleibt das Netz gesperrt.
-- **P9 und D2** · Fremde Texte, Pfade und Diffs in der Vorschau und bei
-  Vorschlägen als Daten darstellen. Steuerzeichen und Richtungswechsel
+- **Alle Entscheidungsdialoge** · Auch bei Ziel- und Profilwahl, Netzwerkzugriff,
+  Dienststeuerung, Konflikten, Veröffentlichung und Nacharbeit alle fremden
+  Texte, Pfade, Argumente und Diffs in Terminal und Chat als Daten darstellen. Steuerzeichen und Richtungswechsel
   sichtbar kodieren, aktive Formatierung unterbinden und vertrauenswürdige
   Entscheidungsfelder getrennt anzeigen. Die Zustimmung gilt für die
   vollständigen Originalwerte. Bei unvollständiger Darstellung anhalten.

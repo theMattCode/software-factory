@@ -39,9 +39,11 @@ flowchart LR
 # Testplan der lokalen Factory
 
 Die Versionen folgen dem [Lieferentwurf](1-ziel-scope.md). 0.2 wiederholt die
-Tests der gemeinsamen Funktionen aus 0.1. Alle [26 Planungsfragen](offene-fragen.yaml)
-sind entschieden. Die Tests beschreiben
-beobachtbare Ergebnisse. Der Pilot für `itdesign` erteilt keine produktive Freigabe.
+Tests der gemeinsamen Funktionen aus 0.1. [LF-28](offene-fragen.yaml) ist
+entschieden. Bis zur Hostabnahme nach LF-27 lassen sich JSON-Vertrag,
+Zugriffsregeln und Journal mit synthetischen Eingaben und temporären Ablagen
+prüfen. Das belegt keine Betriebssystemisolation. Geschützte Zugriffe bleiben
+gesperrt. Der Pilot für `itdesign` erteilt keine produktive Freigabe.
 
 ## Gemeinsamer Aufbau
 
@@ -114,9 +116,21 @@ Journalschluss, Freigabe der Betriebssystemsperre und Prozessende nachweisen.
 Ab 0.2 zusätzlich prüfen, dass der PR-Dienst nicht automatisch startet.
 
 T-01 prüft vor jeder Übergabe von Nutzdaten die technische Versionsabfrage
-beider Skills auch ohne Detailberechtigung. Sie enthält nur Vertragsinformationen
-ohne Projekt- oder Auftragsbezug. Bei Inkompatibilität gelangen keine Nutzdaten
-zur CLI. Für fachliche Ausgaben zuerst die Verfügbarkeit prüfen.
+beider Skills auch ohne Detailberechtigung. Bei `--version` die gesamte
+Standardausgabe auf ausschließlich `{"version":1}` prüfen. Eine offene leere
+Eingabe darf nicht blockieren. Bereitgestellte Auftragsbytes bleiben ungelesen.
+Kein Host- oder Projektzugriff. Bei ungültiger Versionsantwort für jeden Skill
+nachweisen, dass die fachliche Anfrage ausbleibt.
+
+Nach gültiger Versionsantwort fachliche Anfrage auf Standardeingabe und Antwort
+auf Standardausgabe nach [ADR-0020](../adr/0020-json.md) prüfen. Je Richtung
+genau ein UTF-8-JSON-Objekt mit `version` (Ganzzahl 1) und `data` (Objekt).
+Fehlendes oder falsch typisiertes `data` einzeln testen. Für alle Nachrichten
+inklusive Versionsantwort fehlende, fremde und falsch typisierte Versionen
+(`true`, `1.0`, `"1"`), ungültiges UTF-8, defektes oder zusätzliches JSON,
+`NaN`, ±`Infinity` und doppelte Schlüssel auf jeder Ebene prüfen, insbesondere
+widersprüchliche Versionen, Ziele oder Zustimmungen. Empfänger stoppen ohne
+Folgeschritt oder Seiteneffekt. Vor fachlicher Ausgabe die Verfügbarkeit prüfen.
 
 Beide Skills versuchen per direktem CLI-Aufruf Profilwahl und Konfliktauflösung
 (T-02), Netzwerkzustimmung (T-08), Statuswahl und Veröffentlichung (T-10),
@@ -247,6 +261,21 @@ Netzwerkentscheidung (T-08), Veröffentlichungsentscheidung und Veröffentlichun
 alle wiederholen und Vorschlagsentscheidung (T-16) und Bereinigung (T-20)
 ergänzen. Jeweils genau Laufreferenz, Typ, Zeitpunkt, Ergebnis und festen
 Grundcode prüfen. Keine Personendaten, Zugangsdaten oder Freitexte.
+
+T-09 liest gültige Akten und Ereignisse als UTF-8-JSON mit `version` (Ganzzahl 1)
+und `data` (Objekt). Die JSON-Fehlerfälle aus T-01 für beide wiederholen.
+Unlesbare Dateien, symbolische Links, fremde Laufreferenzen, unbekannte Codes,
+widersprüchliche Ergebnisse und Lücken getrennt einbringen. Verarbeitung
+sperren, Bestand unverändert lassen und geschützte Folgeaktionen ausschließen.
+
+Je Ereignis genau eine unveränderliche Datei in Ereignisreihenfolge prüfen.
+Vollständiges Schreiben und Synchronisieren vor atomarer Veröffentlichung ohne
+Ersetzen und anschließende Verzeichnissynchronisation beobachten. Zielkollision,
+Fehler vor und direkt nach Veröffentlichung sowie beim Sichern des Verzeichnisses
+getrennt auslösen. Nach Neustart nur vollständige Einträge, unveränderte
+Vorgänger und keine Duplikate zulassen. Bei unklarem Ausgang keine Änderung
+vor Abgleich mit Laufakte und tatsächlichem Stand. Auch ein fehlendes letztes
+Ereignis anhand eines unabhängig belegten Sollstands prüfen.
 
 T-09 und T-15 prüfen in 0.2 Start und Stopp jeweils mit null, einem und
 mehreren betreuten Läufen. Vor sicherem Empfang beim echten Vermittler

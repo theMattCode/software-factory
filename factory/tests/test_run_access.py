@@ -2,9 +2,11 @@
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from dataclasses import replace
+import fcntl
 import json
 import os
 from pathlib import Path
+import select
 import subprocess
 import sys
 from threading import Barrier, Event
@@ -15,6 +17,7 @@ import pytest
 from broker_access import Evidence, Scope
 from broker_journal import Journal, JournalError
 from broker_lifecycle import BrokerLifecycle
+from broker_records import RecordError
 from profile_layout import ProfileLayout
 from run_access import RunAccess
 
@@ -137,7 +140,7 @@ def test_wrong_run_or_corrupt_journal_stops_restart(tmp_path, corrupt):
 
 def test_second_process_is_excluded_only_while_active(tmp_path):
     child = """
-import sys
+import os, sys
 from pathlib import Path
 sys.path.insert(0, sys.argv[1])
 from broker_access import Evidence, Scope
@@ -145,19 +148,30 @@ from run_access import RunAccess
 scope = Scope("cli", "update", "github.com", 101, "ab" * 16, profile="itdesign")
 proof = Evidence("cli", broker_verified=True, isolated=True, lock_held=True,
                  grant=scope, recipient="codex", session="session-2")
+attempts = []
+def observe(event, args):
+    if event in ("open", "os.mkdir") and isinstance(args[0], (str, bytes)):
+        if set(Path(os.fsdecode(args[0])).parts).intersection(sys.argv[3:]):
+            attempts.append(event)
+sys.addaudithook(observe)
 try:
     RunAccess(Path(sys.argv[2]), lambda *_: True).execute(
         scope, proof, expected_count=0, perform=lambda *_: print("active"))
 except (PermissionError, BlockingIOError):
+    assert not attempts, attempts
     print("blocked")
 """
     scripts = Path(__file__).resolve().parents[1] / "scripts"
 
     def compete(*_):
-        result = subprocess.run([sys.executable, "-I", "-c", child, scripts, tmp_path],
+        names = [p.name for p in (paths.records, paths.journal, paths.cache, paths.temporary)]
+        before = snapshot(tmp_path)
+        result = subprocess.run([sys.executable, "-I", "-c", child, scripts, tmp_path, *names],
                                 capture_output=True, timeout=5, check=True, text=True)
+        assert snapshot(tmp_path) == before
         return result.stdout.strip()
 
+    paths = ProfileLayout(tmp_path).for_run(SCOPE)
     access = RunAccess(tmp_path, lambda *_: True)
     assert access.execute(SCOPE, PROOF, expected_count=0, perform=compete) == "blocked"
     assert compete() == "active"
@@ -168,7 +182,7 @@ def test_overlapping_clients_share_run_and_recheck_after_write(tmp_path, monkeyp
     access = RunAccess(tmp_path, lambda *_: True)
     writing, joined, committed = Event(), Event(), Event()
     client, check = BrokerLifecycle.client, Journal.check
-    owners, readers = [], []
+    owners, readers, saved = [], [], []
 
     @contextmanager
     def observe_client(owner):
@@ -183,6 +197,7 @@ def test_overlapping_clients_share_run_and_recheck_after_write(tmp_path, monkeyp
         return check(journal, *args, **kwargs)
 
     def first(scope, records, journal):
+        saved.append((records, journal))
         writing.set()
         assert joined.wait(5), "second client did not share the active run"
         journal.append(EVENT)
@@ -191,7 +206,12 @@ def test_overlapping_clients_share_run_and_recheck_after_write(tmp_path, monkeyp
 
     monkeypatch.setattr(BrokerLifecycle, "client", observe_client)
     monkeypatch.setattr(Journal, "check", observe_check)
-    second = Mock()
+    def followup(scope, records, journal):
+        assert_revoked(*saved[0])
+        records.put(scope, 1, "plan", "fresh")
+        journal.append(dict(EVENT, type="gate"))
+
+    second = Mock(side_effect=followup)
     with ThreadPoolExecutor(max_workers=2) as pool:
         writer = pool.submit(access.execute, SCOPE, PROOF, expected_count=0, perform=first)
         assert writing.wait(5)
@@ -204,9 +224,12 @@ def test_overlapping_clients_share_run_and_recheck_after_write(tmp_path, monkeyp
         else:
             reader.result(timeout=5)
             second.assert_called_once()
-            assert second.call_args.args[2] is journal
+            assert second.call_args.args[2] is not journal
+            assert_revoked(*second.call_args.args[1:])
     assert len(owners) == 2 and owners[0] is owners[1]
-    assert readers == [(journal, False), (journal, True)]
+    assert len(readers) == 2 and readers[0][0] is readers[1][0]
+    assert [committed for _, committed in readers] == [False, True]
+    assert_revoked(*saved[0])
 
 
 def test_independent_runs_execute_simultaneously_on_same_controller(tmp_path):
@@ -231,14 +254,194 @@ def test_action_exception_releases_run_and_preserves_checkpoint(tmp_path):
     opened = []
 
     def interrupt(scope, records, journal):
-        opened.append(journal)
+        opened.append((records, journal))
         journal.append(EVENT)
         raise RuntimeError("interrupted")
 
     with pytest.raises(RuntimeError):
         access.execute(SCOPE, PROOF, expected_count=0, perform=interrupt)
-    with pytest.raises(JournalError):
-        opened[0].check()
+    assert_revoked(*opened[0])
     after = Mock()
     RunAccess(tmp_path, lambda *_: True).execute(SCOPE, PROOF, expected_count=1, perform=after)
     after.assert_called_once()
+
+
+def snapshot(root):
+    return {path: path.read_bytes() if path.is_file() else None for path in root.rglob("*")}
+
+
+def assert_revoked(records, journal):
+    with pytest.raises((RecordError, PermissionError)):
+        records.get(SCOPE, 1, "plan")
+    with pytest.raises((RecordError, PermissionError)):
+        records.put(SCOPE, 2, "plan", "stale")
+    with pytest.raises((JournalError, PermissionError)):
+        journal.check()
+    with pytest.raises((JournalError, PermissionError)):
+        journal.append(EVENT)
+
+
+@pytest.mark.parametrize("change", [
+    {"client": "core"}, {"action": "read"}, {"profile": "themattcode"},
+    {"host": "github.example"}, {"repo_id": 202}, {"run": "cd" * 16},
+])
+def test_record_views_reject_changed_scope_before_open(tmp_path, monkeypatch, change):
+    foreign = replace(SCOPE, **change)
+
+    def perform(scope, records, journal):
+        records.put(scope, 1, "plan", "original")
+        assert records.get(scope, 1, "plan") == "original"
+        before = snapshot(tmp_path)
+        with monkeypatch.context() as patch:
+            opened = Mock(side_effect=AssertionError("foreign file access"))
+            patch.setattr(os, "open", opened)
+            with pytest.raises((RecordError, PermissionError)):
+                records.get(foreign, 1, "plan")
+            with pytest.raises((RecordError, PermissionError)):
+                records.put(foreign, 2, "gate", "wrong")
+            opened.assert_not_called()
+        assert snapshot(tmp_path) == before
+
+    RunAccess(tmp_path, lambda *_: True).execute(SCOPE, PROOF, expected_count=0, perform=perform)
+
+
+@pytest.mark.parametrize("change", [{"repo_id": 202}, {"host": "github.example"}])
+def test_swapped_project_events_rejected_even_with_same_run_and_count(tmp_path, change):
+    scopes = [SCOPE, replace(SCOPE, **change)]
+    paths = []
+    for scope, kind in zip(scopes, ("allocation", "gate")):
+        RunAccess(tmp_path, lambda *_: True).execute(
+            scope, replace(PROOF, grant=scope), expected_count=0,
+            perform=lambda _, records, journal: journal.append(dict(EVENT, type=kind)))
+        path, = ProfileLayout(tmp_path).for_run(scope).journal.iterdir()
+        paths.append(path)
+    left, right = paths
+    assert left.read_bytes() != right.read_bytes()
+    temp = left.rename(tmp_path / "swap")
+    right.rename(left)
+    temp.rename(right)
+    before = snapshot(tmp_path)
+    for scope in scopes:
+        perform = Mock()
+        with pytest.raises(PermissionError):
+            RunAccess(tmp_path, lambda *_: True).execute(
+                scope, replace(PROOF, grant=scope), expected_count=1, perform=perform)
+        perform.assert_not_called()
+    assert snapshot(tmp_path) == before
+
+
+def _hold_run(root, scope, count, pipe, access=None):
+    """Expose deterministic checkpoints while the callback owns the run lock."""
+    if access is None:
+        access = RunAccess(root, lambda *_: True)
+
+    def perform(bound, records, journal):
+        pipe.send("active")
+        while pipe.poll(10):
+            event = pipe.recv()
+            if event is None:
+                return
+            journal.append(event)
+            pipe.send("written")
+        raise TimeoutError("test controller failed to release callback")
+
+    access.execute(scope, replace(PROOF, grant=scope), expected_count=count, perform=perform)
+    pipe.send("closed")
+
+
+@contextmanager
+def active_run(root, scope, count=0, access=None):
+    from multiprocessing import get_context
+    from threading import Thread
+
+    context = get_context("spawn")
+    local, remote = context.Pipe()
+    worker = context.Process if access is None else Thread
+    task = worker(target=_hold_run, args=(root, scope, count, remote, access))
+    task.start()
+
+    def expect(state):
+        assert local.poll(5) and local.recv() == state
+
+    def append(event):
+        local.send(event)
+        expect("written")
+
+    try:
+        expect("active")
+        yield append
+    finally:
+        local.send(None)
+        task.join(5)
+        if task.is_alive() and access is None:
+            task.kill()
+            task.join()
+        assert not task.is_alive()
+        expect("closed")
+        local.close()
+        remote.close()
+
+
+@pytest.mark.parametrize("separate_process", [False, True])
+@pytest.mark.parametrize("same_project", [False, True])
+def test_interleaved_journals_remain_independent(tmp_path, separate_process, same_project):
+    other = replace(SCOPE, repo_id=101 if same_project else 202, run="cd" * 16)
+    access = RunAccess(tmp_path, lambda *_: True)
+    events = [dict(EVENT, type=kind) for kind in ("allocation", "gate")]
+    others = [dict(EVENT, run_ref=other.run, type=kind)
+              for kind in ("allocation", "network_decision", "gate")]
+    layout = ProfileLayout(tmp_path)
+    first, second = layout.for_run(SCOPE), layout.for_run(other)
+    with active_run(tmp_path, other, access=None if separate_process else access) as append_b:
+        with active_run(tmp_path, SCOPE, access=access) as append_a:
+            append_a(events[0])
+            append_b(others[0])
+            append_a(events[1])
+            append_b(others[1])
+        with first.lock.open("rb+") as released, second.lock.open("rb+") as held:
+            fcntl.flock(released, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            with pytest.raises(BlockingIOError):
+                fcntl.flock(held, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        append_b(others[2])
+    for scope, expected in ((SCOPE, events), (other, others)):
+        result = RunAccess(tmp_path, lambda *_: True).execute(
+            scope, replace(PROOF, grant=scope), expected_count=len(expected),
+            perform=lambda _, records, journal: journal.check())
+        assert result == expected
+
+
+def test_returned_views_stay_revoked_during_subsequent_process_access(tmp_path):
+    def save(scope, records, journal):
+        write(scope, records, journal)
+        return records, journal
+
+    views = RunAccess(tmp_path, lambda *_: True).execute(SCOPE, PROOF, expected_count=0, perform=save)
+    before = snapshot(tmp_path)
+    assert_revoked(*views)
+    with active_run(tmp_path, SCOPE, count=1):
+        assert_revoked(*views)
+    assert snapshot(tmp_path) == before
+
+
+def test_run_directories_created_and_opened_under_exclusive_lock(tmp_path, monkeypatch):
+    paths = ProfileLayout(tmp_path).for_run(SCOPE)
+    directories = (paths.records, paths.journal, paths.cache, paths.temporary)
+    for directory in directories:
+        directory.rmdir()
+    names = {path.name for path in directories}
+    attempts = set()
+
+    def guard(operation):
+        def observe(path, *args, **kwargs):
+            if Path(os.fsdecode(path)).name in names:
+                with paths.lock.open("rb+") as competing:
+                    with pytest.raises(BlockingIOError):
+                        fcntl.flock(competing, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                attempts.add(Path(os.fsdecode(path)).name)
+            return operation(path, *args, **kwargs)
+        return observe
+
+    monkeypatch.setattr(os, "open", guard(os.open))
+    monkeypatch.setattr(os, "mkdir", guard(os.mkdir))
+    RunAccess(tmp_path, lambda *_: True).execute(SCOPE, PROOF, expected_count=0, perform=write)
+    assert attempts == names

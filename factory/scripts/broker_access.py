@@ -98,6 +98,7 @@ def execute(scope: Scope, evidence: Evidence | None, check: Callable[[], bool],
         raise PermissionError("Journalprüfung fehlgeschlagen.") from None
     if checked is not True:
         raise PermissionError("Journalprüfung fehlgeschlagen.")
+    verify_access(scope, evidence, verify_native)
     try:
         return perform(scope)
     except Exception:

@@ -48,7 +48,7 @@ def test_verified_session_still_needs_authorized_client_and_profile(client, reci
         return
     perform = Mock()
     execute(scope, evidence, lambda: True, perform, verify_native=verify)
-    verify.assert_called_once_with(evidence, scope)
+    assert verify.call_args_list == [call(evidence, scope)] * 2
     perform.assert_called_once_with(scope)
 
 
@@ -84,12 +84,12 @@ def test_unbound_session_or_recipient_cannot_authorize(change):
 @pytest.mark.parametrize("failure", [False, None, 1, "true", OSError("unavailable")])
 def test_effective_rights_rechecked_before_every_journal_access(failure):
     evidence = proof(SCOPE, "codex")
-    verify = Mock(side_effect=[True, failure])
+    verify = Mock(side_effect=[True, True, failure])
     perform = Mock()
     execute(SCOPE, evidence, lambda: True, perform, verify_native=verify)
     perform.assert_called_once_with(SCOPE)
     denied(SCOPE, evidence, verify)
-    assert verify.call_args_list == [call(evidence, SCOPE)] * 2
+    assert verify.call_args_list == [call(evidence, SCOPE)] * 3
 
 
 def test_native_verification_binds_live_session_and_recipient():

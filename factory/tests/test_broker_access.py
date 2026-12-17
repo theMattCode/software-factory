@@ -114,3 +114,18 @@ def test_journal_failure_never_performs_action(request_scope):
         execute(request_scope, verified(request_scope), check, perform, verify_native=native_allowed)
     check.assert_called_once_with()
     perform.assert_not_called()
+
+
+def test_native_rights_revoked_during_journal_check_block_action(request_scope):
+    evidence = verified(request_scope)
+    native = Mock(return_value=True)
+    perform = Mock()
+
+    def revoke():
+        native.return_value = False
+        return True
+
+    with pytest.raises(PermissionError):
+        execute(request_scope, evidence, revoke, perform, verify_native=native)
+    assert native.call_count == 2
+    perform.assert_not_called()

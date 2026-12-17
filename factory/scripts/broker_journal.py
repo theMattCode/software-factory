@@ -1,5 +1,7 @@
 """Ereignisse eines Laufs im profilgebundenen, exklusiv gesperrten Verzeichnis."""
 
+import hashlib
+import json
 import os
 import re
 from datetime import datetime
@@ -32,15 +34,12 @@ def _validate(event: dict, run_ref: str | None) -> None:
     datetime.strptime(event["timestamp"], "%Y-%m-%dT%H:%M:%SZ")
 
 
-def _name(number: int) -> str:
-    return f"{number:020d}.json"
-
-
 class Journal:
-    def __init__(self, directory: Path, *, profile: str):
+    def __init__(self, directory: Path, *, profile: str, project: tuple[str, int] | None = None):
         if not valid_profile(profile):
             raise ValueError("Ungültiges Profil.")
         self._profile = profile
+        self._project = project
         self._mutex = Lock()
         self._count: int | None = None
         self._run_ref: str | None = None
@@ -59,6 +58,30 @@ class Journal:
                 except OSError:
                     raise JournalError("Journal konnte nicht geschlossen werden.") from None
 
+    def _name(self, number: int, event: dict) -> str:
+        # Nur eigenständige Journalprüfungen dürfen ohne Projekt arbeiten.
+        if self._project is None:
+            return f"{number:020d}.json"
+        coordinates = [self._profile, *self._project, number, event]
+        payload = json.dumps(coordinates, sort_keys=True, separators=(",", ":")).encode("ascii")
+        return f"{number:020d}-{hashlib.sha256(payload).hexdigest()}.json"
+
+    def _read(self, expected: int | None, run_ref: str | None) -> list[dict]:
+        names = sorted(os.listdir(self._directory))
+        if expected is not None and (type(expected) is not int or len(names) != expected):
+            raise ValueError
+        events = []
+        for number, name in enumerate(names, 1):
+            if not name.startswith(f"{number:020d}") or not name.endswith(".json"):
+                raise ValueError
+            event = read_message(self._directory, name, profile=self._profile)
+            _validate(event, run_ref)
+            if name != self._name(number, event):
+                raise ValueError
+            run_ref = event["run_ref"]
+            events.append(event)
+        return events
+
     def check(self, *, expected_count: int | None = None,
               expected_run_ref: str | None = None) -> list[dict]:
         """Die Steuerung muss beide Sollwerte unabhängig belegen."""
@@ -72,23 +95,25 @@ class Journal:
                         or self._run_ref not in (None, expected_run_ref)):
                     raise ValueError
                 run_ref = expected_run_ref or self._run_ref
-                names = sorted(os.listdir(self._directory))
-                if expected_count is not None and (
-                        type(expected_count) is not int or len(names) != expected_count):
-                    raise ValueError
-                events = []
-                for number, name in enumerate(names, 1):
-                    if name != _name(number):
-                        raise ValueError
-                    event = read_message(self._directory, name, profile=self._profile)
-                    _validate(event, run_ref)
-                    run_ref = event["run_ref"]
-                    events.append(event)
+                events = self._read(expected_count, run_ref)
+                if events:
+                    run_ref = events[0]["run_ref"]
             except (OSError, ValueError):
                 raise JournalError("Journalprüfung fehlgeschlagen.") from None
             self._run_ref = run_ref
             self._count = len(events)
             return events
+
+    def snapshot(self) -> list[dict]:
+        """Nur den bereits abgeglichenen Stand lesen, nie eine Schreibsperre aufheben."""
+        with self._mutex:
+            if self._count is None:
+                raise JournalError("Journalprüfung erforderlich.")
+            try:
+                return self._read(self._count, self._run_ref)
+            except (OSError, ValueError):
+                self._count = None
+                raise JournalError("Journalprüfung fehlgeschlagen.") from None
 
     def append(self, event: dict) -> None:
         with self._mutex:
@@ -101,10 +126,12 @@ class Journal:
                     raise ValueError
                 event = event.copy()
                 _validate(event, self._run_ref)
-                names = sorted(os.listdir(self._directory))
-                if len(names) != number - 1 or any(n != _name(i) for i, n in enumerate(names, 1)):
+                self._read(number - 1, self._run_ref)
+                name = self._name(number, event)
+                publish_message(self._directory, name, event, profile=self._profile)
+                # Auch ein konkurrierender anderer Fingerabdruck derselben Nummer sperrt.
+                if self._read(number, event["run_ref"])[-1] != event:
                     raise ValueError
-                publish_message(self._directory, _name(number), event, profile=self._profile)
             except (OSError, ValueError):
                 raise JournalError("Journaleintrag nicht bestätigt.") from None
             self._run_ref = event["run_ref"]

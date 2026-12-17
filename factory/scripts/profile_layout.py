@@ -1,5 +1,6 @@
 """Private Laufverzeichnisse nach unabhängiger Zugriffsfreigabe durch die Steuerung."""
 
+import fcntl
 import os
 import re
 import stat
@@ -22,6 +23,15 @@ class RunPaths:
     lock: Path
     cache: Path
     temporary: Path
+
+    def initialize_locked(self) -> None:
+        """Erst nach Erwerb der exklusiven Laufsperre aufrufen."""
+        with ExitStack() as stack:
+            parent = open_directory(self.lock.parent)
+            stack.callback(os.close, parent)
+            _check(parent)
+            for path in (self.records, self.journal, self.cache, self.temporary):
+                _child(stack, parent, path.name)
 
 
 def _check(fd: int, *, lock: bool = False) -> None:
@@ -48,6 +58,19 @@ class ProfileLayout:
         self._root = root
 
     def for_run(self, scope: Scope) -> RunPaths:
+        """Einmalige Einrichtung ohne laufende Aktion, ebenfalls nur unter Sperre."""
+        paths = self.prepare_lock(scope)
+        with ExitStack() as stack:
+            parent = open_directory(paths.lock.parent)
+            stack.callback(os.close, parent)
+            fd = os.open(paths.lock.name, os.O_RDWR | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=parent)
+            stack.callback(os.close, fd)
+            _check(fd, lock=True)
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            paths.initialize_locked()
+        return paths
+
+    def prepare_lock(self, scope: Scope) -> RunPaths:
         if not _valid(scope) or scope.run is None or not re.fullmatch("[0-9a-f]{32}", scope.run):
             raise LayoutError("Ungültige Laufzuordnung.")
         parts = (scope.profile, scope.host, str(scope.repo_id), scope.run)
@@ -59,8 +82,6 @@ class ProfileLayout:
                 _check(fd)
                 for part in parts:
                     fd = _child(stack, fd, part)
-                for name in ("records", "journal", "cache", "temporary"):
-                    _child(stack, fd, name)
                 # O_CREAT ohne O_TRUNC bewahrt die Sperrdatei für wartende Prozesse.
                 flags = os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK
                 lock = os.open("run.lock", flags, 0o600, dir_fd=fd)

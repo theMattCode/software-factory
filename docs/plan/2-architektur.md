@@ -32,7 +32,7 @@ flowchart LR
 
 # Grenzen und Datenfluss
 
-Die [ADRs 0004 bis 0017](../adr/0004-lokale-factory.md) bestimmen das Verhalten.
+Die [ADRs 0004 bis 0018](../adr/0004-lokale-factory.md) bestimmen das Verhalten.
 Die folgenden Bausteine beschreiben Verantwortlichkeiten. Konkrete Verträge
 und Schutzmechanismen stehen zum [Refinement](offene-fragen.yaml).
 
@@ -128,8 +128,7 @@ autorisiert keine Übertragung echter Projektdaten.
 flowchart LR
   veto[LF-19 entschieden] --> fix[A · Alle berechtigten Befunde beheben]
   time[LF-20 entschieden] --> unlimited[Keine Laufzeitgrenze · Abfrage alle 5 Minuten · Erinnerung nach 24 Stunden]
-  data[LF-21 Skill-Ausgabe] --> policy[A · Profilregel]
-  data --> once[B · Einzelfreigabe]
+  data[LF-21 entschieden] --> policy[A · Automatisch nach Profil trennen]
   ci[LF-22 Ziel-CI] --> owner[A · Projektbestätigung]
   ci --> pilot[B · Beschränkter Pilot]
 ```
@@ -207,10 +206,10 @@ flowchart LR
   Innerhalb eines Intervalls plus fünf Sekunden sind alle zehn aktualisiert.
   Wartezeiten des externen Dienstes haben Vorrang. Rückstand lokal ausweisen
   und in derselben Reihenfolge abarbeiten, ohne mehr Prozesse zu starten.
-- **LF-21** · ADR-0010 beschreibt eine gemeinsame vollständige Übersicht.
-  Eine nach Empfänger eingeschränkte Ausgabe ist ein Änderungsvorschlag.
-  Nach der Entscheidung ADR und Abnahme gemeinsam fortschreiben. Weder ein
+- **LF-21** · Die [Profiltrennung](../adr/0018-profiltrennung.md) greift vor
+  jeder Ausgabe. Codex erhält geschäftliche Details, Claude private. Vom
+  jeweils anderen Profil bleibt nur die Anzahl offener Entscheidungen. Weder ein
   CLI-Schalter noch der lokale Prozessstart beweist eine menschliche Sitzung.
   Der Vermittler muss den Benutzer technisch von aufrufenden Skills trennen,
   auch bei direktem CLI- oder Dateizugriff. Ohne Nachweis ausschließlich die
-  Gesamtzahl, selbst bei Fehlern. Vor Klärung keine Detailfreigabe an Skills.
+  Gesamtzahl, selbst bei Fehlern.

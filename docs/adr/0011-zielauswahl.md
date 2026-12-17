@@ -38,7 +38,7 @@ der Auftrag angehalten. Die Auswahl erteilt keine Erlaubnis zum Push.
 Die Ermittlung läuft lokal vor der [Profilwahl](0007-profilzuordnung.md).
 Sie benötigt keinen Factory-Modellaufruf. Weder die Liste der Nachbarprojekte
 noch deren Inhalte werden dafür an einen Modelldienst übermittelt. Für
-Rückgaben an Skills gelten die noch zu klärenden Empfängerrechte aus LF-21.
+Rückgaben an Skills gelten die [Empfängerregeln aus LF-21](0018-profiltrennung.md).
 Bis Ziel, Basis und Profil geklärt sind, bleiben alle Checkouts unverändert.
 
 Unter einem gemeinsamen Ordner liegen etwa `frontend/` und `backend/`.

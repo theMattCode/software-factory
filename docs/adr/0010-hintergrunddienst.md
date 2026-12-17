@@ -63,9 +63,9 @@ auch in der Vorschau auf dem Sperrbildschirm verborgen.
 >
 > Zwei Vorschläge warten auf deine Entscheidung.
 
-Die [CLI und die Skills für Codex und Claude](0006-cli-und-skills.md) zeigen
-auf Abruf dieselben offenen Entscheidungen mit Zielprojekt, PR, Befund,
-Änderungsvorschlag und Begründung. Das Schließen der Benachrichtigung gilt
+Die lokale CLI zeigt dem Nutzer alle offenen Entscheidungen mit Zielprojekt,
+PR, Befund, Änderungsvorschlag und Begründung. Die Skills verwenden dieselbe
+Übersicht und erhalten [nach Profil gefilterte Angaben](0018-profiltrennung.md). Das Schließen der Benachrichtigung gilt
 weder als Zustimmung noch als Ablehnung.
 
 ## Abnahme
@@ -73,8 +73,8 @@ weder als Zustimmung noch als Ablehnung.
 Bei zwei offenen Vorschlägen aus unterschiedlichen Projekten enthält die
 Systembenachrichtigung nur den allgemeinen Hinweis mit der Gesamtzahl. Bei
 deaktivierten oder fehlgeschlagenen Benachrichtigungen bleiben beide Vorschläge
-über alle drei Einstiege abrufbar. Nach einer Entscheidung in der CLI zeigt
-auch die nächste Abfrage über beide Skills nur den noch offenen Vorschlag.
+lokal abrufbar. Nach einer Entscheidung in der CLI zeigt jeder Skill den
+verbleibenden Vorschlag je nach Profil als Detail oder als Anzahl.
 
 Bei geschlossenem Chat wird ein geschäftlicher Änderungsvorschlag vorgemerkt,
 ohne Projektdateien zu verändern. Wird der PR während einer Offline-Phase

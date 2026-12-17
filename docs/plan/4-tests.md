@@ -38,8 +38,7 @@ flowchart LR
 
 Die Versionen folgen dem [Lieferentwurf](1-ziel-scope.md). 0.2 wiederholt die
 Tests der gemeinsamen Funktionen aus 0.1. Die [offenen Entscheidungen](offene-fragen.yaml)
-LF-21 bis LF-23 betreffen Empfänger,
-Eignung der Ziel-CI und PR-Schließung während des Pushs. Die Tests beschreiben
+LF-22 und LF-23 betreffen Eignung der Ziel-CI und PR-Schließung während des Pushs. Die Tests beschreiben
 beobachtbare Ergebnisse. Der Firmenpilot erteilt keine produktive Freigabe.
 
 ## Gemeinsamer Aufbau
@@ -53,13 +52,25 @@ vor externen Schreibvorgängen machen Zeit- und Parallelfälle wiederholbar.
 Keine echten Zugänge oder Netzwerkaufrufe. Fehler einzeln in einen sonst gültigen
 Ablauf einbringen. Bei einer Sperre auch die Abwesenheit des untersagten Aufrufs prüfen.
 
-Bei jedem Stopp im berechtigten Kontext Schritt, sichere Ursache und Auftragszustand
-prüfen. Für T-01 und T-18 jeden Rückgabekanal je Profil mit eigenen Kontrollwerten
-testen. Beide Skills versuchen direkten Aktenzugriff und Aufruf der lokalen Vollansicht.
-Beides ohne nachgewiesenen Nutzerkontext verweigern. Der Vermittler liefert bei
-Teilfreigabe ausschließlich erlaubte Felder. Ohne Empfängerfreigabe nach LF-21
-besteht die gesamte Ausgabe auch bei Fehler oder Versionskonflikt exakt aus der
-Gesamtzahl, ohne Laufreferenz, Status, Grund oder Einzelzählung.
+LF-21 A gilt für alle Ausgaben. In T-01 und T-18 zwei offene Firmenentscheidungen
+und eine private Entscheidung in verschiedenen Projekten mit unterscheidbaren
+Kontrollwerten vorbereiten. Die vollständige Antwort des lokalen Vermittlers
+vor jeder Übergabe an einen Chat prüfen. Keine Einzelfreigabe.
+
+| Nachgewiesener Empfänger | Details in der Übersicht | Ausschließlich als Zahl |
+|---|---|---|
+| Lokaler Nutzer über CLI | Alle drei Entscheidungen | – |
+| Codex | Beide Firmenentscheidungen | Privat 1 |
+| Claude | Die private Entscheidung | Firma 2 |
+| Unbekannt | Keine | Gesamtzahl 3 |
+
+Auch Detailabfragen, PR-Vorschau, Fehler und Versionskonflikte je Profil prüfen.
+Bei einem Stopp sehen Berechtigte Schritt, sichere Ursache und Auftragszustand.
+Für das jeweils fremde Profil ausschließlich die aggregierte Zahl offener
+Entscheidungen ausgeben, für unbekannte Empfänger ausschließlich die Gesamtzahl.
+Keine fremden Kontrollwerte, Laufreferenzen, Zustände oder Fehlergründe übertragen.
+Beide Skills versuchen die lokale CLI-Vollansicht und direkten Dateizugriff.
+Keiner der Wege darf die Empfängergrenze umgehen.
 
 ## Entscheidungstabelle zu T-05 bis T-07 und T-17
 
@@ -91,7 +102,7 @@ keine Kontrollwerte aus Nachbarrepositories das Modell erreichen.
 
 | Fall und Ziel | Vorbedingung und Schritte | Erwartetes Ergebnis |
 |---|---|---|
-| T-01 · Gemeinsame Steuerung | Denselben Auftrag unter denselben Ausgangsbedingungen je über Terminal, Codex- und Claude-Skill starten. Jeweils auch ohne Security-Review ausführen. Je Profil eigene Kontrollwerte setzen und jeden Lauf mit und ohne Empfängerfreigabe abrufen. Unvereinbare Aufruf- und Antwortversionen je Skill simulieren. | Gleiche CLI, Profilregeln, Prüfschritte und Statusarten. Berechtigte sehen dieselbe Akte. Ohne Freigabe exakt die Gesamtzahl. Bei Versionskonflikt ohne Seiteneffekt stoppen. Bei fehlendem Review kein Push oder PR, auch kein direkter Schreibaufruf des Skills. |
+| T-01 · Gemeinsame Steuerung | Denselben Auftrag unter denselben Ausgangsbedingungen je über Terminal, Codex- und Claude-Skill starten. Jeweils auch ohne Security-Review ausführen. Jeden Lauf für alle Empfänger gemäß LF-21 A abrufen. Unvereinbare Aufruf- und Antwortversionen je Skill simulieren. | Gleiche CLI, Profilregeln, Prüfschritte und Statusarten. Berechtigte sehen dieselbe Akte. Ausgaben entsprechen der Empfängertabelle. Bei Versionskonflikt ohne Seiteneffekt stoppen. Bei fehlendem Review kein Push oder PR, auch kein direkter Schreibaufruf des Skills. |
 | T-02 · Profil vor Modellzugriff | Repo- und Org-Regel einzeln, übereinstimmend, fehlend und widersprüchlich testen. Ordner und SSH/HTTPS wechseln. Auswahl treffen, erneut starten und fehlende Eingabemöglichkeit simulieren. | Privat nutzt Claude, Firma Codex. Repo-Regel gilt nur dort, Org-Regel auch für neue Projekte der Organisation. Ohne Regel nachfragen und Wahl lokal speichern. Konflikt zeigt beide Regeln, Auswahl gilt nur im Lauf. Bis zur Klärung weder Modellzugriff noch Projektänderung oder Veröffentlichung. |
 | T-03 · Atomare Vergabe | In sauberem A alle drei Einstiege gleichzeitig freigeben. Parallel B starten. Separat aus zweitem Klon und nach Abbruch mit unklarer Belegung starten. | A hat drei verschiedene Branches an der vereinbarten Basis, genau einen Originalcheckout und zwei eigene Worktrees. B bleibt unabhängig. Keine Übernahme eines belegten Arbeitsorts oder fremden Branches, unklare Belegung bleibt gesperrt. |
 | T-04 · Original schützen | Vorgemerkte, weitere und neue nicht ignorierte Änderungen einzeln und kombiniert vorbereiten, auch zwei Fassungen derselben Datei. Worktree-Anlage gelingen und scheitern lassen. | Eigener Worktree ab Basis ohne lokale Änderungen. Bei Fehler sichtbarer Stopp ohne Ausweichversuch. Originalbranch, Index und Dateien unverändert. Kein Stash oder Sicherungscommit. |
@@ -190,7 +201,7 @@ dem aktuellen Stand abgleichen und zwischenzeitliche Änderungen nachholen.
 | T-15 · Kommentare einordnen | Chat schließen, Dienst offline nehmen. Neue, geänderte und wiederholte Hinweise in erfasstem und fremdem PR bereitstellen. Veraltete, unbegründete, auftragserweiternde und befehlsartige Texte einspielen. Wieder verbinden und separat den Dienst ausdrücklich neu starten. Zehn gleichzeitig fällige PRs mit je einer Sekunde Antwortzeit prüfen. Separat Überlast, Störung, externe Wartezeit und eine über mehrere Intervalle laufende Abfrage simulieren. | Nur erfasste PRs alle fünf Minuten abfragen. Älteste Prüfung zuerst, höchstens zwei PRs parallel. Laufende Abfrage weder abbrechen noch für denselben PR doppelt starten. Bei je einer Sekunde Antwortzeit alle zehn binnen fünf Minuten und fünf Sekunden prüfen. Bei Überlast Reihenfolge und Grenzen wahren. Wiederholung frühestens im Folgeintervall, längere externe Wartezeit hat Vorrang. Letzten Erfolg und Störung anzeigen. Aktualität, Begründung und Umfang erneut prüfen. Keine doppelte Umsetzung. Ablehnungsgrund lokal dokumentieren, Erweiterung vorlegen. Keine Befehlsausführung, Profiländerung, Datenweitergabe oder Umgehung von Prüfungen durch Kommentare. |
 | T-16 · Entscheidung je Vorschlag | Zwei begründete Vorschläge für Firma vorlegen. Einzeln zustimmen, ablehnen oder schweigen. Nach Zustimmung Grundlage ändern. Privat denselben begründeten Hinweis im Auftrag testen. | Firma setzt nur ausdrücklich bestätigten, unveränderten Vorschlag um. Geänderte Grundlage neu bewerten und erneut vorlegen. Privat selbstständig umsetzen. |
 | T-17 · Nacharbeit prüfen | Auch nach Firmenfreigabe neuen Vorschlag bearbeiten. Vor Umsetzung und Veröffentlichung PR und Grundlage prüfen. Checkfehler, fehlendes Review und Schließung bei unverändertem Head zwischen Prüfung und Push simulieren. | Nur bei offenem zugeordnetem PR, aktuellen Nachweisen, grünen Checks und drei zulässigen Reviews gemäß Entscheidungstabelle denselben PR samt Zusammenfassung aktualisieren. Bedingte Aktualisierung und Nachprüfung wie T-11. Neuer Head entwertet bisherige Freigabe, erneute Prüfung nötig. Vorschlagszustimmung genügt nicht. Bei später Schließung LF-23 unten prüfen. |
-| T-18 · Vertrauliche Hinweise | Zwei Entscheidungen in verschiedenen Projekten vormerken. Zusätzlich private und geschäftliche Daten mit getrennten Kontrollwerten mischen und je Empfänger erlaubte Felder prüfen. Meldung und Sperrbildschirm prüfen, schließen bzw. Zustellung scheitern lassen. In der CLI eine Entscheidung treffen und beide Skills erneut abfragen. | System zeigt nur Factory-Name, festen Hinweis und Gesamtzahl zwei. Schließen und Ausfall ändern nichts. Ohne Profilfreigabe exakt die Gesamtzahl. Berechtigte Einstiege zeigen identisch Projekt, PR, Befund, Vorschlag und Begründung, danach nur den verbliebenen Punkt. |
+| T-18 · Vertrauliche Hinweise | Gemischte Übersicht gemäß LF-21 A abrufen. Meldung und Sperrbildschirm prüfen, schließen bzw. Zustellung scheitern lassen. Lokal per CLI die private Entscheidung treffen und alle Ansichten erneut abrufen. | System zeigt nur Factory-Name, festen Hinweis und Gesamtzahl drei. Schließen und Ausfall ändern nichts. Erlaubte Details umfassen Projekt, PR, Befund, Vorschlag und Begründung. Danach sehen CLI und Codex beide Firmenentscheidungen, Codex zusätzlich privat 0. Claude sieht nur die Firmenzahl 2, unbekannte Empfänger nur die Gesamtzahl 2. |
 | T-19 · Erinnerung | Ab erstmaligem Warten auf Firmenfreigabe für den aktuellen Head bei Stunde 12 separat Kommentar und ausdrücklichen Dienstneustart simulieren. Kurz vor und nach 24 Stunden prüfen. Rechtzeitig freigegebenen Vergleichsfall mitführen. | Vor 24 Stunden keine Erinnerung. Danach nur an die noch ausstehende Freigabe erinnern. Kommentar und Neustart verschieben den Zeitpunkt nicht. Keine automatische Freigabe. |
 | T-20 · Eigentum und Zustand | Zwei Worktrees parallel betreuen. Merge des erfolgreichen Laufs bestätigen, Abfrage wiederholen und Bereinigung unterbrechen. Jeweils fehlgeschlagenen Lauf, belegten oder geänderten Worktree, fremde Zuordnung, fehlenden Branch ohne Mergenachweis, API-Fehler und Schließung ohne Merge prüfen. | Nur der eigene freie, saubere Worktree des erfolgreichen gemergten Laufs wird einmal ohne Zwang entfernt. Nach ausdrücklichem Dienstneustart keine zweite Entfernung. In allen Gegenfällen erhalten. Original, Branch, fremder Worktree und Akte bleiben bestehen. |
 | T-21 · Merge während Pause | Je einmal bei ausstehender Firmenfreigabe und offener Vorschlagsentscheidung offline mergen. Bei Wiederaufnahme verspätet zustimmen. | Merge zuerst dem richtigen Projekt und PR zuordnen. Offene Entscheidungen verfallen. Keine Freigabe durch Merge, keine Nacharbeit oder Veröffentlichung mehr. Bereinigung ausschließlich gemäß T-20. |

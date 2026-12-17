@@ -235,8 +235,9 @@ fragen:
     optionen:
       - "A – Je Profil freigegebene Empfänger und Felder. Andere Chats sehen nur die Anzahl, Details bleiben über die lokale CLI verfügbar. Geringe Streuung, eingeschränkte Ansicht."
       - "B – Je Abruf lokal Empfänger und konkrete Felder bestätigen. Feine Kontrolle, wiederholte Dialoge. Ohne Bestätigung nur die Anzahl."
-    status: offen
-    entscheidung: ""
+    status: entschieden
+    entscheidung: "A – Die lokale CLI zeigt dem Nutzer alle Details. Codex sieht geschäftliche, Claude private Details. Für das jeweils andere Profil erscheint nur die Anzahl offener Entscheidungen."
+    adr: docs/adr/0018-profiltrennung.md
   - id: LF-22
     ebene: architektur
     frage: Wie belegen wir vor jedem Push die Eignung der bestehenden Ziel-CI für automatisch erzeugte Änderungen?

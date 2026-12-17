@@ -34,7 +34,20 @@ def read_message(directory: int, name: str, *, profile: str | None = None) -> di
         os.close(fd)
 
 
-def publish_message(directory: int, name: str, data: dict, *, profile: str | None = None) -> None:
+def open_slot(directory: int, name: str) -> int:
+    fd = os.open(name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=directory)
+    try:
+        info = os.fstat(fd)
+        if info.st_uid != os.geteuid() or stat.S_IMODE(info.st_mode) != 0o700:
+            raise ValueError
+        return fd
+    except BaseException:
+        os.close(fd)
+        raise
+
+
+def publish_message(directory: int, name: str, data: dict, *, profile: str | None = None,
+                    slot: str | None = None) -> None:
     envelope = {"version": VERSION, "data": data}
     if profile is not None:
         if not valid_profile(profile):
@@ -48,8 +61,17 @@ def publish_message(directory: int, name: str, data: dict, *, profile: str | Non
             stream.write(payload)
             stream.flush()
             os.fsync(stream.fileno())
-        # Im selben Verzeichnis publizieren. Ein vorhandener Name bleibt unangetastet.
-        os.link(temp, name, src_dir_fd=directory, dst_dir_fd=directory, follow_symlinks=False)
+        with ExitStack() as stack:
+            target = directory
+            if slot is not None:
+                # Die Nummer exklusiv reservieren, unabhängig vom Inhaltsfingerabdruck.
+                # Bei Abbruch bleibt ein leerer Slot sichtbar und sperrt die Wiederaufnahme.
+                os.mkdir(slot, 0o700, dir_fd=directory)
+                target = open_slot(directory, slot)
+                stack.callback(os.close, target)
+            os.link(temp, name, src_dir_fd=directory, dst_dir_fd=target, follow_symlinks=False)
+            if slot is not None:
+                os.fsync(target)
     finally:
         os.unlink(temp, dir_fd=directory)
     os.fsync(directory)

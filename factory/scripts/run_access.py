@@ -19,11 +19,12 @@ Result = TypeVar("Result")
 class _Run:
     def __init__(self, paths: RunPaths, scope: Scope):
         def open_journal() -> Journal:
-            paths.initialize_locked()
+            paths.validate_locked()
             return Journal(paths.journal, profile=scope.profile, project=(scope.host, scope.repo_id))
 
+        self.paths = paths
         self.serial = Lock()
-        self.lifetime = BrokerLifecycle(paths.lock, open_journal)
+        self.lifetime = BrokerLifecycle(paths.lock, open_journal, check_lock=paths.check_lock)
 
 
 _registry_lock = Lock()
@@ -38,6 +39,8 @@ def _shared_run(paths: RunPaths, scope: Scope) -> _Run:
         if run is None:
             run = _Run(paths, scope)
             _runs[key] = run
+        elif paths != run.paths:
+            raise LayoutError("Laufzuordnung geändert.")
         return run
 
 
@@ -109,16 +112,21 @@ class RunAccess:
 
         verify()
         try:
-            paths = self._layout.prepare_lock(scope)
+            paths = self._layout.prepare_lock(scope, allow_create=expected_count == 0)
             run = _shared_run(paths, scope)
+
+            def verify_locked() -> None:
+                verify()
+                paths.validate_locked()
+
             # Die echte Betriebssystemsperre gilt für alle überlappenden Clients.
             # Abgleich und Aktion bleiben zusammen pro Lauf serialisiert.
             with run.lifetime.client() as journal, run.serial, run.lifetime.operation():
-                verify()
+                verify_locked()
                 journal.check(expected_count=expected_count, expected_run_ref=scope.run)
                 records = Records(paths.records, profile=scope.profile)
-                verify()
-                action = _Action(scope, verify)
+                verify_locked()
+                action = _Action(scope, verify_locked)
                 try:
                     result = perform(scope, RecordView(action, records), JournalView(action, journal))
                     if not action.active:

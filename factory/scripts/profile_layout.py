@@ -1,15 +1,55 @@
 """Private Laufverzeichnisse nach unabhängiger Zugriffsfreigabe durch die Steuerung."""
 
 import fcntl
+import hashlib
 import os
 import re
 import stat
 from contextlib import ExitStack
 from dataclasses import dataclass
 from pathlib import Path
+from threading import Lock
 
 from broker_access import Scope, _valid
-from broker_storage import open_directory
+from broker_storage import open_directory, publish_message, read_message
+
+_DIRECTORIES = ("records", "journal", "cache", "temporary")
+_SETUP = Lock()
+
+
+def _identity(fd: int, *, lock: bool = False) -> str:
+    info = os.fstat(fd)
+    expected = stat.S_IFREG | 0o600 if lock else stat.S_IFDIR | 0o700
+    if (info.st_uid != os.geteuid() or info.st_mode != expected
+            or (lock and info.st_nlink != 1)):
+        raise LayoutError("Unsichere Laufablage.")
+    return f"{info.st_dev}:{info.st_ino}:{getattr(info, 'st_birthtime_ns', 0)}"
+
+
+def _child(stack: ExitStack, parent: int, name: str, *, create: bool = False) -> int:
+    if create:
+        os.mkdir(name, 0o700, dir_fd=parent)
+        os.fsync(parent)
+    fd = os.open(name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=parent)
+    stack.callback(os.close, fd)
+    _identity(fd)
+    return fd
+
+
+def _ancestor(stack: ExitStack, parent: int, name: str, *, allow_create: bool) -> int:
+    if allow_create:
+        try:
+            os.mkdir(name, 0o700, dir_fd=parent)
+        except FileExistsError:
+            pass  # Auch andere Läufe können denselben Vorfahren benötigen.
+        else:
+            os.fsync(parent)
+    return _child(stack, parent, name)
+
+
+def _directories(parent: int, *, create: bool) -> dict[str, str]:
+    with ExitStack() as stack:
+        return {name: _identity(_child(stack, parent, name, create=create)) for name in _DIRECTORIES}
 
 
 class LayoutError(Exception):
@@ -23,34 +63,24 @@ class RunPaths:
     lock: Path
     cache: Path
     temporary: Path
+    lock_id: str
+    run_id: str
+    directories: dict[str, str]
 
-    def initialize_locked(self) -> None:
-        """Erst nach Erwerb der exklusiven Laufsperre aufrufen."""
+    def check_lock(self, fd: int) -> None:
+        if _identity(fd, lock=True) != self.lock_id:
+            raise LayoutError("Laufsperre ausgetauscht.")
+
+    def validate_locked(self) -> None:
+        """Unter der Laufsperre auch bei geteiltem Schreiber die Zuordnung prüfen."""
         with ExitStack() as stack:
             parent = open_directory(self.lock.parent)
             stack.callback(os.close, parent)
-            _check(parent)
-            for path in (self.records, self.journal, self.cache, self.temporary):
-                _child(stack, parent, path.name)
-
-
-def _check(fd: int, *, lock: bool = False) -> None:
-    info = os.fstat(fd)
-    expected = stat.S_IFREG | 0o600 if lock else stat.S_IFDIR | 0o700
-    if (info.st_uid != os.geteuid() or info.st_mode != expected
-            or (lock and info.st_nlink != 1)):
-        raise LayoutError("Unsichere Laufablage.")
-
-
-def _child(stack: ExitStack, parent: int, name: str) -> int:
-    try:
-        os.mkdir(name, 0o700, dir_fd=parent)
-    except FileExistsError:
-        pass
-    fd = os.open(name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=parent)
-    stack.callback(os.close, fd)
-    _check(fd)
-    return fd
+            lock = os.open(self.lock.name, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW, dir_fd=parent)
+            stack.callback(os.close, lock)
+            if (_identity(parent) != self.run_id or _identity(lock, lock=True) != self.lock_id
+                    or _directories(parent, create=False) != self.directories):
+                raise LayoutError("Laufablage ausgetauscht.")
 
 
 class ProfileLayout:
@@ -58,36 +88,68 @@ class ProfileLayout:
         self._root = root
 
     def for_run(self, scope: Scope) -> RunPaths:
-        """Einmalige Einrichtung ohne laufende Aktion, ebenfalls nur unter Sperre."""
         paths = self.prepare_lock(scope)
         with ExitStack() as stack:
             parent = open_directory(paths.lock.parent)
             stack.callback(os.close, parent)
             fd = os.open(paths.lock.name, os.O_RDWR | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=parent)
             stack.callback(os.close, fd)
-            _check(fd, lock=True)
             fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            paths.initialize_locked()
+            paths.check_lock(fd)
+            paths.validate_locked()
         return paths
 
-    def prepare_lock(self, scope: Scope) -> RunPaths:
+    def prepare_lock(self, scope: Scope, *, allow_create: bool = True) -> RunPaths:
         if not _valid(scope) or scope.run is None or not re.fullmatch("[0-9a-f]{32}", scope.run):
             raise LayoutError("Ungültige Laufzuordnung.")
-        parts = (scope.profile, scope.host, str(scope.repo_id), scope.run)
-        base = self._root.joinpath(*parts)
         try:
-            with ExitStack() as stack:
-                fd = open_directory(self._root)
-                stack.callback(os.close, fd)
-                _check(fd)
-                for part in parts:
-                    fd = _child(stack, fd, part)
-                # O_CREAT ohne O_TRUNC bewahrt die Sperrdatei für wartende Prozesse.
-                flags = os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK
-                lock = os.open("run.lock", flags, 0o600, dir_fd=fd)
-                stack.callback(os.close, lock)
-                _check(lock, lock=True)
+            # Nur die kurze Einrichtung serialisieren, niemals auf eine Laufsperre warten.
+            with _SETUP, ExitStack() as stack:
+                return self._prepare(stack, scope, allow_create)
         except (OSError, ValueError):
             raise LayoutError("Laufablage nicht verfügbar.") from None
+
+    def _prepare(self, stack: ExitStack, scope: Scope, allow_create: bool) -> RunPaths:
+        parts = (scope.profile, scope.host, str(scope.repo_id), scope.run)
+        base = self._root.joinpath(*parts)
+        key = hashlib.sha256("/".join(parts).encode("ascii")).hexdigest()
+        marker = f".layout-{key}.json"
+        fd = open_directory(self._root)
+        stack.callback(os.close, fd)
+        identities = {"root": _identity(fd)}
+        profile = _ancestor(stack, fd, scope.profile, allow_create=allow_create)
+        identities["profile"] = _identity(profile)
+        try:
+            saved = read_message(profile, marker, profile=scope.profile)
+        except FileNotFoundError:
+            if not allow_create:
+                raise
+            saved = None
+
+        host = _ancestor(stack, profile, scope.host, allow_create=saved is None)
+        repo = _ancestor(stack, host, str(scope.repo_id), allow_create=saved is None)
+        # Ein existierender Lauf ohne Nachweis ist kein neuer Lauf.
+        fd = _child(stack, repo, scope.run, create=saved is None)
+        identities.update(host=_identity(host), repository=_identity(repo), run=_identity(fd))
+
+        flags = os.O_RDWR | os.O_NOFOLLOW | os.O_NONBLOCK
+        if saved is None:
+            flags |= os.O_CREAT | os.O_EXCL
+        lock = os.open("run.lock", flags, 0o600, dir_fd=fd)
+        stack.callback(os.close, lock)
+        identities["lock"] = _identity(lock, lock=True)
+        if saved is None:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            directories = _directories(fd, create=True)
+            os.fsync(fd)
+            publish_message(profile, marker, {"ids": identities, "directories": directories},
+                            profile=scope.profile)
+        else:
+            if saved.keys() != {"ids", "directories"} or saved["ids"] != identities:
+                raise LayoutError("Laufzuordnung nicht bestätigt.")
+            directories = saved["directories"]
+            if type(directories) is not dict or directories.keys() != set(_DIRECTORIES):
+                raise LayoutError("Unvollständige Laufzuordnung.")
+
         return RunPaths(base / "records", base / "journal", base / "run.lock",
-                        base / "cache", base / "temporary")
+                        base / "cache", base / "temporary", identities["lock"], identities["run"], directories)

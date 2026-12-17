@@ -18,7 +18,7 @@ from broker_access import Evidence, Scope
 from broker_journal import Journal, JournalError
 from broker_lifecycle import BrokerLifecycle
 from broker_records import RecordError
-from profile_layout import ProfileLayout
+from profile_layout import LayoutError, ProfileLayout
 from run_access import RunAccess
 
 
@@ -27,6 +27,11 @@ PROOF = Evidence("cli", broker_verified=True, isolated=True, lock_held=True,
                  grant=SCOPE, recipient="codex", session="session-1")
 EVENT = dict(run_ref=SCOPE.run, type="allocation", result="success", reason="ok",
              timestamp="2026-12-17T14:00:00Z")
+
+
+def event_file(directory):
+    path, = directory.rglob("*.json")
+    return path
 
 
 def write(scope, records, journal):
@@ -73,7 +78,7 @@ def test_identical_run_and_project_are_independent_across_profiles(tmp_path):
         RunAccess(tmp_path, lambda *_: True).execute(scope, evidence, expected_count=0, perform=write)
         paths = ProfileLayout(tmp_path).for_run(scope)
         record, = (p for p in paths.records.rglob("*") if p.is_file())
-        event, = paths.journal.iterdir()
+        event = event_file(paths.journal)
         for path in (record, event):
             assert path.stat().st_ino not in files
             files.add(path.stat().st_ino)
@@ -124,7 +129,7 @@ def test_missing_checkpoint_cannot_default_to_empty(tmp_path):
 @pytest.mark.parametrize("corrupt", [True, False])
 def test_wrong_run_or_corrupt_journal_stops_restart(tmp_path, corrupt):
     RunAccess(tmp_path, lambda *_: True).execute(SCOPE, PROOF, expected_count=0, perform=write)
-    path, = ProfileLayout(tmp_path).for_run(SCOPE).journal.iterdir()
+    path = event_file(ProfileLayout(tmp_path).for_run(SCOPE).journal)
     envelope = json.loads(path.read_bytes())
     envelope["data"]["run_ref"] = "cd" * 16
     bad = b'{"version":' if corrupt else json.dumps(envelope).encode()
@@ -306,17 +311,19 @@ def test_record_views_reject_changed_scope_before_open(tmp_path, monkeypatch, ch
 
 
 @pytest.mark.parametrize("change", [{"repo_id": 202}, {"host": "github.example"}])
-def test_swapped_project_events_rejected_even_with_same_run_and_count(tmp_path, change):
+@pytest.mark.parametrize("entire_journal", [False, True])
+def test_swapped_project_events_rejected_even_with_same_run_and_count(tmp_path, change, entire_journal):
     scopes = [SCOPE, replace(SCOPE, **change)]
     paths = []
     for scope, kind in zip(scopes, ("allocation", "gate")):
         RunAccess(tmp_path, lambda *_: True).execute(
             scope, replace(PROOF, grant=scope), expected_count=0,
             perform=lambda _, records, journal: journal.append(dict(EVENT, type=kind)))
-        path, = ProfileLayout(tmp_path).for_run(scope).journal.iterdir()
-        paths.append(path)
+        paths.append(ProfileLayout(tmp_path).for_run(scope).journal)
     left, right = paths
-    assert left.read_bytes() != right.read_bytes()
+    assert event_file(left).read_bytes() != event_file(right).read_bytes()
+    if not entire_journal:
+        left, right = event_file(left), event_file(right)
     temp = left.rename(tmp_path / "swap")
     right.rename(left)
     temp.rename(right)
@@ -424,17 +431,20 @@ def test_returned_views_stay_revoked_during_subsequent_process_access(tmp_path):
 
 
 def test_run_directories_created_and_opened_under_exclusive_lock(tmp_path, monkeypatch):
-    paths = ProfileLayout(tmp_path).for_run(SCOPE)
+    template = tmp_path / "template"
+    template.mkdir(mode=0o700)
+    paths = ProfileLayout(template).for_run(SCOPE)
+    root = tmp_path / "fresh"
+    root.mkdir(mode=0o700)
+    lock = root / paths.lock.relative_to(template)
     directories = (paths.records, paths.journal, paths.cache, paths.temporary)
-    for directory in directories:
-        directory.rmdir()
     names = {path.name for path in directories}
     attempts = set()
 
     def guard(operation):
         def observe(path, *args, **kwargs):
             if Path(os.fsdecode(path)).name in names:
-                with paths.lock.open("rb+") as competing:
+                with lock.open("rb+") as competing:
                     with pytest.raises(BlockingIOError):
                         fcntl.flock(competing, fcntl.LOCK_EX | fcntl.LOCK_NB)
                 attempts.add(Path(os.fsdecode(path)).name)
@@ -443,5 +453,122 @@ def test_run_directories_created_and_opened_under_exclusive_lock(tmp_path, monke
 
     monkeypatch.setattr(os, "open", guard(os.open))
     monkeypatch.setattr(os, "mkdir", guard(os.mkdir))
-    RunAccess(tmp_path, lambda *_: True).execute(SCOPE, PROOF, expected_count=0, perform=write)
+    RunAccess(root, lambda *_: True).execute(SCOPE, PROOF, expected_count=0, perform=write)
     assert attempts == names
+
+
+def assert_damaged_run_blocked(root, count):
+    before = snapshot(root)
+    perform = Mock()
+    with pytest.raises((PermissionError, LayoutError, BlockingIOError)):
+        RunAccess(root, lambda *_: True).execute(SCOPE, PROOF, expected_count=count, perform=perform)
+    perform.assert_not_called()
+    assert snapshot(root) == before
+
+
+@pytest.mark.parametrize("replace_lock", [False, True])
+def test_lost_lock_with_live_descriptor_is_never_recreated_or_adopted(tmp_path, replace_lock):
+    paths = ProfileLayout(tmp_path).for_run(SCOPE)
+    with paths.lock.open("rb+") as original, active_run(tmp_path, SCOPE):
+        with pytest.raises(BlockingIOError):
+            fcntl.flock(original, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        paths.lock.unlink()
+        if replace_lock:
+            paths.lock.touch(mode=0o600)
+            assert not os.path.samestat(os.fstat(original.fileno()), paths.lock.stat())
+        assert_damaged_run_blocked(tmp_path, 0)
+        with pytest.raises(BlockingIOError):
+            fcntl.flock(original, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    assert_damaged_run_blocked(tmp_path, 0)
+
+
+@pytest.mark.parametrize("field", ["records", "journal", "cache", "temporary"])
+def test_missing_directory_never_repaired_on_restart(tmp_path, field):
+    RunAccess(tmp_path, lambda *_: True).execute(SCOPE, PROOF, expected_count=0, perform=write)
+    paths = ProfileLayout(tmp_path).for_run(SCOPE)
+    getattr(paths, field).rename(tmp_path / "removed")
+    assert_damaged_run_blocked(tmp_path, 1)
+
+
+@pytest.mark.parametrize("method", ["get", "put", "check", "append"])
+def test_revocation_during_action_permanently_invalidates_view(tmp_path, monkeypatch, method):
+    verify = Mock(return_value=True)
+    completed = Mock()
+
+    def perform(scope, records, journal):
+        write(scope, records, journal)
+        actions = {
+            "get": lambda: records.get(scope, 1, "plan"),
+            "put": lambda: records.put(scope, 2, "plan", "unauthorized"),
+            "check": journal.check,
+            "append": lambda: journal.append(dict(EVENT, type="gate")),
+        }
+        before = snapshot(tmp_path)
+        verify.reset_mock()
+        with monkeypatch.context() as patch:
+            opened = Mock(side_effect=AssertionError("access after revocation"))
+            patch.setattr(os, "open", opened)
+            verify.return_value = False
+            with pytest.raises((PermissionError, RecordError, JournalError)):
+                actions[method]()
+            verify.assert_called_with(PROOF, SCOPE)
+            verify.return_value = True
+            assert_revoked(records, journal)
+            opened.assert_not_called()
+        assert snapshot(tmp_path) == before
+        completed()
+
+    with pytest.raises(PermissionError):
+        RunAccess(tmp_path, verify).execute(SCOPE, PROOF, expected_count=0, perform=perform)
+    completed.assert_called_once_with()
+
+
+def test_bound_journal_collision_preserves_first_published_event(tmp_path, monkeypatch):
+    winner_root, root = tmp_path / "winner", tmp_path / "runner"
+    for directory in (winner_root, root):
+        directory.mkdir(mode=0o700)
+    winner = dict(EVENT, type="gate")
+    RunAccess(winner_root, lambda *_: True).execute(
+        SCOPE, PROOF, expected_count=0,
+        perform=lambda _, records, journal: journal.append(winner))
+    source = ProfileLayout(winner_root).for_run(SCOPE).journal
+    slot, = source.iterdir()
+    assert slot.is_dir()
+    original = event_file(slot)
+    payload = original.read_bytes()
+    target = ProfileLayout(root).for_run(SCOPE).journal
+    mkdir = os.mkdir
+    collisions = []
+    completed = Mock()
+
+    def collide(path, *args, **kwargs):
+        if Path(os.fsdecode(path)).name == slot.name:
+            collisions.append(slot.name)
+            slot.rename(target / slot.name)
+        return mkdir(path, *args, **kwargs)
+
+    def publish(_, records, journal):
+        with monkeypatch.context() as patch:
+            patch.setattr(os, "mkdir", collide)
+            with pytest.raises((JournalError, OSError)):
+                journal.append(EVENT)
+        assert collisions == [slot.name]
+        with pytest.raises((JournalError, PermissionError)):
+            journal.append(EVENT)
+        completed()
+
+    access = RunAccess(root, lambda *_: True)
+    with pytest.raises(PermissionError):
+        access.execute(SCOPE, PROOF, expected_count=0, perform=publish)
+    completed.assert_called_once_with()
+    winning_path = target / slot.name / original.name
+    assert snapshot(target) == {winning_path.parent: None, winning_path: payload}
+    stale = Mock()
+    with pytest.raises(PermissionError):
+        access.execute(SCOPE, PROOF, expected_count=0, perform=stale)
+    stale.assert_not_called()
+    access.execute(SCOPE, PROOF, expected_count=1,
+                   perform=lambda _, records, journal: journal.append(EVENT))
+    assert winning_path.read_bytes() == payload
+    assert access.execute(SCOPE, PROOF, expected_count=2,
+                          perform=lambda _, records, journal: journal.check()) == [winner, EVENT]

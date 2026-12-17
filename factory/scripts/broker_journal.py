@@ -8,7 +8,7 @@ from datetime import datetime
 from pathlib import Path
 from threading import Lock
 
-from broker_storage import open_directory, publish_message, read_message
+from broker_storage import open_directory, open_slot, publish_message, read_message
 from factory_json import valid_profile
 
 _FIELDS = {"run_ref", "type", "timestamp", "result", "reason"}
@@ -72,9 +72,21 @@ class Journal:
             raise ValueError
         events = []
         for number, name in enumerate(names, 1):
-            if not name.startswith(f"{number:020d}") or not name.endswith(".json"):
-                raise ValueError
-            event = read_message(self._directory, name, profile=self._profile)
+            if self._project is None:
+                if name != f"{number:020d}.json":
+                    raise ValueError
+                event = read_message(self._directory, name, profile=self._profile)
+            else:
+                if name != f"{number:020d}":
+                    raise ValueError
+                slot = open_slot(self._directory, name)
+                try:
+                    name, = os.listdir(slot)
+                    if not re.fullmatch(r"[0-9]{20}-[0-9a-f]{64}\.json", name):
+                        raise ValueError
+                    event = read_message(slot, name, profile=self._profile)
+                finally:
+                    os.close(slot)
             _validate(event, run_ref)
             if name != self._name(number, event):
                 raise ValueError
@@ -128,8 +140,8 @@ class Journal:
                 _validate(event, self._run_ref)
                 self._read(number - 1, self._run_ref)
                 name = self._name(number, event)
-                publish_message(self._directory, name, event, profile=self._profile)
-                # Auch ein konkurrierender anderer Fingerabdruck derselben Nummer sperrt.
+                slot = f"{number:020d}" if self._project is not None else None
+                publish_message(self._directory, name, event, profile=self._profile, slot=slot)
                 if self._read(number, event["run_ref"])[-1] != event:
                     raise ValueError
             except (OSError, ValueError):

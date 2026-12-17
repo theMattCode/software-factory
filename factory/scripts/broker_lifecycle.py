@@ -21,7 +21,9 @@ J = TypeVar("J", bound=Journal)
 class BrokerLifecycle(Generic[J]):
     """Die lokale Steuerung stellt eine stabile Sperrdatei im geschützten Verzeichnis bereit."""
 
-    def __init__(self, lock_path: Path, open_journal: Callable[[], J]):
+    def __init__(self, lock_path: Path, open_journal: Callable[[], J], *,
+                 check_lock: Callable[[int], None] | None = None):
+        self._check_lock = check_lock
         self._lock_path = lock_path
         self._open_journal = open_journal
         self._journal: J | None = None
@@ -43,6 +45,8 @@ class BrokerLifecycle(Generic[J]):
             if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
                 raise OSError("Die Sperrdatei muss eine reguläre Datei sein.")
             fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            if self._check_lock is not None:
+                self._check_lock(fd)
             self._journal = self._open_journal()
             resources.callback(self._journal.close)
             self._resources = resources.pop_all()

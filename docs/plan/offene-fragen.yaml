@@ -295,3 +295,25 @@ fragen:
     status: entschieden
     entscheidung: "B – Für die lokale Freigabe für itdesign genügt eine gültige Bestätigung mit Geprüft: eines für mindestens einen geänderten Pfad zuständigen Code Owners zum aktuellen Head. Weitere Freigaben richten sich nach den bestehenden GitHub-Regeln des Zielrepos."
     adr: docs/adr/0015-codeowners.md
+  - id: LF-27
+    ebene: architektur
+    frage: Wie wird die Betriebssystemgrenze aus ADR-0019 beim Installieren durchgesetzt?
+    kritisch: true
+    runde: 1
+    optionen:
+      - "A – macOS mit eigenem Dienstnutzer und signierten Clients über XPC. Starke Trennung, Installation mit Adminrechten."
+      - "B – Isolierte lokale VM mit gegenseitig authentifizierter Verbindung. Portabler, höherer Ressourcenbedarf."
+      - "C – Hostintegration vertagen. Interne Regeln bleiben testbar, reale Zugriffe bleiben gesperrt."
+    status: zurückgestellt
+    hinweis: "Bis zur Entscheidung keine Installation oder Freigabe geschützter Zugriffe."
+  - id: LF-28
+    ebene: architektur
+    frage: Welches Austauschformat verwenden CLI, Akten und Ereignisjournal?
+    kritisch: true
+    runde: 1
+    optionen:
+      - "A – Versioniertes JSON für CLI und Akten, JSON Lines für das Journal. Kompakt, unvollständige letzte Zeile erkennen."
+      - "B – Versioniertes JSON für CLI und Akten, pro Ereignis eine Datei. Atomare Anlage, mehr Dateien."
+    status: entschieden
+    entscheidung: "B – Versioniertes JSON für CLI und Akten, pro Ereignis eine separate Datei."
+    adr: docs/adr/0020-json.md

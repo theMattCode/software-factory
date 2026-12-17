@@ -28,7 +28,7 @@ Konfiguration, Fallback, Workflows, Demo und Dokumentation verwenden dieselben
 Namen. Die Regeln bleiben unverändert (AK-2, T-02). Diese Freigabe gilt
 ausschließlich für die Umbenennung.
 
-Alle 26 Entscheidungen sind dokumentiert. Die Planreviews sind bestanden und
+Die Grundentscheidungen LF-1 bis LF-26 sind dokumentiert. Die Planreviews sind bestanden und
 alle fünf Ebenen sind freigegeben. Pro Aufgabe gilt der zugehörige [Testfall](4-tests.md).
 
 | ID | Abgeschlossen, sobald … | Abnahme | Grundlage |
@@ -51,6 +51,16 @@ alle fünf Ebenen sind freigegeben. Pro Aufgabe gilt der zugehörige [Testfall](
 | D3 | die Nacharbeit vor und nach jedem Schreibzugriff den offenen PR prüft und bei Konflikten weitere Änderungen sperrt | AK-13 | LF-10, LF-23 |
 | D4 | profilgerechte Übersicht, neutrale Hinweise und Erinnerung nach 24 Stunden zusammen funktionieren | AK-14 | LF-12, LF-20, LF-21, E9 |
 | D5 | nur nachweislich entbehrliche eigene Worktrees nach Merge entfernt werden | AK-15 | LF-9 |
+
+## Arbeitspakete innerhalb von P0
+
+Die interne Zugriffsprüfung, die Empfängerfilterung und die Ablage lassen
+sich mit synthetischen Daten vor der Hostintegration prüfen. Die technische
+Versionsabfrage benötigt keine Ablage. Für T-01 und T-09 gilt
+[LF-28](../adr/0020-json.md). LF-27 bleibt Voraussetzung für den produktiven
+Host und die Gesamtabnahme. Die arbeitsplatzbezogene Zielauswahl aus P1
+und die Regelauswertung aus P2 können separat getestet werden. Der Start
+eines echten Auftrags bleibt von allen Vorgängern abhängig.
 
 ## Was aus dem Template bleibt
 

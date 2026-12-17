@@ -37,7 +37,9 @@ flowchart LR
 # Grenzen und Datenfluss
 
 Die [ADRs 0004 bis 0018](../adr/0004-lokale-factory.md) bestimmen das Verhalten.
-[ADR-0019](../adr/0019-vermittler.md) beschreibt den technischen Vorschlag für den Vermittler.
+[ADR-0019](../adr/0019-vermittler.md) beschreibt den Vermittler. Die konkrete Installation (LF-27)
+bleibt zurückgestellt. Ohne Betriebssystemgrenze gibt es keine produktiven
+Aktenzugriffe. [ADR-0020](../adr/0020-json.md) legt das JSON-Format fest.
 Die folgenden Bausteine beschreiben Verantwortlichkeiten. Die [Entscheidungen](offene-fragen.yaml) dokumentieren die gewählten Varianten.
 
 1. **Eingang** · Die CLI ermittelt auch in einem Workspace mit mehreren Repos
@@ -139,7 +141,7 @@ flowchart LR
 
 Die folgenden Anforderungen präzisieren die Abnahme.
 
-- **Schnittstellenvorschlag zu LF-13 und LF-21** · Die technische Versionsabfrage
+- **Schnittstelle zu LF-13, LF-21 und LF-28** · Die technische Versionsabfrage
   läuft vor der fachlichen Anfrage und liefert nur die Schnittstellenversion.
   Sie enthält keine Projekt- oder Nutzerdaten und gelangt nicht in den Chat.
   Reine Abfragen starten keine [Wiederaufnahme](../adr/0013-wiederaufnahme.md).

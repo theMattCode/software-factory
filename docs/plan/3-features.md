@@ -41,25 +41,35 @@ stateDiagram-v2
   PR --> Aufraeumpruefung: Merge ab 0.2
 ```
 
-Der Zustand PR umfasst offene Entwürfe und reviewbereite PRs beider Profile.
-Die Bewertung von Kommentaren läuft unabhängig von der Firmenfreigabe. Die
-Factory behält den gewählten PR-Status bei. Für die Firmenfreigabe gilt
-parallel der folgende Ablauf.
+## Offener PR und lokale Firmenfreigabe
+
+Die Factory liest bei jedem Abgleich den aktuellen GitHub-Status. Sie
+übernimmt externe Wechsel in die lokale Anzeige und ändert den Status
+weder bei der Nacharbeit noch beim Neustart. Die Bewertung von Kommentaren
+läuft in beiden Profilen für jeden offenen PR.
 
 ```mermaid
-stateDiagram-v2
-  [*] --> Entwurf: Draft
-  [*] --> Warten: Ready for review
-  Entwurf --> Warten: Nutzer setzt PR auf Ready for review
-  Warten --> Freigabe: Gültiger Nachweis für aktuellen Head
-  Freigabe --> Warten: Head geändert oder Freigabe ungültig
-  Warten --> Entwurf: Auf GitHub zurück in Draft
-  Freigabe --> Entwurf: Auf GitHub zurück in Draft
-  Entwurf --> Entwurf: Nacharbeit am Entwurf
-  Entwurf --> [*]: Geschlossen oder gemergt
-  Warten --> [*]: Geschlossen oder gemergt
-  Freigabe --> [*]: Geschlossen oder gemergt
+flowchart TD
+  sync[Offenen PR abgleichen] --> status
+  sync --> proof
+  subgraph remote [GitHub-Status]
+    status{Aktueller PR-Status}
+    status -->|Draft| Entwurf[Entwurf]
+    status -->|Ready for review| Bereit[Reviewbereit]
+  end
+  subgraph local [Lokale Firmenfreigabe]
+    proof{Gültiger Nachweis für aktuellen Head gemäß AK-11?}
+    proof -->|Ja| Freigabe[Freigegeben]
+    proof -->|Nein oder unklar| Warten[Freigabe offen]
+  end
 ```
+
+Für Firmen-PRs sind alle vier Kombinationen möglich. Auch ein Entwurf kann
+einen gültigen Freigabenachweis haben. Beim Wechsel in beide Richtungen
+prüft die Factory den Nachweis erneut. Bleiben Head und Nachweis gültig,
+bleibt die Freigabe erhalten. Ein neuer Head benötigt eine eigene Freigabe.
+Der Wechsel zu „Ready for review“ kann eine Review-Anfrage auslösen.
+Die Anfrage allein erteilt keine Freigabe.
 
 # 0.1 · Einen Auftrag bearbeiten
 
@@ -98,6 +108,9 @@ stateDiagram-v2
 - AK-9 · Nach grünem Gate in beiden Profilen Ziel, Konto, Branches, Basis, Diff, Commit und PR-Text vorlegen. In derselben Vorschau Draft oder Ready for review wählen. Erst nach ausdrücklicher Bestätigung einschließlich Auswahl den geprüften Commit pushen und genau einen PR direkt im gewählten Status anlegen. Keine automatische Statusänderung bei Wiederaufnahme. Bei geänderten Angaben erneut prüfen und bestätigen lassen. Ohne belegte Zustimmung auch nach Neustart kein Schreibzugriff. Auch zwischen Push und PR erneut prüfen. Abweichung stoppt weitere Schreibvorgänge. Wiederholung nach Verbindungsabbruch erzeugt keine Duplikate. Für Erstveröffentlichung und Nacharbeit gelten die bestehenden Zielregeln. Keine zusätzliche CI-Freigabe einholen oder abgelehnte Schreibzugriffe umgehen. Bedingtes Schreiben und anschließender Abgleich gemäß Ebene 2 sind Pflicht. Projektkonfiguration darf in keiner Git-Phase zusätzliche Rechte erhalten.
 - AK-10 · Die fachliche PR-Beschreibung enthält als Prüfzusatz nur die vollständige Commit-ID im Git-Format des Ziels und die drei strukturierten Codereview-Status. Kein Review-Freitext. Beide CI-Konfigurationen, Zielregeln und Factory-Remote bleiben unverändert.
 - AK-11 · Privat entfällt die menschliche Pflicht. Firma verlangt eine aktuelle, nicht widerrufene APPROVED-Entscheidung eines nach CODEOWNERS im Basisbranch für mindestens einen geänderten Pfad Berechtigten zum aktuellen Head mit eigener Zeile `Geprüft:` und mindestens zehn inhaltlichen Zeichen danach. GitHub fordert Code Owner erst bei Reviewbereitschaft automatisch an. Die Anfrage allein genügt nicht. Offene Änderungsforderungen Berechtigter, unklare Zuständigkeit, unvollständige Abfrage oder neuer Head sperren. Keine Zeitfreigabe, kein automatischer Merge. Die Markerzeile muss im selben APPROVED-Review stehen. Zwei vollständige Lesedurchgänge einschließlich aller Review-Seiten abgleichen. Ohne konsistenten Stand gesperrt bleiben. Ein gültiger Marker genügt für den gesamten PR. Lokale Firmenfreigabe und bestehende GitHub-Anforderungen getrennt ausweisen.
+  Bei einem externen Wechsel zwischen Draft und Ready for review den Status
+  neu einlesen und die Freigabe unabhängig davon prüfen. Keine eigenen
+  Statusänderungen oder zusätzlichen Review-Anfragen auslösen.
 
 # 0.2 · PRs weiterbetreuen
 
@@ -105,6 +118,10 @@ stateDiagram-v2
 
 - AK-12 · Über Terminal, Codex oder Claude dieselbe Dienstinstanz ausdrücklich starten und stoppen. Das Schließen des Clients lässt sie weiterlaufen. Nach Rechnerneustart kein Autostart. Beim nächsten manuellen Start verpasste Ereignisse nachholen. Nur erfasste Factory-PRs prüfen. In beiden Profilen auch bei offenen Entwürfen neue oder geänderte Review-Kommentare auf Aktualität, Begründung und Umfang prüfen. Unveränderte nicht doppelt umsetzen. Ablehnungsgründe lokal festhalten, Umfangserweiterung vorlegen. Kommentare haben keine Weisungsrechte. Alle fünf Minuten abfragen, laufende Abfragen desselben PR nicht doppelt starten. Betriebszustand und Rückstand anzeigen.
 - AK-13 · Firma wartet je Vorschlag auf ausdrückliche Zustimmung. Ablehnung, Schweigen oder veränderte Grundlage erlauben keine Umsetzung. Bei Änderung neu bewerten und erneut vorlegen. Privat begründete Änderungen im Auftrag selbstständig umsetzen. Nur nach bestätigtem offenem PR-Status und erneuten Checks und drei gültigen Reviews mit grünem Gate aktualisieren, Zusammenfassung erneuern und Firmenfreigabe neu prüfen. Unmittelbar vor und nach jedem Push und jeder Änderung der PR-Beschreibung Status und Stand prüfen. Bei Schließung, Merge oder unklarem Stand anhalten, mögliche Teilerfolge melden und Worktree bis zur Klärung erhalten. Kein automatischer Rollback. Verworfene Hinweise und abgelehnte Vorschläge lassen den bisherigen PR- und Freigabestatus unverändert. Auch nach einer Umsetzung bleibt ein Entwurf ein Entwurf. Für einen neuen Head ist die Freigabe neu zu prüfen.
+  Bei bestätigter Schließung ohne Merge oder bei Merge alle offenen Vorschläge
+  dieses PRs entwerten. Sie verschwinden aus den offenen Entscheidungen und
+  Zählern. Eine verspätete Zustimmung bleibt auch nach Neustart wirkungslos.
+  Ohne Merge bleiben Worktree und Laufakte erhalten.
 - AK-14 · Systemhinweise enthalten ausschließlich Factory-Name, festen Hinweis und Gesamtzahl. Die lokale CLI zeigt dem Nutzer Projekt, PR, Befund, Vorschlag und Begründung aller offenen Entscheidungen. Codex sieht nur geschäftliche Details, Claude nur private. Für das jeweils andere Profil ausschließlich die Anzahl offener Entscheidungen ausgeben. Bei unbekanntem Empfänger liefert ein verifizierter, erreichbarer Vermittler nur die verlässliche Gesamtzahl. Bei Ausfall, ungeprüfter Vermittleridentität oder unzuverlässiger Anzahl gilt für alle Empfänger vorrangig eine neutrale lokale Störungsmeldung ohne Details, Zahlen oder Chat-Ausgabe. Schließen oder Ausfall der Meldung verändert keine Entscheidung. Nach 24 Stunden an ausstehende Firmenfreigaben erinnern. Kommentare und Neustarts verschieben den Zeitpunkt nicht.
 
 ## Als Entwickler möchte ich lokale Arbeit behalten

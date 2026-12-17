@@ -12,10 +12,11 @@ flowchart TD
   review -->|Entscheidung erforderlich| pending[Offene Entscheidung lokal vormerken]
   pending -->|Nur Anzahl| notify[Native Systembenachrichtigung]
   pending -->|Auf Abruf| overview[Gemeinsame Übersicht in CLI, Codex und Claude]
-  status -->|Merge bestätigt| safe{Auftrag erfolgreich und eigener Worktree sauber und frei?}
+  status -->|Schließung bestätigt| expire[Offene Vorschläge dieses PRs entwerten]
+  expire -->|Mit Merge| safe{Auftrag erfolgreich und eigener Worktree sauber und frei?}
   safe -->|Ja| remove[Nur zugehörigen Worktree entfernen]
   safe -->|Nein oder unklar| keep[Worktree behalten]
-  status -->|Ohne Merge geschlossen| keep
+  expire -->|Ohne Merge| keep
   status -->|Abfrage fehlgeschlagen| retry[Unverändert lassen und später erneut prüfen]
 ```
 
@@ -44,6 +45,13 @@ Für offene PRs gilt [ADR-0009](0009-review-kommentare.md). Im Firmenprofil
 wartet die Umsetzung auf die ausdrückliche Entscheidung des Nutzers. Im
 privaten Profil bearbeitet die Factory begründete Hinweise selbstständig.
 Vor einer Nacharbeit prüft sie erneut, ob der PR noch offen ist.
+
+Bei bestätigter Schließung mit oder ohne Merge nimmt der Dienst die offenen
+Vorschläge dieses PRs aus allen berechtigten Ansichten und aktualisiert die
+jeweiligen Zähler. Die Laufakte hält die Entwertung fest. Eine spätere
+Zustimmung löst weder Nacharbeit noch Veröffentlichung aus. Bei fehlgeschlagener
+Statusabfrage bleiben die Vorschläge bis zum Abgleich vorgemerkt und die
+Umsetzung gesperrt.
 
 Der Dienst ordnet den Merge anhand von Zielrepository und PR-Nummer dem
 lokalen Auftrag zu. Für die Entfernung gelten alle Bedingungen aus

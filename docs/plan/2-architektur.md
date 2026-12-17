@@ -80,7 +80,7 @@ Die folgenden Bausteine beschreiben Verantwortlichkeiten. Die [Entscheidungen](o
    über die CLI oder die Skills in Codex und Claude. Er nutzt dieselbe
    Vergabe, Nachweisprüfung und Laufakte.
    Vor jeder Nacharbeit Status, Zuordnung und Vorschlagsgrundlage aktualisieren.
-   Ein zwischenzeitlicher Merge beendet offene Vorschläge. Entscheidungen und
+   Eine bestätigte Schließung mit oder ohne Merge beendet offene Vorschläge dieses PRs. Entscheidungen und
    Bereinigung müssen nach Unterbrechung wiederholbar sein.
 
 ## Risiken und überprüfbare Grenzen

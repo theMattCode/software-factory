@@ -5,10 +5,12 @@ flowchart TD
   choice[Bestätigte Auswahl] -->|Draft| draft[Entwurfs-PR]
   choice -->|Ready for review| ready[Review bereit]
   draft -->|Späterer Wechsel| ready
+  ready -->|Zurück zum Entwurf| draft
   owners[CODEOWNERS im Basisbranch] --> paths[Betroffene Pfade]
-  paths --> request[GitHub fordert zuständige Code Owner an]
-  ready --> request
-  request --> review{Gültige menschliche Firmenfreigabe belegt?}
+  ready --> request[GitHub fordert zuständige Code Owner an]
+  paths --> request
+  paths --> review{Gültige menschliche Firmenfreigabe für aktuellen Head belegt?}
+  evidence[Reviews zum offenen PR in beiden Zuständen] --> review
   review -->|Ja| approved[Lokale Firmenfreigabe für geprüften Head]
   ready --> rules[GitHub prüft die bestehenden Merge-Regeln]
   review -->|Nein oder unklar| wait[Freigabe bleibt offen]
@@ -33,7 +35,10 @@ entfällt dieser Wechsel und GitHub fordert die zuständigen Code Owner bereits
 bei der PR-Anlage an. Die Pflicht zur Zustimmung
 vor einem GitHub-Merge hängt von den bestehenden Regeln des Zielprojekts ab.
 
-Eine Review-Anfrage belegt keine Zustimmung. Für das Firmenprofil gilt
+Die Factory liest Statuswechsel auf GitHub beim nächsten Abgleich ein.
+In beiden Richtungen prüft sie die lokale Freigabe am aktuellen Head erneut.
+Ein reiner Statuswechsel lässt einen weiterhin gültigen Nachweis bestehen,
+auch im Entwurf. Eine Review-Anfrage belegt keine Zustimmung. Für das Firmenprofil gilt
 weiterhin die menschliche Prüfung mit `Geprüft:` zum aktuellen Commit.
 Fehlen belastbare Belege für die Zuständigkeit oder die Freigabe, bleibt
 der lokale Freigabestatus offen. Änderungen an CODEOWNERS im Auftragsbranch

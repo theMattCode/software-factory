@@ -30,7 +30,9 @@ flowchart LR
     ak14[AK-14] --> t18[T-18 Hinweise]
     ak14 --> t19[T-19 Erinnerung]
     ak15[AK-15] --> t20[T-20 Bereinigung]
-    ak15 --> t21[T-21 Merge während Pause]
+    ak15 --> t21[T-21 Merge oder Schließung]
+    ak13 --> t21
+    ak14 --> t21
   end
 ```
 
@@ -344,6 +346,16 @@ bleibt die automatische CODEOWNERS-Anforderung aus. Bei `Ready for review`
 fordert GitHub die zuständigen CODEOWNERS automatisch an. Die Anforderung
 allein ersetzt kein gültiges APPROVED mit `Geprüft:`.
 
+T-13 prüft am selben offenen Firmen-PR bei gleichbleibendem Head einen
+nutzerseitigen Wechsel von `Draft` zu `Ready for review` und zurück. Beide
+Richtungen ohne Freigabe und mit weiterhin gültiger Freigabe durchspielen.
+Ein gültiges APPROVED mit Marker auch erstmals im Entwurf abgeben. Nach
+jeder Änderung beide Lesedurchgänge nachweisen und die lokale Anzeige von
+PR-Status und Firmenfreigabe getrennt prüfen. Ein gültiger Nachweis genügt
+auch im Entwurf. Ohne Nachweis bleibt die Freigabe in beiden Zuständen
+gesperrt. Widerruf und Headwechsel jeweils einzeln simulieren und die Sperre
+prüfen. Die Factory ändert weder den PR-Status noch fordert sie Reviews an.
+
 T-13 prüft LF-26 B mit zwei geänderten Pfaden und getrennten sowie
 überlappenden Personen- und Teamzuständigkeiten. Ein einziges gültiges,
 aktuelles APPROVED mit `Geprüft:` von einem nachweislich für mindestens
@@ -377,7 +389,7 @@ Dienst bleibt aus, der laufende bleibt aktiv.
 | T-18 · Vertrauliche Hinweise | Bei verlässlicher Anzahl die gemischte Übersicht gemäß LF-21 A abrufen. Meldung und Sperrbildschirm prüfen, schließen bzw. Zustellung scheitern lassen. Lokal per CLI die private Entscheidung treffen und alle Ansichten erneut abrufen. | System zeigt nur Factory-Name, festen Hinweis und Gesamtzahl drei. Schließen und Ausfall ändern nichts. Erlaubte Details umfassen Projekt, PR, Befund, Vorschlag und Begründung. Danach sehen CLI und Codex beide Firmenentscheidungen, Codex zusätzlich privat 0. Claude sieht nur die Firmenzahl 2, unbekannte Empfänger nur die Gesamtzahl 2. |
 | T-19 · Erinnerung | Ab erstmaligem Warten auf Firmenfreigabe für den aktuellen Head bei Stunde 12 separat Kommentar und ausdrücklichen Dienstneustart simulieren. Kurz vor und nach 24 Stunden prüfen. Rechtzeitig freigegebenen Vergleichsfall mitführen. | Vor 24 Stunden keine Erinnerung. Danach nur an die noch ausstehende Freigabe erinnern. Kommentar und Neustart verschieben den Zeitpunkt nicht. Keine automatische Freigabe. |
 | T-20 · Eigentum und Zustand | Zwei Worktrees parallel betreuen. Merge des erfolgreichen Laufs bestätigen, Abfrage wiederholen und Bereinigung unterbrechen. Jeweils fehlgeschlagenen Lauf, belegten oder geänderten Worktree, fremde Zuordnung, fehlenden Branch ohne Mergenachweis, API-Fehler und Schließung ohne Merge prüfen. | Nur der eigene freie, saubere Worktree des erfolgreichen gemergten Laufs wird einmal ohne Zwang entfernt. Nach ausdrücklichem Dienstneustart keine zweite Entfernung. In allen Gegenfällen erhalten. Original, Branch, fremder Worktree und Akte bleiben bestehen. |
-| T-21 · Merge während Pause | Je einmal bei ausstehender Firmenfreigabe und offener Vorschlagsentscheidung offline mergen. Bei Wiederaufnahme verspätet zustimmen. | Merge zuerst dem richtigen Projekt und PR zuordnen. Offene Entscheidungen verfallen. Keine Freigabe durch Merge, keine Nacharbeit oder Veröffentlichung mehr. Bereinigung ausschließlich gemäß T-20. |
+| T-21 · Merge oder Schließung | Je einmal bei ausstehender Firmenfreigabe und offener Vorschlagsentscheidung offline mergen. Bei Wiederaufnahme verspätet zustimmen. | Merge zuerst dem richtigen Projekt und PR zuordnen. Offene Entscheidungen verfallen. Keine Freigabe durch Merge, keine Nacharbeit oder Veröffentlichung mehr. Bereinigung ausschließlich gemäß T-20. |
 
 T-15 bis T-17 prüfen neue und geänderte Hinweise in beiden Profilen für
 offene Entwürfe und prüfbereite PRs, bei Firma vor und nach Freigabe.
@@ -413,3 +425,22 @@ Den Head bei der Statusänderung unverändert lassen.
 Bei Konflikt oder unklarem Status bestätigte und mögliche Teilerfolge sichtbar
 ausweisen. Bis zur Klärung weitere Schreibzugriffe und automatische Bereinigung
 sperren, Arbeitsort erhalten. Kein Rollback.
+
+T-21 prüft zusätzlich die Schließung ohne Merge bei offenem Firmenvorschlag,
+einmal bei laufendem Dienst und einmal offline. Die drei Entscheidungen aus
+T-18 vorbereiten und nur einen der beiden Firmen-PRs schließen. Nach dem
+Abgleich und erneut nach ausdrücklichem Dienstneustart alle zulässigen
+Ansichten prüfen. Der geschlossene Vorschlag fehlt überall. Die andere
+Firmenentscheidung und die private Entscheidung bleiben erhalten. Bei
+verlässlicher Vermittlung sinkt die Gesamtzahl von drei auf zwei und die
+Firmenzahl von zwei auf eins. Die private Zahl bleibt eins.
+
+Unmittelbar nach dem Abgleich und nochmals nach Neustart eine verspätete
+Zustimmung zum verworfenen Vorschlag senden. Sie bleibt wirkungslos.
+Keine Nacharbeit, keine Schreibaufrufe an GitHub und keine Löschung.
+Worktree samt Dateien, Branch und Laufakte bleiben erhalten.
+
+Als Kontrolle in T-21 die Statusabfrage fehlschlagen lassen. Ohne bestätigte
+Schließung bleiben Vorschlag und Zähler unverändert. Bis zum erfolgreichen
+Abgleich bleibt die Umsetzung auch bei Zustimmung gesperrt. Bestätigt die
+erneute Abfrage die Schließung, gelten die obigen Prüferwartungen.

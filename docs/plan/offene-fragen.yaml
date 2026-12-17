@@ -205,14 +205,16 @@ fragen:
     adr: docs/adr/0010-hintergrunddienst.md
   - id: LF-19
     ebene: architektur
-    frage: Wie drückt eine einzelne Review-Rolle ihr Veto aus?
+    frage: Wie geht die Factory mit berechtigten Befunden um, die nach den Korrekturrunden offen bleiben?
     kritisch: true
-    runde: 1
+    runde: 2
     optionen:
-      - "A – Blocker ist das Veto. Bestehendes Schema genügt, privat bleibt Major eine Warnung. Keine separate Vetokennzeichnung."
-      - "B – Zusätzlich ein ausdrückliches Vetofeld. Auch ohne Blocker möglich, erfordert neue Schemaversion und angepasste Rollen."
-    status: offen
-    entscheidung: ""
+      - "A – Grundsätzlich alle Befunde beheben. Bei verbleibenden Punkten im Einzelfall nachfragen. Einheitlicher Maßstab, auch Kleinigkeiten können den Ablauf anhalten."
+      - "B – Für Minor eine ausdrückliche Risikoakzeptanz vorsehen. Mehr Flexibilität, zusätzlicher Ausnahmeprozess."
+      - "C – Für Minor und Major eine ausdrückliche Risikoakzeptanz vorsehen. Größerer Spielraum, höhere verbleibende Risiken."
+    status: entschieden
+    entscheidung: "A – In beiden Profilen grundsätzlich alle berechtigten Befunde beheben und unabhängig nachprüfen. Nach drei erfolglosen Korrekturrunden oder bei Unklarheit anhalten und im Einzelfall nachfragen. Keine automatische Ausnahme."
+    adr: docs/adr/0016-korrekturrunden.md
   - id: LF-20
     ebene: architektur
     frage: Welche Zeitgrenzen gelten für automatische Schritte und später für die Überwachung?

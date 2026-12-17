@@ -22,7 +22,7 @@ flowchart LR
 
 # Umsetzungsreihenfolge und Bestand
 
-Zuerst LF-19 bis LF-22 entscheiden, Verträge und konkrete Negativtests ergänzen,
+Zuerst LF-20 bis LF-22 entscheiden, Verträge und konkrete Negativtests ergänzen,
 die Liefergrenze bestätigen und den Plan erneut prüfen. Für einen unabhängigen
 Start von 0.1 die Folgeversion samt LF-23 in einen eigenen Plan ausgliedern.
 Solange beide im selben Entwurf stehen, sperren alle offenen kritischen Fragen
@@ -35,9 +35,9 @@ die Umsetzung. Pro Aufgabe gilt der zugehörige [Testfall](4-tests.md).
 | P3 | Journal und Betriebssystemsperre die automatische Wiederaufnahme durch genau einen Prozess sichern und Unklarheiten zur Rückfrage führen | AK-3, AK-8 | LF-3, LF-15, LF-20 |
 | P4 | Branch und Arbeitsort ohne Verlust lokaler Änderungen vergeben werden | AK-3, AK-4 | LF-7, LF-8 |
 | P5 | Rollen nur bereinigten Kontext erhalten und die lokale Sandbox Netz nur nach ausdrücklicher Zustimmung im erlaubten Umfang zulässt und vor jeder Wiederholung die Freigabe für diesen Lauf abgleicht | AK-6, AK-7 | LF-14, LF-24 |
-| P6 | Planung, Testdesign und drei Planreviews einen nachweisbaren Planstand liefern oder stoppen | AK-5, AK-6 | E1–E7, LF-19 |
+| P6 | Planung, Testdesign und drei Planreviews offene Befunde zur Korrektur zurückgeben und den Plan erneut prüfen | AK-5, AK-6 | E1–E7, LF-19 |
 | P7 | die Umsetzung einen Auftrag committen kann und alle Pflichtchecks am Commit laufen | AK-7 | LF-1, LF-14, LF-20 |
-| P8 | drei Codeprüfungen, Nachweisabgleich und Dossier auch bei Teilausfall sicher abschließen | AK-6, AK-7, AK-8 | E5, E8, E10, LF-19 |
+| P8 | drei Codeprüfungen, Korrekturrunden, Rückfrage im Einzelfall und Dossier auch nach Wiederaufnahme den Prüfstand erhalten | AK-6, AK-7, AK-8 | E5, E8, E10, LF-19 |
 | P9 | die bestätigte Vorschau einschließlich PR-Status den ersten Push und die PR-Anlage auf den geprüften Stand begrenzt, auch nach Wiederaufnahme | AK-9, AK-10 | LF-1, LF-2, LF-15, LF-16, LF-22, LF-25 |
 | P10 | die CLI Entwurf, Review-Anfrage und gültige Firmenfreigabe nach CODEOWNERS für den aktuellen Stand unterscheidet | AK-11 | E4, E9, LF-17, LF-25 |
 | P11 | beide lokal installierten Einstiegsskills dieselbe CLI bedienen | AK-1 | LF-4, LF-21 |
@@ -55,12 +55,12 @@ den geplanten Umbau. Die heutige Vorlage kann den Pilot noch nicht ausführen.
 
 | Bestand | Verwendung |
 |---|---|
-| Rollen, Standards, Ergebnisschema, `factory/profiles.yaml` | Rollen und Schweregrade behalten. Keine private Standardwahl für unbekannte Ziele. Risikoausnahmen im Pilot zurückstellen. |
+| Rollen, Standards, Ergebnisschema, `factory/profiles.yaml` | Rollen und Schweregrade behalten. Keine private Standardwahl für unbekannte Ziele. Bisherige profilspezifische Sperrschwellen für lokale Aufträge durch LF-19 ersetzen. |
 | `common.py`, `local_review.sh`, `risk.py` | P1–P4 ersetzen festes Factory-Arbeitsverzeichnis und geteilte Ausgabe durch Ziel- und Laufkontext. Risikoklassifikation behalten, Phase ausdrücklich wählen. |
 | `sync_adapters.py` | Rollen weiter aus einer Quelle erzeugen. P11 ergänzt zwei Benutzer-Skills außerhalb der Projekte. |
 | `check_plan.py`, `build_prompt.py` | P6 nutzt externen Planpfad durchgängig, vergleicht vollständige AK-IDs und fordert ready in beiden Profilen. |
 | `checks.sh`, `run_agent.sh` | P5/P7 trennen Factory-Selbsttests von genehmigten Zielchecks. Übersprungene Pflichtwerkzeuge sperren. Werkzeugoptionen allein belegen keine Isolation. |
-| `extract_result.py`, `gate.py` | P8 nutzt Validierung und Schweregrade. Falsche Phase vor Normalisierung abweisen und Nachweise an den Lauf binden. |
+| `extract_result.py`, `gate.py` | P8 prüft auch offene Minor-Befunde bei gültigem `pass`. Falsche Phase vor Normalisierung abweisen und Nachweise an den Lauf binden. |
 | `dossier.py`, `mermaid_diff.py` | P8 übernimmt Vorher/Nachher und lokale Darstellung. Fragen und Berichte aus der Laufakte lesen. |
 | `check_approval.py`, `escalate.py` | P10 ersetzt die lokale Liste durch CODEOWNERS-Zuständigkeit und prüft alle Review-Seiten. D4 ersetzt die Abhängigkeit vom Factory-Statuscheck und PR-Änderungsdatum durch die lokale Wartefrist. |
 | Template-Setup, Beispielpläne, Actions | Als interne Beispiele und Selbsttests behalten. Keine Verteilung in Zielprojekte. Leere Testvorlagen liegen in `docs/vorlagen/plan/`. |

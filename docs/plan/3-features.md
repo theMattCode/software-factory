@@ -9,12 +9,16 @@ stateDiagram-v2
   Klaerung --> Auftrag: Entscheidung
   Auftrag --> Planung: Ziel und Basis bestätigt, Profil geklärt, Arbeitsort reserviert
   Planung --> Planreviews: Fuenf Ebenen
-  Planreviews --> Planung: Refinement
+  Planreviews --> Planung: Plan korrigieren
+  Planreviews --> Einzelfall: Unklar oder drei Runden erfolglos
   Planreviews --> Umsetzung: ready und gruen
   Umsetzung --> Checks
   Checks --> Codereviews: bestanden
   Checks --> Stopp: Fehler
-  Codereviews --> Stopp: Veto oder ungueltig
+  Codereviews --> Stopp: Ungültiger Nachweis
+  Codereviews --> Umsetzung: Befunde bearbeiten
+  Codereviews --> Planung: Ursache im Plan
+  Codereviews --> Einzelfall: Unklar oder drei Runden erfolglos
   Codereviews --> Vorschau: Erste Veröffentlichung, Gate grün
   Vorschau --> Stopp: Abgelehnt oder Stand geändert
   Vorschau --> PR: PR-Status gewählt, Vorschau bestätigt, Stand geprüft
@@ -48,8 +52,15 @@ stateDiagram-v2
 ## Als Auftraggeber möchte ich eine nachvollziehbare Prüfung
 
 - AK-5 · Planung und Testdesign in getrennten Sessions liefern fünf Ebenen mit exakter AK-Abdeckung. Ohne ready, bei kritischen Fragen oder rotem Planreview keine Umsetzung. Nach drei erfolglosen Runden eskalieren. Planfehler gehen zur betroffenen Ebene zurück.
-- AK-6 · Je Plan- und Codestand prüfen Architektur, Security und Qualität in je eigener Lesesession ohne Autorverlauf, Commit-Nachrichten oder PR-Beschreibung. Keine Session prüft ihr eigenes Werk. Jede Rolle hat Vetorecht. Die Vetoentscheidung folgt nach Klärung der Tabelle zu LF-19.
-- AK-7 · Die separate Umsetzung liefert ausschließlich Auftragsänderungen und zugehörige Tests. Fehlende oder fehlgeschlagene Pflichtchecks, fehlende Isolation, unzulässige Datenweitergabe oder ungültige, doppelte, fehlende oder fremde Reviews sperren den Push. Blocker sperren immer, Major zusätzlich bei Firma. Im Pilot keine automatischen Ausnahmen. Schon eine zusätzliche auftragsfremde Datei oder Änderung sperrt die Veröffentlichung. Zeitgrenzen nach LF-20 gelten für jeden automatischen Schritt.
+- AK-6 · Je Plan- und Codestand prüfen Architektur, Security und Qualität in je eigener Lesesession ohne Autorverlauf, Commit-Nachrichten oder PR-Beschreibung. Keine Session prüft ihr eigenes Werk. Jeder offene Befund sperrt den Übergang.
+  In beiden Profilen berechtigte Befunde aller Schweregrade beheben und
+  bestrittene Punkte begründet zur unabhängigen Nachprüfung vorlegen.
+  Je Runde Checks und drei neue Reviews der betroffenen Phase durchführen.
+  Die Erstprüfung zählt nicht als Korrekturrunde. Nach drei erfolglosen
+  Korrekturrunden anhalten und den Nutzer im Einzelfall fragen, bei
+  Unklarheit oder Unlösbarkeit früher.
+  Ohne Entscheidung bleibt der Übergang gesperrt.
+- AK-7 · Die separate Umsetzung liefert ausschließlich Auftragsänderungen und zugehörige Tests. Fehlende oder fehlgeschlagene Pflichtchecks, fehlende Isolation, unzulässige Datenweitergabe oder ungültige, doppelte, fehlende oder fremde Reviews sperren den Push. Kein Schweregrad erlaubt eine automatische Ausnahme. Schon eine zusätzliche auftragsfremde Datei oder Änderung sperrt die Veröffentlichung. Zeitgrenzen nach LF-20 gelten für jeden automatischen Schritt.
   Projektprüfungen laufen standardmäßig ohne Netz in der lokalen Sandbox.
   Nur ausdrücklich genehmigte Verbindungen sind zulässig. Bei identischem
   Kommando, identischen Argumenten, Netzwerkziel, Zweck und Prüfstand entfällt

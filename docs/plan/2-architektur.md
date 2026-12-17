@@ -32,7 +32,7 @@ flowchart LR
 
 # Grenzen und Datenfluss
 
-Die [ADRs 0004 bis 0015](../adr/0004-lokale-factory.md) bestimmen das Verhalten.
+Die [ADRs 0004 bis 0016](../adr/0004-lokale-factory.md) bestimmen das Verhalten.
 Die folgenden Bausteine beschreiben Verantwortlichkeiten. Konkrete Verträge
 und Schutzmechanismen stehen zum [Refinement](offene-fragen.yaml).
 
@@ -126,8 +126,7 @@ autorisiert keine Übertragung echter Projektdaten.
 
 ```mermaid
 flowchart LR
-  veto[LF-19 Veto] --> blocker[A · Blocker]
-  veto --> field[B · Zusätzliches Feld]
+  veto[LF-19 entschieden] --> fix[A · Alle berechtigten Befunde beheben]
   time[LF-20 Fristen] --> fixed[A · Einheitlich]
   time --> perproject[B · Pro Projekt]
   data[LF-21 Skill-Ausgabe] --> policy[A · Profilregel]
@@ -173,21 +172,18 @@ Die folgenden Anforderungen sind Vorschläge zur Abnahme der offenen Verträge.
   und Störung lokal anzeigen. Bei erreichbarem Dienst einmal je Intervall prüfen.
   Eskalation ab erstmaligem Warten auf Freigabe des jeweiligen Head messen.
 
-### LF-19 · Entscheidungstabelle für beide Phasen einschließlich Nacharbeit
+### LF-19 · Plan, Code und Nacharbeit in beiden Profilen
 
-Das Rollenurteil `fail` fasst Major und Blocker zusammen. Die vorgeschlagene
-Gate-Regel wertet die konkreten Befunde aus. Inkonsistente Urteile sperren.
+Das Gate prüft gemäß [ADR-0016](../adr/0016-korrekturrunden.md) die einzelnen
+Befunde und den bisherigen Verlauf. Ein Rollenurteil `pass` kann im bestehenden
+Format Minor-Befunde enthalten. Auch diese erfordern Bearbeitung.
 
-| Gültiges Ergebnis aller Rollen | Privat | Firma |
-|---|---|---|
-| Nur Minor oder keine Befunde | weiter | weiter |
-| Major ohne Blocker und ohne zusätzliches Veto | Warnung, weiter | Stopp |
-| Blocker einer Rolle | Stopp | Stopp |
-| Zusätzliches Veto einer Rolle, nur Option B | Stopp | Stopp |
-
-Bei A ist ausschließlich ein Blocker das Veto. Bei B erfordert der versionierte
-Ergebnisvertrag eine ausdrückliche Angabe je Rolle. Ein fehlender oder ungültiger
-Nachweis sperrt unabhängig von dieser Tabelle. Alle übrigen Gates gelten weiter.
+| Prüfstand | Nächster Schritt |
+|---|---|
+| Drei gültige Reviews, keine offenen Befunde | Übrige Freigaberegeln prüfen |
+| Offener Minor, Major oder Blocker | Beheben oder begründet zur unabhängigen Nachprüfung vorlegen |
+| Unklar, nicht lösbar oder nach drei Korrekturrunden noch offen | Anhalten und Nutzer im Einzelfall fragen |
+| Fehlender, ungültiger oder widersprüchlicher Nachweis | Übergang bis zum gültigen Nachweis sperren |
 
 ## Grenzen vor der Entscheidung
 

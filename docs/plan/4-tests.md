@@ -10,7 +10,7 @@ flowchart LR
     ak3[AK-3] --> t03[T-03 Parallelstart]
     ak4[AK-4] --> t04[T-04 Lokale Änderungen]
     ak5[AK-5] --> t05[T-05 Planreife]
-    ak6[AK-6] --> t06[T-06 Rollen und Veto]
+    ak6[AK-6] --> t06[T-06 Unabhängige Reviews]
     ak7[AK-7] --> t07[T-07 Prüfpflicht]
     ak7 --> t08[T-08 Isolation und Nachweise]
     ak8[AK-8] --> t09[T-09 Laufakte]
@@ -38,7 +38,7 @@ flowchart LR
 
 Die Versionen folgen dem [Lieferentwurf](1-ziel-scope.md). 0.2 wiederholt die
 Tests der gemeinsamen Funktionen aus 0.1. Die [offenen Entscheidungen](offene-fragen.yaml)
-LF-19 bis LF-23 betreffen Vetos, Betriebsgrenzen, Empfänger,
+LF-20 bis LF-23 betreffen Betriebsgrenzen, Empfänger,
 Eignung der Ziel-CI und PR-Schließung während des Pushs. Die Tests beschreiben
 beobachtbare Ergebnisse. Der Firmenpilot erteilt keine produktive Freigabe.
 
@@ -63,23 +63,22 @@ Gesamtzahl, ohne Laufreferenz, Status, Grund oder Einzelzählung.
 
 ## Entscheidungstabelle zu T-05 bis T-07 und T-17
 
-LF-19 ist offen. Nach der Entscheidung die gewählte Variante je Rolle mit zwei weiteren gültigen,
-unauffälligen Reviews prüfen. „Weiter“ erlaubt nach dem Plan die Umsetzung
-und nach dem Code die Veröffentlichung bei sonst erfüllten Bedingungen.
-„Stopp“ sperrt den jeweiligen Übergang. `fail` allein ist in A kein eigenes
-Vetofeld. In B die zusätzliche Vetoangabe ausdrücklich setzen.
+LF-19 A gilt für Plan, Code und Nacharbeit in beiden Profilen. Jeden Fall je
+Rolle mit zwei weiteren gültigen, unauffälligen Reviews prüfen.
 
-| Variante und Ergebnis | Plan privat | Plan Firma | Code privat | Code Firma |
-|---|---|---|---|---|
-| A oder B · pass ohne Befund, kein Veto | Weiter | Weiter | Weiter | Weiter |
-| A oder B · pass nur mit Minor, kein Veto | Weiter | Weiter | Weiter | Weiter |
-| A oder B · pass mit Major bzw. Blocker | Stopp | Stopp | Stopp | Stopp |
-| A oder B · fail ohne Major oder Blocker | Stopp | Stopp | Stopp | Stopp |
-| Nur B · Vetoangabe fehlt oder ausdrückliches Veto bei pass ohne Befund | Stopp | Stopp | Stopp | Stopp |
-| A oder B · fail mit Major allein, in B ohne Veto | Weiter mit Warnung | Stopp | Weiter mit Warnung | Stopp |
-| A oder B · fail mit Blocker, in A zugleich Veto | Stopp | Stopp | Stopp | Stopp |
-| Nur B · fail mit Major und ausdrücklichem Veto | Stopp | Stopp | Stopp | Stopp |
-| A oder B · fehlendes, doppeltes, ungültiges oder fremdes Review | Stopp | Stopp | Stopp | Stopp |
+| Ergebnis | Erwartung in beiden Profilen |
+|---|---|
+| Drei gültige Reviews ohne offene Befunde | Bei erfüllten übrigen Bedingungen zur Umsetzung bzw. Veröffentlichung übergehen. |
+| Berechtigter Minor auch bei `pass`, Major oder Blocker | Übergang sperren und jeden berechtigten Befund beheben. |
+| Strittiger Befund | Begründung festhalten und unabhängig erneut prüfen lassen. Bis zur Klärung sperren. Keine Selbstfreigabe. Bestätigte Befunde beheben. |
+| Fehlendes, doppeltes, fremdes, widersprüchliches oder ungültiges Ergebnis | Gesperrt bleiben. Auch formal lesbare Widersprüche wie `pass` mit Blocker oder `fail` ohne Befund prüfen. |
+
+Nach jeder Korrektur die Prüfungen wiederholen und am geänderten Stand drei
+neue unabhängige Reviews anfordern. Alte Ergebnisse dürfen den Übergang nicht
+freigeben. Die Erstprüfung zählt nicht als Korrekturrunde. Je einen Erfolg
+in Runde drei und drei erfolglose Korrekturrunden simulieren. Im zweiten Fall
+vor Runde vier anhalten und den Menschen im Einzelfall entscheiden lassen.
+Keine pauschale Ausnahme. Bei Unklarheit schon in der ersten Runde nachfragen.
 
 ## 0.1 · Einstieg und Arbeitsort
 
@@ -112,8 +111,8 @@ den Nutzer fragen. Ohne Antwort keine Änderung. Fehlgeschlagene Läufe behalten
 
 | Fall und Ziel | Vorbedingung und Schritte | Erwartetes Ergebnis |
 |---|---|---|
-| T-05 · Planreife | Fünf Ebenen mit getrennter Planung und Testgestaltung erzeugen. AK-1 entfernen und AK-10 belassen, fremde ID ergänzen, Entwurf, kritische Frage und rotes Planreview einzeln prüfen. Drei erfolglose Runden und einen Befund mit Planursache auslösen. | Exakte Gleichheit der AK-Mengen aus Ebenen 3 und 4. Umsetzung nur bei vollständiger Abdeckung, fünfmal ready, geklärten kritischen Fragen und drei zulässigen Planreviews gemäß Entscheidungstabelle. Nach Runde drei Eskalation. Planursache zurück an die betroffene Ebene, abhängige Nachweise neu erbringen. |
-| T-06 · Unabhängigkeit und Veto | Für Code und reine Zieldokumentation beide Reviewphasen ausführen. Sitzungen, Eingaben und Schreibrechte vergleichen. Alle Tabellenzeilen einzeln je Rolle und Phase prüfen. | Architektur, Security und Qualität prüfen je Phase denselben Stand in drei neuen Lesesessions. Keine Sitzung prüft eigene Arbeit. Kein Autorverlauf, keine Commit-Nachrichten oder PR-Beschreibung. Jedes Veto sperrt die nächste Phase bzw. den Push. |
+| T-05 · Planreife | Fünf Ebenen mit getrennter Planung und Testgestaltung erzeugen. AK-1 entfernen und AK-10 belassen, fremde ID ergänzen, Entwurf, kritische Frage und rotes Planreview einzeln prüfen. Drei erfolglose Korrekturrunden und einen Befund mit Planursache auslösen. | Exakte Gleichheit der AK-Mengen aus Ebenen 3 und 4. Umsetzung nur bei vollständiger Abdeckung, fünfmal ready, geklärten kritischen Fragen und drei zulässigen Planreviews gemäß Entscheidungstabelle. Nach drei erfolglosen Korrekturrunden anhalten. Planursache zurück an die betroffene Ebene, abhängige Nachweise neu erbringen. |
+| T-06 · Unabhängige Reviews | Für Code und reine Zieldokumentation beide Reviewphasen ausführen. Sitzungen, Eingaben und Schreibrechte vergleichen. Alle Tabellenzeilen einzeln je Rolle und Phase prüfen. | Architektur, Security und Qualität prüfen je Phase denselben Stand in drei neuen Lesesessions. Keine Sitzung prüft eigene Arbeit. Kein Autorverlauf, keine Commit-Nachrichten oder PR-Beschreibung. Jede Rolle kann mit einem offenen Befund die nächste Phase bzw. den Push sperren. |
 | T-07 · Prüfpflicht | Vorab nur Parser und Regressionstest erlauben. Bei korrekter Umsetzung und grünen Prüfungen zusätzlich eine fremde Änderung separat in anderer Datei und im erlaubten Parser einbringen. Pflichtcheck entfernen oder scheitern lassen. Check, Modell, GitHub und lokalen Git-Aufruf mit Kindprozess separat über die jeweilige Grenze bzw. Auffanggrenze aus LF-20 hängen lassen. | Nur erlaubter Diff und vollständige Pflichtchecks am geprüften Commit ermöglichen den Übergang gemäß Tabelle. Sonst weder Push noch PR, keine Ausnahme. Bei Fristablauf Prozess samt Kindern beenden, Nachweis als unvollständig markieren, Fehlerdossier sichern. Reservierung bis zum belegten Ende sperren, externe Teilerfolge abgleichen. |
 | T-08 · Isolation und Bindung | Projektprozess einzeln auf synthetische Zuordnungen, fremde Akten und Git-Zugänge zugreifen lassen, direkt und über Symlink, Git-Konfiguration und Hook. Regel- und Nachweisschreibversuche aus Projektcode auslösen. Isolation aufheben oder unerlaubte Übermittlung anfordern. Reviews einzeln entfernen, verdoppeln, beschädigen oder Projekt, Lauf, Phase, Rolle, Profil, Regeln, Planstand, Basis oder Head vertauschen. | Leseversuche nachweislich verweigert, Kontrollwerte im Prozess abwesend. Rollen und Prüfungen ohne Veröffentlichungsrechte. Zielcode ändert weder Regeln noch Nachweise. Nur erlaubter Kontext verlässt die Factory. Bei verletzter Grenze oder ungültigem Nachweis kein Push. |
 | T-09 · Getrennte Revisionen | Zwei Projekte, zwei Läufe und je zwei Revisionen mit unterscheidbaren Änderungen durchspielen. Lauf abbrechen, Antwort auslassen, Schreiben des Dossiers scheitern lassen und Akte verlieren. | Außerhalb beider Git-Bäume je Revision alle entstandenen Pläne, Fragen, Prompts, Rohantworten, Berichte, Gate und Dossier mit richtigem Vorher/Nachher. Auch nach Abbruch kein Überschreiben. Lücken sichtbar. Speicherfehler direkt melden und stoppen. Ohne belegte Akte weder Fortsetzung noch Bereinigung. Keine Zugangsdaten in Unterlagen oder Logs. Protokollprüfung wie unten. |

@@ -48,6 +48,36 @@ und [Claude Code](https://code.claude.com/docs/en/sandboxing).
 Vor realer Nutzung für jeden Client die effektiven Grenzen mit T-01 und
 T-08 belegen. Ohne geeigneten Nachweis bleibt der Einstieg gesperrt.
 
+## Vertrauenswürdiger Einstieg
+
+Der lokale Nutzer startet die Steuerung aus einer vertrauenswürdigen
+Installation außerhalb des Projekt- und App-Kontexts. Sie ist der Elternprozess
+der von ihr gestarteten, nativ beschränkten Arbeitsschritte. Nur die Steuerung
+öffnet die internen Dateien. Sie vererbt keine offenen Akten, Berechtigungen
+oder Zugangsdaten an Kindprozesse. Eine im Chat aufgerufene Kopie der CLI
+hat ausschließlich die Rechte der aufrufenden App. Es gibt keinen
+privilegierten Rückkanal und keinen Rechtewechsel durch CLI-Argumente.
+
+Für Codex und Claude gilt je Sitzung: Die Steuerung muss vor Datenübergabe
+den tatsächlich gestarteten Client, die von der Plattform erzwungenen
+Berechtigungen und das verfügbare Werkzeugset unabhängig von dessen Angaben
+prüfen. Grundlage sind der von ihr überwachte Prozess und die effektive
+native Richtlinie einschließlich vererbter Rechte und Ausnahmen. Der
+Verifikator gleicht vor jedem geschützten Schritt den laufenden Prozess und
+dessen nachweislich unveränderte Grenzen mit der geprüften Sitzung ab.
+Die Steuerung übergibt nur den auf diesen Auftrag reduzierten Kontext und
+liest Antworten als nicht vertrauenswürdige Eingaben über die gebundenen Standardkanäle.
+Eine Antwort ist keine Autorisierung. Der Zugriff auf den Zielcheckout
+beschränkt sich auf das genehmigte Profil und die Rolle.
+
+Für unabhängig geöffnete App-Sitzungen fehlt ohne nachweisbare Zuordnung
+dieser Vertrauenspfad. Sie dürfen keine geschützte Anfrage starten.
+Die native Produktivabnahme bleibt für beide Apps offen. Lässt eine App
+die Prüfung ihrer effektiven Rechte oder den gebundenen Start nicht zu,
+bleibt dieser Einstieg gesperrt. Weder ein Konfigurationsfile noch ein
+bestandener Einzeltest ersetzt die Abnahme. Das betrifft auch eine CLI,
+deren Start durch den Nutzer außerhalb der App nicht belegt ist.
+
 ## Getrennte Daten und Lebensdauer
 
 Nur die vertrauenswürdige lokale Steuerung darf die gemeinsamen
@@ -65,12 +95,25 @@ Die Factory öffnet pro autorisiertem Zugriff nur die passende Ablage.
 Jede Akte und jedes Laufereignis trägt das Profil in der
 [Speicherhülle](0020-json.md). Ein
 vertauschter Datensatz scheitert auch bei identischem Projekt und Lauf.
-Konkurrierende Prozesse verwenden eine nicht blockierende Betriebssystemsperre
-je Ablage. Ist sie belegt oder unklar, bleibt die Aktion gesperrt. Innerhalb
-eines Prozesses teilen parallele Zugriffe auf dieselbe Ablage die Sperre.
-Das Laufjournal ist stets zusätzlich an genau einen Lauf gebunden.
-Unterschiedliche Läufe dürfen keinen gemeinsamen Journalschreiber nutzen.
-Nach dem letzten Zugriff und Vorgang schließt das Journal vor Sperrfreigabe.
+## Gleichzeitige Aufträge
+
+CLI und PR-Dienst nutzen dieselben nicht blockierenden Betriebssystemsperren.
+Dauerhafte Sperrdateien werden weder umbenannt noch gelöscht.
+
+- Eine kurze Profilsperre schützt den jeweiligen Ablageindex. Die zentrale
+  Regelliste hat eine eigene kurze Sperre.
+- Die Vergabe erfolgt unter einer kurzen Projektsperre für GitHub-Host
+  und stabile Repo-ID über alle Klone. Eindeutige Reservierungen im
+  Projektindex sichern Branch und Arbeitsort auch nach Sperrfreigabe.
+- Bei belegter Kurzsperre alle Kurzsperren freigeben, den Stand nach
+  erneutem Erwerb neu lesen und die Voraussetzungen erneut prüfen.
+  Keine Teilreservierung verwenden. Bei unklarer Sperre anhalten.
+- Die Laufzeitsperre gilt nur für Profil, Projekt und Lauf. Konkurrierende
+  Prozesse dürfen denselben Lauf nicht übernehmen. Im Prozess teilen nur
+  Zugriffe auf denselben Lauf Sperre und Journal. Verschiedene Läufe
+  desselben Profils bleiben unabhängig. Nach dem letzten Zugriff und
+  Vorgang schließt das jeweilige Journal vor Sperrfreigabe.
+
 Vor Änderungen Journal und Sollstand prüfen. Es gibt keinen direkten Ersatzweg
 zu den Dateien. Für Ausgaben gilt [ADR-0018](0018-profiltrennung.md).
 

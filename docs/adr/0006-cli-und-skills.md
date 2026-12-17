@@ -34,9 +34,13 @@ Reviewer-Rolle. Das gewählte Profil bestimmt weiterhin die Review-Engine und
 die menschliche Freigabe. Die Zuordnung zum Zielprojekt beschreibt
 [ADR-0007](0007-profilzuordnung.md).
 
+Der Zugriffspfad nach [LF-27](0019-vermittler.md) ist Voraussetzung.
+Pro Profil gilt die Gleichheit der Ergebnisse nur für zugelassene Einstiege.
+Der profilfremde Skill darf keinen Auftrag starten.
+
 ## Abnahme
 
-Bei gleichem Auftrag, Ziel, Profil und Prüfstand müssen alle drei Einstiege
+Bei gleichem Auftrag, Ziel, Profil und Prüfstand müssen das Terminal und der jeweils zugelassene Skill
 dieselben Prüfschritte anfordern. Bei einem fehlenden Review-Ergebnis darf
 keiner der Einstiege einen Branch hochladen oder einen PR anlegen. Die
 CI-Konfiguration des Zielprojekts bleibt in allen Fällen unverändert.

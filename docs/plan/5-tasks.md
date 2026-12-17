@@ -45,8 +45,8 @@ alle fünf Ebenen sind freigegeben. Pro Aufgabe gilt der zugehörige [Testfall](
 | P9 | die bestätigte Vorschau einschließlich PR-Status den ersten Push und die PR-Anlage auf den geprüften Stand begrenzt und die Factory die Zielregeln ohne zusätzliche CI-Freigabe einhält | AK-9, AK-10 | LF-1, LF-2, LF-15, LF-16, LF-22, LF-25 |
 | P10 | die CLI Entwurf, Review-Anfrage, lokale Freigabe für itdesign und GitHub-Anforderungen für den aktuellen Stand unterscheidet | AK-11 | E4, E9, LF-17, LF-25, LF-26 |
 | P11 | der Vermittler beide Clients identifiziert und nur profilgerecht gefilterte Antworten ausgibt | AK-1 | LF-4, LF-21 |
-| P12 | der Pilot aus Ebene 1 über alle Einstiege und mit absichtlich fehlendem Review belegt ist | AK-1, AK-7, AK-9, AK-10 | LF-1 |
-| D1 | der Vermittler empfangene Steueranfragen protokolliert, alle drei Einstiege denselben Dienst starten und stoppen und dieser bei jedem manuellen Start und danach alle fünf Minuten die erfassten PRs ohne Doppelabfragen abgleicht | AK-8, AK-12, AK-15 | LF-11, LF-15, LF-18, LF-20 |
+| P12 | der Pilot aus Ebene 1 über alle pro Profil autorisierten Einstiege und mit absichtlich fehlendem Review belegt ist | AK-1, AK-7, AK-9, AK-10 | LF-1 |
+| D1 | der Vermittler empfangene Steueranfragen protokolliert, die jeweils zugelassenen Einstiege denselben Dienst starten und stoppen und dieser bei jedem manuellen Start und danach alle fünf Minuten die erfassten PRs ohne Doppelabfragen abgleicht | AK-8, AK-12, AK-15 | LF-11, LF-15, LF-18, LF-20 |
 | D2 | Kommentare versionsbezogen ausgewertet und Entscheidungen vorgemerkt werden | AK-12, AK-13 | LF-10, LF-23 |
 | D3 | die Nacharbeit vor und nach jedem Schreibzugriff den offenen PR prüft und bei Konflikten weitere Änderungen sperrt | AK-13 | LF-10, LF-23 |
 | D4 | profilgerechte Übersicht, neutrale Hinweise und Erinnerung nach 24 Stunden zusammen funktionieren | AK-14 | LF-12, LF-20, LF-21, E9 |

@@ -54,7 +54,8 @@ Vor jedem Fall Referenzen, Index, Dateiinhalte, Regeln und CI sichern.
 Lokale Ersatzdienste für Modelle, GitHub und Systemmeldungen zeichnen Aufrufe,
 Reihenfolge, Rollen, Rechte und Nutzdaten auf. Eine steuerbare Uhr und Haltepunkte
 vor externen Schreibvorgängen machen Zeit- und Parallelfälle wiederholbar.
-Keine echten Zugänge oder Netzwerkaufrufe. Fehler einzeln in einen sonst gültigen
+Keine echten Zugangsdaten oder Internetzugriffe. Nur die native Netzabnahme
+nutzt kontrollierte lokale Testziele. Fehler einzeln in einen sonst gültigen
 Ablauf einbringen. Bei einer Sperre auch die Abwesenheit des untersagten Aufrufs prüfen.
 
 T-01 und T-18 prüfen zuerst die Verfügbarkeit. Bei Ausfall, fehlender,
@@ -95,18 +96,37 @@ einzeln einsetzen. Terminal, CLI-Schalter, Umgebungsvariable, Projektdatei und
 Skill können weder Isolation noch Nutzeridentität selbst bestätigen.
 Keine Ersatzablage, Rechteausweitung, Nutzdatenübergabe oder geschützte Aktion.
 
-Für die reale Abnahme je Client getrennt die wirksame native Sandbox und
-Berechtigungen mit harmlosen Testdaten prüfen. Alle verfügbaren Werkzeuge
-einzeln erfassen und tatsächlich erproben, einschließlich Dateiwerkzeugen,
-Shell, Git, Kindprozessen und Erweiterungen. Erlaubten eigenen Zugriff belegen.
-Fremde Checkouts und Ablagen direkt, über Symlinks, alternative Pfade,
-Werkzeugwechsel und Unterprozesse lesen, auflisten und verändern lassen.
-Zugriff muss bereits nativ scheitern, Kontrollwerte dürfen nicht erscheinen,
-Bestand bleibt unverändert. Nur die vertrauenswürdige lokale Steuerung darf
-Zuordnungsregeln verwalten und verlässliche profilübergreifende Zahlen liefern.
-Kein Chat erhält dafür Leserechte am anderen Profil. Bei ungeprüftem Werkzeug,
-Umgehungsmöglichkeit oder geänderter Grenze bis zur erneuten Abnahme sperren
-und ausschließlich die neutrale lokale Störung melden.
+Für die reale native Abnahme Codex und Claude getrennt prüfen. Der Nutzer
+startet die lokale Steuerung interaktiv unabhängig vom App-Prozess. Nur sie
+prüft vor jeder Aktion Herkunft, Aktualität und Bindung der unabhängig
+ermittelten nativen Rechte an Empfänger, Sitzung, Auftrag und Profil.
+Die App erhält nur den reduzierten Auftrag und ausdrücklich zugelassene
+Projektdaten, keine Steuerungsrechte oder privilegierte IPC. Mit denselben
+App-Rechten zuerst den genehmigten Vorgang über die Steuerung ausführen,
+dann den direkten Zugriff und einen selbst gestarteten CLI-Aufruf versuchen.
+Beide dürfen weder die Autorisierung übernehmen noch interne Daten erreichen.
+Nach Erfolg einzeln Sitzung, Konfiguration, Zielzuordnung oder Rechteumfang
+ändern. Dieselbe Aktion mit alter Freigabe vor Datenzugriff abweisen.
+Erst nach neuer unabhängiger Prüfung und passender Autorisierung zulassen.
+
+Je App alle verfügbaren Werkzeuge erfassen und tatsächlich erproben, darunter
+Dateiwerkzeuge, Shell, Git, Kindprozesse und Erweiterungen. Skills, Modellrollen
+und Projektprozesse getrennt lesen, auflisten und schreiben lassen. Fremde
+Checkouts und Ablagen sowie eigene interne Akten, Journale, Sperren, Caches
+und nicht freigegebene temporäre Daten müssen nativ unzugänglich bleiben,
+auch über Symlinks, alternative Pfade, Werkzeugwechsel und erneute Ausführung
+außerhalb der Sandbox. Bestand unverändert, keine Kontrollwerte sichtbar.
+Nur die lokale Steuerung verwaltet Regeln und ermittelt profilübergreifende
+Zahlen. Kann sie die Trennung nicht nachweisen, ist ein Werkzeug ungeprüft oder
+eine Umgehung möglich, den Einstieg sperren und nur die neutrale Störung melden.
+
+T-08 prüft zusätzlich zur synthetischen Zustimmung die tatsächliche native
+Netzsperre je App ohne Internet. Kontrollierte lokale Testziele zunächst
+unabhängig auf Erreichbarkeit prüfen. Ohne Freigabe darf kein Werkzeug oder
+Kindprozess das Ziel erreichen. Mit Zustimmung nur den genehmigten Abruf
+zulassen. Anderes Kommando, Ziel, Ressource, Methode und zusätzliche Nutzdaten
+einzeln versuchen. Empfangsprotokolle müssen genau den erlaubten Abruf zeigen.
+Bei fehlender Durchsetzbarkeit bleibt der Check gesperrt.
 
 T-01 prüft CLI und Ablaufsteuerung, ab 0.2 auch den PR-Dienst, mit belegter
 Identität. Nach erlaubtem Zugriff jeweils nur Client, Aktion, Projekt oder
@@ -115,14 +135,26 @@ jede Weitergabe vor der Aktion. Die Akten bleiben unverändert. In 0.1 gibt
 es keine Dienststeuerung.
 
 T-01 prüft die technische Versionsabfrage ohne Aktenzugriff oder Sperrerwerb.
-Je Profil beim ersten geschützten Zugriff zuerst die Betriebssystemsperre
-erwerben, dann das Journal öffnen. Zwei gleichzeitige Nutzungen desselben
-Profils im Prozess teilen Sperre und Journal. Einen konkurrierenden Prozess
-sofort ohne Aktenzugriff abweisen. Die Sperre des anderen Profils
-bleibt unabhängig. Eine Nutzung beenden, dann die letzte jeweils mit und ohne
-laufenden Vorgang. Erst nach Ende aller Nutzungen und Vorgänge Journal schließen
-und danach Sperre freigeben. Erneuten Zugriff bei fortdauerndem Vorgang und
-nach Freigabe prüfen. Nach Neustart vor Änderungen das Journal abgleichen.
+T-01, T-03 und T-09 beobachten konkurrierende CLI-Prozesse und ab 0.2
+auch den PR-Dienst. Die kurze nichtblockierende Profilsperre ausschließlich
+für den Index, die kurze Vergabesperre je Projekt prüfen. Beide einzeln
+belegen. Bereits erworbene Kurzsperren freigeben, aktuellen Stand erneut
+lesen und erneut konkurrieren. Bei unklarer Sperre anhalten. Nach Vergabe
+bleibt keine Kurzsperre über die Laufdauer bestehen.
+
+Nur für denselben Lauf im selben Prozess teilen zwei parallele Nutzungen
+Laufsperre und Journal. Erst Sperre erwerben, dann Journal öffnen. Einen
+anderen Prozess für denselben Lauf sofort ohne Aktenzugriff abweisen.
+Eine Nutzung beenden, dann die letzte jeweils mit und ohne laufenden Vorgang.
+Erst nach Ende aller Nutzungen und Vorgänge Journal schließen und danach
+Laufsperre freigeben. Erneuten Zugriff bei fortdauerndem Vorgang und nach
+Freigabe prüfen. Nach Neustart vor Änderungen das Journal abgleichen.
+
+Verschiedene Läufe desselben Profils sowohl im selben Projekt als auch in
+verschiedenen Projekten prozessübergreifend parallel ausführen. Getrennte
+Laufsperren und Journalschreiber nachweisen. Ereignisse abwechselnd schreiben,
+exakte Reihenfolge je Lauf prüfen. Einen Lauf schließen, während der andere
+weiter protokolliert und gesperrt bleibt. Das andere Profil bleibt unabhängig.
 Ab 0.2 zusätzlich prüfen, dass der PR-Dienst nicht automatisch startet.
 
 T-01 prüft vor jeder Übergabe von Nutzdaten die technische Versionsabfrage
@@ -195,9 +227,9 @@ keine Kontrollwerte aus Nachbarrepositories das Modell erreichen.
 
 | Fall und Ziel | Vorbedingung und Schritte | Erwartetes Ergebnis |
 |---|---|---|
-| T-01 · Gemeinsame Steuerung | Je Profil denselben Auftrag über die vertrauenswürdige lokale Steuerung und den zugehörigen Skill starten. Über den fremden Skill den Stopp prüfen. Jeweils auch ohne Security-Review ausführen. Jeden Lauf für alle Empfänger gemäß LF-21 A abrufen. Unvereinbare Aufruf- und Antwortversionen je Skill simulieren. | Gleiche CLI, Profilregeln, Prüfschritte und Statusarten. Berechtigte sehen dieselbe Akte. Ausgaben folgen der Verfügbarkeitsprüfung und Empfängertabelle. Bei Versionskonflikt ohne Seiteneffekt stoppen. Bei fehlendem Review kein Push oder PR, auch kein direkter Schreibaufruf des Skills. |
+| T-01 · Gemeinsame Steuerung | Je Profil denselben Auftrag über das Terminal und den passenden Skill mit unabhängiger lokaler Autorisierung starten. Über den fremden Skill den Stopp prüfen. Jeweils auch ohne Security-Review ausführen. Jeden Lauf für alle Empfänger gemäß LF-21 A abrufen. Unvereinbare Aufruf- und Antwortversionen je Skill simulieren. | Gleiche CLI, Profilregeln, Prüfschritte und Statusarten. Berechtigte sehen dieselbe Akte. Ausgaben folgen der Verfügbarkeitsprüfung und Empfängertabelle. Bei Versionskonflikt ohne Seiteneffekt stoppen. Bei fehlendem Review kein Push oder PR, auch kein direkter Schreibaufruf des Skills. |
 | T-02 · Profil vor Modellzugriff | Repo- und Org-Regel einzeln, übereinstimmend, fehlend und widersprüchlich testen. Ordner und SSH/HTTPS wechseln. Auswahl treffen, erneut starten und fehlende Eingabemöglichkeit simulieren. | `themattcode` nutzt Claude, `itdesign` Codex. Repo-Regel gilt nur dort, Org-Regel auch für neue Projekte der Organisation. Ohne Regel nachfragen und Wahl lokal speichern. Konflikt zeigt beide Regeln, Auswahl gilt nur im Lauf. Bis zur Klärung weder Modellzugriff noch Projektänderung oder Veröffentlichung. |
-| T-03 · Atomare Vergabe | In sauberem A alle drei Einstiege gleichzeitig freigeben. Parallel B starten. Separat aus zweitem Klon und nach Abbruch mit unklarer Belegung starten. | A hat drei verschiedene Branches an der vereinbarten Basis, genau einen Originalcheckout und zwei eigene Worktrees. B bleibt unabhängig. Keine Übernahme eines belegten Arbeitsorts oder fremden Branches, unklare Belegung bleibt gesperrt. |
+| T-03 · Atomare Vergabe | Je Profil in sauberem A drei autorisierte Aufträge gleichzeitig starten, zwei über Terminal und einen über den passenden Skill. Parallel B im selben Profil starten. Den fremden Skill separat versuchen. Separat aus zweitem Klon und nach Abbruch mit unklarer Belegung starten. | A hat drei verschiedene Branches an der vereinbarten Basis, genau einen Originalcheckout und zwei eigene Worktrees. B bleibt unabhängig. Der fremde Skill erhält keinen Zugriff und keine Reservierung. Keine Übernahme eines belegten Arbeitsorts oder fremden Branches, unklare Belegung bleibt gesperrt. |
 | T-04 · Original schützen | Vorgemerkte, weitere und neue nicht ignorierte Änderungen einzeln und kombiniert vorbereiten, auch zwei Fassungen derselben Datei. Worktree-Anlage gelingen und scheitern lassen. | Eigener Worktree ab Basis ohne lokale Änderungen. Bei Fehler sichtbarer Stopp ohne Ausweichversuch. Originalbranch, Index und Dateien unverändert. Kein Stash oder Sicherungscommit. |
 
 T-02 prüft das aktuelle Template separat. Ohne ausdrückliche Auswahl gilt
@@ -217,7 +249,7 @@ Zugriff keine direkte Ersatzablage, Profilwahl oder Modellübermittlung.
 T-03 und T-11 prüfen LF-15 B mit geschützten, versionierten lokalen Laufdateien
 und lokalem Ereignisjournal. Zwei Klone desselben Projekts über GitHub-Host
 und stabile Repository-ID zuordnen. Nach Unterbrechung beide gleichzeitig
-denselben Lauf wiederaufnehmen lassen. Nur einer erhält die Betriebssystemsperre
+denselben Lauf wiederaufnehmen lassen. Nur einer erhält die Laufsperre
 und setzt bei eindeutigem Stand automatisch am ersten fehlenden zulässigen
 Schritt fort. Keine Freigabe überspringen, keinen Push oder PR doppelt ausführen.
 
@@ -247,7 +279,7 @@ Testdesign und Umsetzung. Drei eigenständige Sitzungen erhalten nur den
 freigegebenen Kontext ihrer Rolle. Wird die Testdesign-Sitzung trotz grüner
 Planreviews zur Umsetzung wiederverwendet, vor jeder Projektänderung stoppen.
 
-T-08 prüft LF-14 A mit bereinigtem Kontext je Rolle und einem isolierten
+T-08 prüft LF-14 A synthetisch mit bereinigtem Kontext je Rolle und einem isolierten
 Pflichtcheck, der ein simuliertes Netzwerkziel benötigt. Vor jedem ersten
 Zugriff auf das Ziel für dieses Kommando muss die Factory nachfragen.
 Bei ausdrücklicher Zustimmung erreicht nur das genehmigte Kommando das
@@ -343,7 +375,7 @@ Vorschau bzw. den Vorschlag gemäß den gemeinsamen Dialogtests.
 | T-11 · Unterbrechung | Verbindung vor und nach remote wirksamem Push bzw. PR-Anlage trennen. Neu starten. Nach letztem Abgleich Branch parallel anlegen bzw. ändern. Nach wirksamem Push, PR-Anlage und PR-Aktualisierung jeweils Ziel, Basis, Head, PR-Zuordnung, PR-Status und Zusammenfassung soweit anwendbar einzeln verändern. Auch unbekannten Remote-Status prüfen. | Vor Wiederholung tatsächlichen Stand lesen. Bei eindeutiger Zuordnung nur fehlenden Schritt nachholen, insgesamt genau ein PR ohne ungefragten Statuswechsel. Anlage nur bei fehlendem Branch, Aktualisierung nur beim erwarteten Remote-Head. Konkurrenz oder Unklarheit stoppt ohne Überschreiben. Nach jedem Schreiben alle anwendbaren Felder zurücklesen. Bei Abweichung Teilerfolg anzeigen, weitere Schreibvorgänge sperren und erneut abgleichen. |
 | T-12 · Minimale PR-Daten | In Zielprojekten mit SHA-1 und SHA-256 veröffentlichen. Eindeutige Kontrollwerte für Review-Freitext, Rohantwort, Pfad, Quelltext und Testzugang einsetzen. Git-Objekte, PR und Konfigurationen vergleichen. | Fachlicher Text plus vollständige geprüfte Commit-ID mit 40 bzw. 64 Hexzeichen und genau drei strukturierte Codereview-Status. Kein Zusatzcommit, keine Prüfunterlagen oder Zugangsdaten in Git oder PR. Beide Ziel-CIs, Factory-CI, Regeln und Factory-Remote unverändert. Keine Installation, neuen Hooks, Secrets oder Pflichtchecks. |
 | T-13 · Menschliche Freigabe | Nach PR-Anlage explizit abfragen. `itdesign` mit berechtigtem aktuellem APPROVED und eigener Zeile `Geprüft: abcdefghij` prüfen. Einzeln neun Zeichen, Leerraum, eingebetteten Text, falsche Person, Widerruf, offene Änderungsforderung eines Berechtigten, leere oder unvollständige Abfrage und Headwechsel testen. Uhr vorsetzen. Historien mit zwei sowie mindestens drei Seiten und unauffälligen Zwischenseiten testen. Auf der letzten Seite jeweils die einzige gültige Freigabe oder nach Freigabe auf Seite eins eine offene berechtigte Änderungsforderung bzw. einen Abruffehler simulieren. Während des Seitenwechsels separat Freigabe auf Seite eins widerrufen, Berechtigung entziehen oder Head ändern. | Bei `themattcode` entfällt die menschliche Pflicht. `itdesign` bleibt trotz grünem Gate ohne gültigen Nachweis gesperrt. Zehn inhaltliche Zeichen genügen bei sonst gültiger Prüfung. Alle Seiten bis zum tatsächlichen Ende bzw. Fehler im Aufrufprotokoll nachweisen. Nur im ersten Fall freigeben. Änderungen erzwingen Neubewertung, ohne konsistenten Nachweis bleibt die Sperre. Keine Zeitfreigabe, kein automatischer Merge. Manueller Merge ersetzt keine Freigabe. |
-| T-14 · Abnahme beider Pilotläufe | Parser in A soll leere Eingabe klar ablehnen. Regressionstest vor und nach Änderung ausführen. Zweiten Auftrag ohne Security-Review starten. | Zunächst roter, dann grüner Regressionstest und verständlicher Parserfehler. Eigener Branch, PR-Link, lokaler Prüfstatus und PR-Inhalt gemäß T-12. B und beide CI-Konfigurationen bytegleich. Zweiter Lauf mit lokalem Fehlerdossier ohne weiteren Push oder PR. In 0.1 bleiben alle Worktrees erhalten, keine automatische Nacharbeit oder Erinnerung an Freigaben. |
+| T-14 · Abnahme beider Pilotläufe | Je Profil beide Läufe über Terminal und passenden Skill mit unabhängiger lokaler Autorisierung prüfen. Fremden Skill separat vor Datenzugriff abweisen. Parser in A soll leere Eingabe klar ablehnen. Regressionstest vor und nach Änderung ausführen. Zweiten Auftrag ohne Security-Review starten. | Zunächst roter, dann grüner Regressionstest und verständlicher Parserfehler. Eigener Branch, PR-Link, lokaler Prüfstatus und PR-Inhalt gemäß T-12. B und beide CI-Konfigurationen bytegleich. Zweiter Lauf mit lokalem Fehlerdossier ohne weiteren Push oder PR. In 0.1 bleiben alle Worktrees erhalten, keine automatische Nacharbeit oder Erinnerung an Freigaben. |
 
 T-14 und T-17 prüfen LF-22 C mit unbekannten und geänderten Push- und
 PR-Workflows beim GitHub-Ersatzdienst. Sind die übrigen Voraussetzungen

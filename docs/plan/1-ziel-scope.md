@@ -23,7 +23,7 @@ Umfang und Nacharbeit für `itdesign`. Berechtigte Personen geben Änderungen f�
 
 ## Vorgeschlagene Lieferfolge
 
-1. **0.1 · Einen Auftrag bis zum Pull Request führen.** Terminal, Codex und Claude
+1. **0.1 · Einen Auftrag bis zum Pull Request führen.** Terminal und der zum Profil gehörige Skill
    starten denselben lokalen Ablauf. Er endet mit PR-Link und lokalem Prüfstatus
    oder einem nachvollziehbaren Stopp. Die Freigabe für itdesign lässt sich danach
    explizit abfragen. Alle Worktrees bleiben in dieser Version erhalten.

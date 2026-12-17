@@ -5,7 +5,7 @@ status: ready
 ```mermaid
 flowchart LR
   subgraph local [Lokaler Rechner]
-    skills[Codex und Claude mit nativen Berechtigungen] --> cli[Factory-CLI]
+    cli[Lokale Factory-Steuerung] <-->|Nur geprüfte Sitzung und begrenzte Daten| skills[Codex oder Claude mit nativen Berechtigungen]
     terminal[Terminal] --> cli
     cli <-->|Anfrage und gefilterte Antwort| broker
     subgraph protected [Interne Zugriffsprüfung mit nativen Rechten]
@@ -45,7 +45,7 @@ unter den nativen Berechtigungen von Codex und Claude (LF-27 D).
 [ADR-0020](../adr/0020-json.md) legt das JSON-Format fest.
 Die folgenden Bausteine beschreiben Verantwortlichkeiten. Die [Entscheidungen](offene-fragen.yaml) dokumentieren die gewählten Varianten.
 
-1. **Eingang** · Die CLI ermittelt auch in einem Workspace mit mehreren Repos
+1. **Eingang** · Die vom Nutzer gestartete Steuerung ermittelt auch in einem Workspace mit mehreren Repos
    lokal das passende Ziel aus Auftrag und Kontext. Sie klärt Mehrdeutigkeiten
    und lässt Ziel und Standardbranch vor dem Start bestätigen
    ([ADR-0011](../adr/0011-zielauswahl.md)). Nur lokale Zuordnungen bestimmen das Profil vor jedem

@@ -35,7 +35,7 @@ lässt den ursprünglichen Branch, den Index und die Dateien unverändert. Sie
 Sie legt keinen Stash an und erstellt keinen Sicherungscommit. Scheitert die
 Anlage des Worktrees, hält sie an und meldet den Fehler.
 
-Die CLI koordiniert die Vergabe je Zielrepository über alle drei Einstiege.
+Die CLI koordiniert die Vergabe je Zielrepository über alle jeweils zugelassenen Einstiege.
 Prüfung und Reservierung müssen zusammen erfolgen, damit zwei zeitgleiche
 Starts nicht beide denselben Checkout beanspruchen. Der Branch jedes Auftrags
 beginnt an seiner festgelegten Basis. Der gerade ausgecheckte Arbeitsbranch
@@ -59,7 +59,7 @@ von der Bereinigung unberührt.
 
 ## Abnahme
 
-Starten Terminal, Codex und Claude gleichzeitig drei Aufträge im selben
+Starten zwei Terminalaufrufe und der zum Profil gehörige Skill gleichzeitig drei Aufträge im selben
 sauberen Repository, entstehen drei verschiedene Branches. Genau ein Lauf
 nutzt den vorhandenen Checkout, die beiden anderen jeweils einen separaten
 Worktree. Der Start eines weiteren Laufs verändert weder Branch noch Dateien

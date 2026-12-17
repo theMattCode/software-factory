@@ -1,15 +1,12 @@
 """Ereignisse eines Laufs im bereits isolierten, exklusiv gesperrten Verzeichnis."""
 
-import json
 import os
 import re
-import secrets
-import stat
 from datetime import datetime
 from pathlib import Path
 from threading import Lock
 
-from factory_json import VERSION, decode_message
+from broker_storage import open_directory, publish_message, read_message
 
 _FIELDS = {"run_ref", "type", "timestamp", "result", "reason"}
 _TYPES = {"allocation", "boundary", "gate", "network_decision", "publication_decision", "publication"}
@@ -38,41 +35,14 @@ def _name(number: int) -> str:
     return f"{number:020d}.json"
 
 
-def _read(directory: int, name: str) -> dict:
-    fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory)
-    try:
-        info = os.fstat(fd)
-        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
-            raise ValueError
-        with os.fdopen(fd, "rb", closefd=False) as stream:
-            return decode_message(stream.read())
-    finally:
-        os.close(fd)
-
-
-def _publish(directory: int, name: str, payload: bytes) -> None:
-    temp = ".pending-" + secrets.token_hex(16)
-    fd = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o400, dir_fd=directory)
-    try:
-        with os.fdopen(fd, "wb") as stream:
-            stream.write(payload)
-            stream.flush()
-            os.fsync(stream.fileno())
-        # Im selben Verzeichnis publizieren. Ein vorhandener Name bleibt unangetastet.
-        os.link(temp, name, src_dir_fd=directory, dst_dir_fd=directory, follow_symlinks=False)
-    finally:
-        os.unlink(temp, dir_fd=directory)
-    os.fsync(directory)
-
-
 class Journal:
     def __init__(self, directory: Path):
         self._mutex = Lock()
         self._count: int | None = None
         self._run_ref: str | None = None
         try:
-            self._directory = os.open(directory, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
-        except OSError:
+            self._directory = open_directory(directory)
+        except (OSError, ValueError):
             raise JournalError("Journal nicht verfügbar.") from None
 
     def close(self) -> None:
@@ -106,7 +76,7 @@ class Journal:
                 for number, name in enumerate(names, 1):
                     if name != _name(number):
                         raise ValueError
-                    event = _read(self._directory, name)
+                    event = read_message(self._directory, name)
                     _validate(event, run_ref)
                     run_ref = event["run_ref"]
                     events.append(event)
@@ -130,8 +100,7 @@ class Journal:
                 names = sorted(os.listdir(self._directory))
                 if len(names) != number - 1 or any(n != _name(i) for i, n in enumerate(names, 1)):
                     raise ValueError
-                payload = json.dumps({"version": VERSION, "data": event}).encode("utf-8")
-                _publish(self._directory, _name(number), payload)
+                publish_message(self._directory, _name(number), event)
             except (OSError, ValueError):
                 raise JournalError("Journaleintrag nicht bestätigt.") from None
             self._run_ref = event["run_ref"]

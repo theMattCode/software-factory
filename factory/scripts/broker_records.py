@@ -1,0 +1,71 @@
+"""Unveränderliche, vom Host bereits bereinigte Akten je Projekt und Lauf."""
+
+import hashlib
+import json
+import os
+import re
+from contextlib import contextmanager
+from pathlib import Path
+from typing import Iterator
+
+from broker_access import Scope, _valid
+from broker_storage import open_directory, publish_message, read_message
+
+_SHARED = {"plan", "questions", "gate", "dossier", "checks"}
+_REVIEW = {"prompt", "raw", "review"}
+_ROLES = {"architecture", "security", "quality"}
+
+
+class RecordError(Exception):
+    """Der Zugriff auf die angeforderte Akte konnte nicht bestätigt werden."""
+
+
+def _coordinates(scope: Scope, revision: int, kind: str, role: str | None) -> dict:
+    if (not _valid(scope) or scope.run is None or not re.fullmatch("[0-9a-f]{32}", scope.run)
+            or type(revision) is not int or revision <= 0 or type(kind) is not str
+            or not ((kind in _SHARED and role is None)
+                    or (kind in _REVIEW and type(role) is str and role in _ROLES))):
+        raise RecordError("Ungültige Aktenzuordnung.")
+    return dict(host=scope.host, repo_id=scope.repo_id, run=scope.run,
+                revision=revision, kind=kind, role=role)
+
+
+def _name(coordinates: dict) -> str:
+    # Die Zuordnung bleibt im Dokument. Kein Eingabewert wird zum Pfadbestandteil.
+    key = json.dumps(coordinates, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return hashlib.sha256(key).hexdigest() + ".json"
+
+
+class Records:
+    """Der isolierte Host prüft Auftrag und Sperre vor jedem Zugriff."""
+
+    def __init__(self, directory: Path):
+        self._directory = directory
+
+    @contextmanager
+    def _open(self) -> Iterator[int]:
+        try:
+            fd = open_directory(self._directory)
+            try:
+                yield fd
+            finally:
+                os.close(fd)
+        except (OSError, ValueError):
+            raise RecordError("Aktenzugriff fehlgeschlagen.") from None
+
+    def put(self, scope: Scope, revision: int, kind: str, text: str, *, role: str | None = None) -> None:
+        key = _coordinates(scope, revision, kind, role)
+        if type(text) is not str:
+            raise RecordError("Ungültiger Akteninhalt.")
+        with self._open() as directory:
+            publish_message(directory, _name(key), {**key, "text": text})
+
+    def get(self, scope: Scope, revision: int, kind: str, *, role: str | None = None) -> str:
+        key = _coordinates(scope, revision, kind, role)
+        with self._open() as directory:
+            record = read_message(directory, _name(key))
+        text = record.pop("text", None)
+        if (type(text) is not str or record.keys() != key.keys()
+                or any(type(record[k]) is not type(v) or record[k] != v for k, v in key.items())):
+            raise RecordError("Akte stimmt nicht mit der Anfrage überein.")
+        return text

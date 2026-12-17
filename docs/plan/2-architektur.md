@@ -32,7 +32,7 @@ flowchart LR
 
 # Grenzen und Datenfluss
 
-Die [ADRs 0004 bis 0016](../adr/0004-lokale-factory.md) bestimmen das Verhalten.
+Die [ADRs 0004 bis 0017](../adr/0004-lokale-factory.md) bestimmen das Verhalten.
 Die folgenden Bausteine beschreiben Verantwortlichkeiten. Konkrete Verträge
 und Schutzmechanismen stehen zum [Refinement](offene-fragen.yaml).
 
@@ -87,7 +87,7 @@ und Schutzmechanismen stehen zum [Refinement](offene-fragen.yaml).
 | T | Manipuliertes Ergebnis, Projektanweisung, geänderter Head | Zielcode darf Regeln und Nachweise nicht schreiben. Abweichung sperrt Veröffentlichung |
 | R | Unklare Freigabe | Entscheidung samt Stand lokal nachvollziehbar halten, bei fehlender Evidenz sperren |
 | I | Abfluss über Modell, Log, Git oder Sperrbildschirm | Kontext begrenzen, keine Zugangsdaten erfassen, ausgehende Felder erlaubnisbasiert bilden |
-| D | Hängende Prüfung, Offlinebetrieb, voller Datenträger | Ohne vollständige Prüfung und gespeichertes Dossier stoppen, Speicherfehler direkt melden |
+| D | Hängende Prüfung, Offlinebetrieb, voller Datenträger | Ohne vollständige Prüfung und gespeichertes Dossier keine Veröffentlichung, Speicherfehler direkt melden |
 | E | Projektcode, Hooks oder Kommentare nutzen GitHub-Rechte | Prüfumgebung und Modellrollen ohne Veröffentlichungsrechte, keine Befehle aus Kommentaren |
 
 Die technische Durchsetzung dieser Grenzen ist Voraussetzung für den Pilot.
@@ -127,8 +127,7 @@ autorisiert keine Übertragung echter Projektdaten.
 ```mermaid
 flowchart LR
   veto[LF-19 entschieden] --> fix[A · Alle berechtigten Befunde beheben]
-  time[LF-20 Fristen] --> fixed[A · Einheitlich]
-  time --> perproject[B · Pro Projekt]
+  time[LF-20 entschieden] --> unlimited[Keine Laufzeitgrenze · Abfrage alle 5 Minuten · Erinnerung nach 24 Stunden]
   data[LF-21 Skill-Ausgabe] --> policy[A · Profilregel]
   data --> once[B · Einzelfreigabe]
   ci[LF-22 Ziel-CI] --> owner[A · Projektbestätigung]
@@ -163,14 +162,13 @@ Die folgenden Anforderungen sind Vorschläge zur Abnahme der offenen Verträge.
   jedem Schreiben erneut lesen. Bei Konflikt möglichen Teilerfolg anzeigen,
   alle weiteren Schreibaktionen sperren und erneut prüfen. Keine automatische
   Rücknahme fremder Änderungen. Bei unklarer Antwort zuerst abgleichen.
-- **LF-20** · Bei Ablauf der jeweiligen Grenze den Aufruf abbrechen, lokale
-  Unterprozesse beenden, Nachweis als unvollständig markieren und Fehlerdossier
-  sichern. Bis zum belegten Ende bleibt die Reservierung gesperrt. Externe
-  Teilerfolge abgleichen. Menschliche Entscheidungen verfallen dadurch nicht.
-  Ab 0.2 je PR höchstens eine aktive Abfrage, nächster Versuch frühestens im
-  Folgeintervall und unter Beachtung vorgegebener Wartezeiten. Letzten Erfolg
-  und Störung lokal anzeigen. Bei erreichbarem Dienst einmal je Intervall prüfen.
-  Eskalation ab erstmaligem Warten auf Freigabe des jeweiligen Head messen.
+- **LF-20** · [Keine Factory-Zeitlimits](../adr/0017-zeitverhalten.md).
+  Auch Unterprozesse dürfen weiterlaufen. Bei externem Fehler oder manuellem
+  Abbruch den Nachweis als unvollständig markieren, Fehlerdossier sichern und
+  mögliche Teilerfolge prüfen. Die Reservierung bis zum belegten Ende halten.
+  Ab 0.2 alle fünf Minuten prüfen, höchstens eine aktive Abfrage je PR.
+  Letzten Erfolg und Störungen lokal anzeigen. Nach 24 Stunden an die
+  ausstehende Firmenfreigabe für den jeweiligen Head erinnern.
 
 ### LF-19 · Plan, Code und Nacharbeit in beiden Profilen
 
@@ -203,8 +201,7 @@ flowchart LR
   Berechtigungen und Head einen konsistenten Stand belegen. Bei Änderungen
   während der Abfrage vollständig neu bewerten. Fehlt der Nachweis, bleibt
   die Freigabe gesperrt. Die technische Nachweismethode gehört zum Vertrag.
-- **LF-20** · Für beide Varianten ist eine Auffanggrenze auch für lokale
-  Unterprozesse nötig. Vorschlag für die Dienstabnahme mit zehn offenen PRs
+- **LF-20** · Vorschlag für die Dienstabnahme mit zehn offenen PRs
   und jeweils einer Sekunde Antwortzeit pro vollständiger PR-Prüfung.
   Höchstens zwei PRs gleichzeitig, zuerst die am längsten ungeprüften.
   Innerhalb eines Intervalls plus fünf Sekunden sind alle zehn aktualisiert.

@@ -223,8 +223,10 @@ fragen:
     optionen:
       - "A – Einheitliche Grenzen als Pilotvorschlag. Je Modell oder Check 30 Minuten, sonst je automatischem Schritt einschließlich Git und GitHub 60 Sekunden, Abfrage alle 5 Minuten, Eskalation nach 24 Stunden. Einfach prüfbar, für lange Builds knapp."
       - "B – Lokale Vorgaben je Projekt vor dem ersten Lauf verlangen. Für große Builds anpassbar, mehr Einrichtungsaufwand."
-    status: offen
-    entscheidung: ""
+      - "C – Keine Factory-Zeitlimits. Überwachung alle fünf Minuten und Erinnerung nach 24 Stunden. Lange Schritte können fertiglaufen, hängende Prozesse können manuelles Eingreifen erfordern."
+    status: entschieden
+    entscheidung: "C – Keine Zeitlimits für automatische Schritte. PRs alle fünf Minuten überwachen, nach 24 Stunden an ausstehende Firmenfreigaben erinnern."
+    adr: docs/adr/0017-zeitverhalten.md
   - id: LF-21
     ebene: architektur
     frage: Welche Details dürfen die Skills aus der gemeinsamen Übersicht und aus Laufakten an Chats geben?

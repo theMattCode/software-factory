@@ -1,6 +1,7 @@
 """T-01: lifetime inside an already isolated host with a stable lock file."""
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -96,6 +97,23 @@ def test_operations_outlive_last_client(lock_path):
     assert not locked_in_other_process(lock_path)
 
 
+def test_reconnecting_client_shares_running_operations_journal_and_lock(lock_path):
+    opener = Mock()
+    broker = BrokerLifecycle(lock_path, opener)
+    with ExitStack() as running:
+        with broker.client():
+            running.enter_context(broker.operation())
+        assert locked_in_other_process(lock_path)
+        with broker.client():
+            opener.assert_called_once_with()
+            assert locked_in_other_process(lock_path)
+            running.close()
+            opener.return_value.close.assert_not_called()
+            assert locked_in_other_process(lock_path)
+    opener.return_value.close.assert_called_once_with()
+    assert not locked_in_other_process(lock_path)
+
+
 def test_operation_without_client_is_rejected(lock_path):
     opener = Mock()
     broker = BrokerLifecycle(lock_path, opener)
@@ -166,4 +184,15 @@ def test_lock_open_error_prevents_journal_access(tmp_path):
     with pytest.raises(OSError):
         with BrokerLifecycle(tmp_path, opener).client():
             pytest.fail("directory cannot serve as lock file")
+    opener.assert_not_called()
+
+
+def test_openable_fifo_is_rejected_before_journal_access(tmp_path):
+    fifo = tmp_path / "broker.fifo"
+    os.mkfifo(fifo)
+    os.close(os.open(fifo, os.O_RDWR | os.O_NOFOLLOW | os.O_NONBLOCK))
+    opener = Mock()
+    with pytest.raises(OSError, match="reguläre Datei"):
+        with BrokerLifecycle(fifo, opener).client():
+            pytest.fail("FIFO cannot serve as lock file")
     opener.assert_not_called()

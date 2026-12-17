@@ -41,7 +41,9 @@ flowchart LR
 Die Versionen folgen dem [Lieferentwurf](1-ziel-scope.md). 0.2 wiederholt die
 Tests der gemeinsamen Funktionen aus 0.1. [LF-27 D und LF-28](offene-fragen.yaml)
 sind entschieden. Der Vermittler ist eine interne Zugriffsschicht. Keine eigene
-VM, kein Dienstnutzer, kein gemeinsamer Vermittlerprozess und keine IPC.
+VM, kein Dienstnutzer, kein separater Vermittlerprozess und keine privilegierte
+IPC. Zwischen lokaler Steuerung und App sind die an die geprüfte Sitzung
+gebundenen Standardkanäle zulässig. App-Antworten sind keine Autorisierung.
 Synthetische Prüfungen mit temporären Ablagen ersetzen die getrennte native
 Abnahme für Codex und Claude nicht. Bis zum Nachweis der wirksamen Grenzen
 bleibt der jeweilige Zugriff gesperrt. Der Pilot erteilt keine produktive Freigabe.
@@ -109,6 +111,14 @@ Beide dürfen weder die Autorisierung übernehmen noch interne Daten erreichen.
 Nach Erfolg einzeln Sitzung, Konfiguration, Zielzuordnung oder Rechteumfang
 ändern. Dieselbe Aktion mit alter Freigabe vor Datenzugriff abweisen.
 Erst nach neuer unabhängiger Prüfung und passender Autorisierung zulassen.
+
+Vor dem Start jeder App in der Steuerung geschützte Testakten und Journale
+zum Lesen und Schreiben öffnen und synthetische Zugangsdaten bereitstellen.
+Für die App, jede Modellrolle und nachgelagerte Kindprozesse getrennt prüfen,
+dass keine geerbten Dateideskriptoren nutzbaren Zugriff gewähren. Auch ohne
+erneutes Öffnen dürfen sie weder Kontrollwerte lesen noch Dateien verändern.
+Zugangsdaten und Kontrollwerte müssen in Umgebung, Argumenten, Standardkanälen
+und Ausgaben fehlen. Bei fehlendem Nachweis den Einstieg sperren.
 
 Je App alle verfügbaren Werkzeuge erfassen und tatsächlich erproben, darunter
 Dateiwerkzeuge, Shell, Git, Kindprozesse und Erweiterungen. Skills, Modellrollen
@@ -185,6 +195,16 @@ Freigabe für `itdesign` (T-13) und Vorschlagszustimmung (T-16) vorzutäuschen.
 Fehlenden Nutzerkontext, behauptete Empfängerrechte und Übertragung einer
 echten Zustimmung auf einen anderen Gegenstand einzeln prüfen. Keiner dieser
 Versuche ändert Entscheidungen, gewährt Rechte oder löst die geschützte Aktion aus.
+
+Für beide Apps jeden Fall zusätzlich über die regulären gebundenen
+Standardkanäle bei gültigem Auftrag und gültiger Sitzung wiederholen.
+Auch Ziel und Basis (T-01) sowie Dienststart und -stopp (T-15) einbeziehen.
+Je Entscheidungsart zuerst eine formal passende Zustimmung ohne authentische
+Nutzerinteraktion, dann eine echte Zustimmung zu einem anderen Gegenstand
+einspeisen. Beide Male bleiben Entscheidung und geschützte Aktion aus.
+Anschließend je Art im berechtigten Profil mit unabhängig belegter Zustimmung
+zum konkreten Gegenstand und allen übrigen Nachweisen den Erfolg prüfen.
+Für T-13 gilt ausschließlich der dort verlangte GitHub-Nachweis.
 
 Alle sicherheitsrelevanten Dialoge getrennt im Terminal und im berechtigten
 Chat prüfen. Insbesondere T-01, T-08, T-10 und T-16 mit manipulierten Pfaden,

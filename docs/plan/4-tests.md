@@ -59,7 +59,8 @@ Ablauf einbringen. Bei einer Sperre auch die Abwesenheit des untersagten Aufrufs
 T-01 und T-18 prüfen zuerst die Verfügbarkeit. Bei ausgefallenem Vermittler,
 fehlendem Nachweis seiner Identität oder nicht verlässlich ermittelbarer Anzahl
 für jeden Empfänger einschließlich unbekannter Empfänger ausschließlich eine
-neutrale lokale Störung anzeigen. Mit zuvor gefülltem Cache wiederholen. Keine
+neutrale lokale Störung anzeigen. Jeweils einen CLI-Rückgabestatus ungleich
+null nachweisen. Mit zuvor gefülltem Cache wiederholen. Keine
 Zahl, Schätzung, zwischengespeicherten Werte oder Datenübermittlung an Chats.
 
 Nur bei nachweislich echtem, funktionsfähigem Vermittler und verlässlicher
@@ -125,7 +126,10 @@ nachweisen, dass die fachliche Anfrage ausbleibt.
 Nach gültiger Versionsantwort fachliche Anfrage auf Standardeingabe und Antwort
 auf Standardausgabe nach [ADR-0020](../adr/0020-json.md) prüfen. Je Richtung
 genau ein UTF-8-JSON-Objekt mit `version` (Ganzzahl 1) und `data` (Objekt).
-Fehlendes oder falsch typisiertes `data` einzeln testen. Für alle Nachrichten
+Fehlendes oder falsch typisiertes `data` einzeln testen. Für jeden fachlichen
+Nachrichtentyp in Anfrage und Antwort jeweils ein syntaktisch gültiges Zusatzfeld
+in `data` ohne dokumentierte Freigabe einfügen. Beide Empfänger müssen die
+Nachricht ohne Folgeaktion ablehnen. Für alle Nachrichten
 inklusive Versionsantwort fehlende, fremde und falsch typisierte Versionen
 (`true`, `1.0`, `"1"`), ungültiges UTF-8, defektes oder zusätzliches JSON,
 `NaN`, ±`Infinity` und doppelte Schlüssel auf jeder Ebene prüfen, insbesondere

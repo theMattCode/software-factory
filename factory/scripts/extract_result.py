@@ -1,7 +1,4 @@
-"""Liest die Ausgabe eines Reviewer-Agenten, prüft sie gegen das Schema und schreibt das Ergebnis.
-
-Fail-closed: Fehlt die Ausgabe oder ist sie ungültig, entsteht ein Blocker.
-"""
+"""Validate review output. Missing or invalid results block the gate."""
 from __future__ import annotations
 
 import argparse
@@ -19,16 +16,16 @@ SCHEMA = json.loads((FACTORY / "schemas" / "review-result.schema.json").read_tex
 def extract_json_block(text: str) -> dict:
     blocks = re.findall(r"```json\s*(\{.*?\})\s*```", text, re.S)
     if not blocks:
-        raise ValueError("Kein ```json-Block in der Ausgabe gefunden")
+        raise ValueError("No JSON code block in the output")
     return json.loads(blocks[-1])
 
 
 def normalize(data: dict, reviewer: str, stage: str) -> dict:
     jsonschema.validate(data, SCHEMA)
     if data["reviewer"] != reviewer:
-        raise ValueError(f"Falscher Reviewer: erwartet {reviewer}, erhalten {data['reviewer']}")
+        raise ValueError(f"Expected reviewer {reviewer}, got {data['reviewer']}")
     data["stage"] = stage
-    # Urteil darf Befunden nicht widersprechen
+    # Keep the verdict consistent with the findings
     if any(f["severity"] in ("blocker", "major") for f in data["findings"]):
         data["verdict"] = "fail"
     return data
@@ -40,12 +37,12 @@ def failed(reviewer: str, stage: str, reason: str) -> dict:
         "stage": stage,
         "verdict": "fail",
         "invalid": True,
-        "checked_scope": ["(keine gültige Reviewer-Ausgabe)"],
+        "checked_scope": ["(no valid review output)"],
         "findings": [{
             "id": f"{reviewer}-ungueltig",
             "severity": "blocker",
             "rule": "F0",
-            "title": "Reviewer-Ausgabe fehlt oder ist ungültig",
+            "title": "Missing or invalid review output",
             "evidence": reason[:800],
             "plan_level": "code",
         }],
@@ -66,7 +63,7 @@ def main() -> None:
         text = raw.read_text(encoding="utf-8")
         result = normalize(extract_json_block(text), args.reviewer, args.stage)
     except FileNotFoundError:
-        result = failed(args.reviewer, args.stage, f"Keine Ausgabe-Datei {raw}")
+        result = failed(args.reviewer, args.stage, f"Missing output file {raw}")
     except (ValueError, json.JSONDecodeError, jsonschema.ValidationError) as err:
         result = failed(args.reviewer, args.stage, str(err))
 
@@ -75,7 +72,7 @@ def main() -> None:
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out).write_text(json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8")
     n = len(result["findings"])
-    print(f"{args.reviewer}: {result['verdict']} ({n} Befunde){' [UNGÜLTIG]' if result.get('invalid') else ''}")
+    print(f"{args.reviewer}: {result['verdict']} ({n} findings){' [INVALID]' if result.get('invalid') else ''}")
 
 
 if __name__ == "__main__":

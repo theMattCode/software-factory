@@ -1,5 +1,8 @@
 # ADR-0013 · Unterbrochene Aufträge automatisch fortsetzen
 
+> [Current release](0023-skills-only.md) · Resume only the matching run. Reconcile external effects before retrying.
+> [ADR-0022](0022-skills-and-helpers.md) supersedes conflicting historical provisions below.
+
 ```mermaid
 flowchart TD
   start[Auftrags- oder Dienststart nach Kompatibilitätsprüfung] --> lock{Exklusiver Zugriff auf unterbrochenen Lauf?}

@@ -4,6 +4,37 @@ status: ready
 ---
 ```mermaid
 flowchart LR
+  packages[Both archives] --> structure[AK-16]
+  sessions[App scenarios] --> access[AK-17]
+  sessions --> language[AK-18]
+```
+
+# Skills-only release · Acceptance tests
+
+- AK-16 · Inspect both archives and installed directories. Resolve all references,
+  verify the seven skill names and reject executable helpers or missing resources.
+- AK-17 · Exercise status, resume and maintenance with two tracked PRs and an
+  unrelated profile. Verify zero writes for status, refusal on mismatched resume,
+  one pass for maintenance and no access to the other profile. Interrupt after
+  an external action. Require reconciliation before any retry.
+- AK-18 · Start in German. Check English plans, code comments, handoffs,
+  reports and outbound previews while retaining literal evidence. Verify
+  approval for the current commit with the configured English marker.
+
+Package validation alone cannot establish live app behavior. Retain the
+historical integration cases for future helpers. For LF-31 test aggregate
+requests with one matching run, invalid profile mappings, concurrent writers,
+stale previews and crashes after consumption. Only the successful writer may
+send once. Never replay a consumed grant.
+
+## Historical design
+
+[ADR-0023](../adr/0023-skills-only.md) and [ADR-0022](../adr/0022-skills-and-helpers.md)
+supersede conflicting requirements below. Existing protocol identifiers remain
+valid for repository checks.
+
+```mermaid
+flowchart LR
   subgraph pilot [0.1 · Auftrag bis Pull Request]
     ak1[AK-1] --> t01[T-01 Einstiege]
     ak2[AK-2] --> t02[T-02 Profile]

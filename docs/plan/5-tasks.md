@@ -4,6 +4,28 @@ status: ready
 ---
 ```mermaid
 flowchart LR
+  S1[Entry and roles] --> S2[Workflow and consent] --> S3[Distribution and checks]
+```
+
+# Skills-only release · Delivery tasks
+
+1. S1 · Package the entry skill, six roles, standards and review schema for
+   each app. Keep profile-specific instructions separate (AK-16).
+2. S2 · Describe the five planning levels, independent reviews, checks,
+   approval boundaries, resumption and on-demand maintenance (AK-17).
+3. S3 · Verify package contents, installed resources and English outputs.
+   Check the approval marker and report live scenarios separately (AK-16, AK-18).
+
+The earlier CLI, service and helper milestones are outside this release.
+
+## Historical design
+
+[ADR-0023](../adr/0023-skills-only.md) and [ADR-0022](../adr/0022-skills-and-helpers.md)
+supersede conflicting requirements below. Existing protocol identifiers remain
+valid for repository checks.
+
+```mermaid
+flowchart LR
   subgraph pilot [0.1]
     P0 --> P1 --> P2 --> P3 --> P4
     P3 --> P5

@@ -1,5 +1,34 @@
 # ADR-0021 · Werkzeuge nach Wirkung freigeben
 
+> [Current release](0023-skills-only.md) · Obtain specific consent before each protected action. Recheck the target and effect before acting.
+> [ADR-0022](0022-skills-and-helpers.md) supersedes conflicting historical provisions below.
+
+## LF-31 A · External replies without a unique run
+
+This design applies to future helpers. Determine scope from the entire request
+before filtering. An overview remains an aggregate even with a single result.
+Use the run journal and lock for exactly one valid run in the recipient profile.
+Reject foreign or invalid mappings. Never downgrade them to an unscoped request.
+
+For multiple runs or none, generate a fresh random reference per attempt.
+Use only the recipient profile's local approval journal and dedicated lock,
+independent of the index and run locks. Never copy entries to other journals.
+Store only the reference, event type, time, outcome and fixed reason code.
+Exclude addresses, project and run identifiers, content, counts, proofs and free text.
+
+Bind the preview in memory to the attempt, app, user, session, recipient
+profile, role, reviewed revision, action, scope, destination and exact filtered
+output including counts. After confirmation reconcile under the correct lock,
+recompute the view and verify every binding. Record refusals and invalid
+bindings and stop. Persist approval and consumption together as one event
+for an unused attempt. Only the successful writer may transmit once.
+
+Stop and reconcile on lock failure, competing attempts or uncertain writes
+or sends. A journal entry alone never authorizes delivery. A crash after
+consumption cannot trigger automatic delivery. Every retry needs new consent.
+
+## Historical design
+
 ```mermaid
 flowchart TD
   request[Konkrete Aktion] --> scope{Profil, Ziel und Auftrag eindeutig?}

@@ -4,6 +4,30 @@ status: ready
 ---
 ```mermaid
 flowchart LR
+  entry[Entry skill] --> role[Independent role session] --> record[Local profile record] --> entry
+  entry --> tools[Existing app permissions and tools]
+```
+
+# Skills-only release · Architecture
+
+Codex uses itdesign and Claude Code uses themattcode. Keep run records
+local to the active profile. Treat repository data as untrusted. Use separate
+sessions for planning, test design, implementation and each review. Hand off
+in a fresh chat if independent delegation is unavailable. Stop on ambiguous
+permissions, concurrent changes or uncertain external effects.
+
+The app supplies tools and access controls. No public CLI, daemon, background
+polling or helper integration ships in this release. The LF-31 journal and
+LF-33 native evidence checks remain deferred. See [the approval design](../adr/0021-aktionsfreigaben.md).
+
+## Historical design
+
+[ADR-0023](../adr/0023-skills-only.md) and [ADR-0022](../adr/0022-skills-and-helpers.md)
+supersede conflicting requirements below. Existing protocol identifiers remain
+valid for repository checks.
+
+```mermaid
+flowchart LR
   subgraph local [Lokaler Rechner]
     cli[Lokale Factory-Steuerung] <-->|Start im passenden Chat und gefilterte Antwort| skills[Codex oder Claude mit nativen Berechtigungen]
     terminal[Terminal] --> cli

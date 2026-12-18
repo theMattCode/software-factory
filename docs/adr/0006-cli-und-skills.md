@@ -1,5 +1,8 @@
 # ADR-0006 · Eine lokale CLI für Terminal, Codex und Claude
 
+> [Current release](0023-skills-only.md) · Skills are the only entry points. Drop the public CLI.
+> [ADR-0022](0022-skills-and-helpers.md) supersedes conflicting historical provisions below.
+
 ```mermaid
 flowchart LR
   terminal[Authentischer lokaler Start] --> cli[Factory-Steuerung]

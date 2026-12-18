@@ -1,4 +1,4 @@
-"""Deterministische Prüfung der Planungsebenen (Definition of Ready, Abdeckung, Refinement)."""
+"""Check plan structure, coverage and unresolved questions."""
 from __future__ import annotations
 
 import argparse
@@ -23,7 +23,7 @@ AK_RE = re.compile(r"\bAK-\d+\b")
 def check(plan_dir: Path, stage: str, require_ready: bool, max_rounds: int) -> tuple[list[str], list[str]]:
     errors, warnings = [], []
     if not plan_dir.exists():
-        msg = f"Planungsverzeichnis `{plan_dir.relative_to(ROOT) if plan_dir.is_relative_to(ROOT) else plan_dir}` fehlt"
+        msg = f"Plan directory `{plan_dir.relative_to(ROOT) if plan_dir.is_relative_to(ROOT) else plan_dir}` missing"
         (errors if require_ready and stage == "code" else warnings).append(msg)
         return errors, warnings
 
@@ -31,29 +31,29 @@ def check(plan_dir: Path, stage: str, require_ready: bool, max_rounds: int) -> t
     for level, fname in LEVEL_FILES.items():
         p = plan_dir / fname
         if not p.exists():
-            errors.append(f"{fname}: Datei fehlt")
+            errors.append(f"{fname}: Missing file")
             continue
         meta, body = read_frontmatter(p.read_text(encoding="utf-8"))
         texts[level] = body
         st = meta.get("status", "entwurf")
         status[level] = st
         if st not in ("entwurf", "ready"):
-            errors.append(f"{fname}: unbekannter Status '{st}' (erlaubt: entwurf, ready)")
+            errors.append(f"{fname}: unknown status '{st}' (allowed: entwurf, ready)")
         if "```mermaid" not in body:
-            errors.append(f"{fname}: Pflicht-Schaubild (Mermaid) fehlt – Schaubild zuerst")
+            errors.append(f"{fname}: Missing required Mermaid diagram")
         if stage == "code" and st != "ready":
-            (errors if require_ready else warnings).append(f"{fname}: Status ist '{st}', Umsetzung erfordert 'ready'")
+            (errors if require_ready else warnings).append(f"{fname}: status is '{st}', implementation requires 'ready'")
 
-    # Abdeckung: jedes AK aus Ebene 3 muss in Ebene 4 vorkommen
+    # Every level 3 criterion must appear in level 4.
     if "features" in texts and "tests" in texts:
         aks = sorted(set(AK_RE.findall(texts["features"])), key=lambda x: int(x.split("-")[1]))
         missing = [ak for ak in aks if ak not in texts["tests"]]
         if not aks:
             (errors if status.get("features") == "ready" else warnings).append(
-                "3-features.md: keine Akzeptanzkriterien mit ID AK-<n> gefunden")
+                "3-features.md: no acceptance criteria with ID AK-<n> found")
         if missing:
             target = errors if status.get("tests") == "ready" or stage == "code" else warnings
-            target.append(f"4-tests.md: Akzeptanzkriterien ohne Testfall: {', '.join(missing)}")
+            target.append(f"4-tests.md: criteria without test cases: {', '.join(missing)}")
 
     # Refinement
     qfile = plan_dir / "offene-fragen.yaml"
@@ -62,17 +62,17 @@ def check(plan_dir: Path, stage: str, require_ready: bool, max_rounds: int) -> t
         for q in data.get("fragen") or []:
             if q.get("status", "offen") != "offen":
                 if q.get("status") == "entschieden" and not str(q.get("entscheidung", "")).strip():
-                    errors.append(f"Frage {q.get('id')}: als entschieden markiert, aber ohne Entscheidung")
+                    errors.append(f"Question {q.get('id')}: marked as decided without a decision")
                 continue
             level = q.get("ebene", "")
             if q.get("kritisch"):
                 if status.get(level) == "ready":
-                    errors.append(f"Frage {q.get('id')}: kritisch und offen, aber Ebene '{level}' steht auf ready")
+                    errors.append(f"Question {q.get('id')}: critical and unresolved while level '{level}' is ready")
                 elif stage == "code":
-                    errors.append(f"Frage {q.get('id')}: kritische Frage offen – keine Umsetzung möglich")
+                    errors.append(f"Question {q.get('id')}: unresolved critical question blocks implementation")
             if int(q.get("runde", 1)) > max_rounds:
-                errors.append(f"Frage {q.get('id')}: {q.get('runde')} Runden ohne Klärung – eskalieren: "
-                              "zurückstellen oder Scope verkleinern")
+                errors.append(f"Question {q.get('id')}: {q.get('runde')} unresolved rounds. Escalate by "
+                              "deferring or reducing scope")
     return errors, warnings
 
 
@@ -89,13 +89,13 @@ def main() -> None:
     errors, warnings = check(plan_dir, args.stage, prof.get("require_ready_plan", True),
                              cfg["refinement"]["max_rounds"])
 
-    print(f"### Planungsprüfung (Stufe {args.stage})")
+    print(f"### Plan check (stage {args.stage})")
     for e in errors:
         print(f"- ❌ {e}")
     for w in warnings:
         print(f"- ⚠️ {w}")
     if not errors and not warnings:
-        print("- ✅ Alle Ebenen erfüllen die Definition of Ready")
+        print("- ✅ All plan checks passed")
     sys.exit(1 if errors else 0)
 
 

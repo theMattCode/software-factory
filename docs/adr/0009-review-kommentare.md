@@ -1,5 +1,8 @@
 # ADR-0009 · Review-Kommentare nach Profil bearbeiten
 
+> [Current release](0023-skills-only.md) · Handle review comments during an explicit maintenance pass only.
+> [ADR-0022](0022-skills-and-helpers.md) supersedes conflicting historical provisions below.
+
 ```mermaid
 flowchart TD
   pr[Offener Ziel-PR der Factory] --> new[Neue Review-Kommentare erkennen]

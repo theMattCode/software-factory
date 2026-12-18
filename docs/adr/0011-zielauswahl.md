@@ -1,5 +1,8 @@
 # ADR-0011 · Zielrepository im Workspace erkennen
 
+> [Current release](0023-skills-only.md) · Resolve the target in chat. Ask when the repository or base is ambiguous.
+> [ADR-0022](0022-skills-and-helpers.md) supersedes conflicting historical provisions below.
+
 ```mermaid
 flowchart TD
   input[Auftrag und lokaler Workspace] --> match{Eindeutiger Checkout und GitHub-Ziel?}

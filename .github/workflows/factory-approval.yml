@@ -1,6 +1,6 @@
-# Menschliche Freigabe als eigener Status-Check "factory-human-approval".
-# Profil themattcode: immer grün. Profil itdesign: grün erst nach gültiger Freigabe
-# (berechtigte Person, aktueller Commit, Zeile "Geprüft: …").
+# Human approval is a separate status check.
+# The itdesign profile requires approval from an eligible reviewer
+# on the current commit with a "Reviewed: …" line.
 name: factory-approval
 
 on:
@@ -25,7 +25,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r factory/requirements.txt
-      - name: Freigabe prüfen
+      - name: Check human approval
         env:
           GH_TOKEN: ${{ github.token }}
           FACTORY_PROFILE: ${{ vars.FACTORY_PROFILE }}

@@ -1,6 +1,5 @@
-# Offene Fragen für das Refinement.
-# Der Planer trägt ein, der Mensch entscheidet (Feld "entscheidung"), der Planer übernimmt.
-# status: offen | entschieden | zurückgestellt
+# LF-32 and LF-35 supersede earlier CLI, service and helper requirements.
+# Keep historical schema identifiers for the repository validator.
 fragen:
   - id: LF-1
     ebene: architektur
@@ -342,3 +341,60 @@ fragen:
     status: entschieden
     entscheidung: "A – Destruktive Änderungen, Rechteausweitung und externe Weitergabe pro Aktion bestätigen. Profilwechsel im Lauf, Geheimnisweitergabe und Umgehen von Schutzregeln immer sperren. Bestehende PR- und Netzwerkfreigaben beibehalten."
     adr: docs/adr/0021-aktionsfreigaben.md
+  - id: LF-31
+    ebene: architektur
+    frage: Where should one-time consent for external replies without a unique project run be recorded?
+    kritisch: true
+    runde: 1
+    optionen:
+      - "A – Use a separate approval journal and lock per recipient profile. This preserves chat access and requires reconciliation."
+      - "B – Show aggregate views locally only. This simplifies locking and limits external replies to individual runs."
+    status: entschieden
+    entscheidung: "A – Use a local metadata-only journal and lock per recipient profile with a random reference per attempt. Exclude content and foreign run references."
+    adr: docs/adr/0021-aktionsfreigaben.md
+  - id: LF-32
+    ebene: scope
+    frage: How should the Factory be delivered?
+    kritisch: true
+    runde: 1
+    status: entschieden
+    entscheidung: "Skills and supporting scripts only. Supersedes LF-4 C, LF-11 B, LF-18 B and the CLI and service portions of LF-12, LF-20, LF-21 and LF-28."
+    adr: docs/adr/0022-skills-and-helpers.md
+  - id: LF-33
+    ebene: architektur
+    frage: How should future helpers verify the app, session and specific local consent?
+    kritisch: true
+    runde: 1
+    optionen:
+      - "A – Use locally verifiable native evidence. Availability depends on each app."
+      - "B – Verify the app context natively and request consent in a local helper dialog. This requires local UI support."
+    status: entschieden
+    entscheidung: "A – Require native evidence for the app, session and any required one-time consent. Missing evidence blocks the action."
+    adr: docs/adr/0022-skills-and-helpers.md
+  - id: LF-34
+    ebene: features
+    frage: Which PRs should an explicit maintenance request cover?
+    kritisch: false
+    runde: 1
+    optionen:
+      - "A – Check all tracked PRs in the active profile once, including rework, reminders and safe cleanup."
+      - "B – Check only the selected PR. Other PRs and reminders wait for individual requests."
+    status: entschieden
+    entscheidung: "A – Run one pass over all tracked Factory PRs in the active profile on request, including rework, due reminders and safe cleanup."
+    adr: docs/adr/0022-skills-and-helpers.md
+  - id: LF-35
+    ebene: scope
+    frage: What belongs in the first usable release for Codex and Claude Code?
+    kritisch: true
+    runde: 1
+    status: entschieden
+    entscheidung: "Skills only. Run the entire workflow in the app. Defer custom helpers and their native evidence interface."
+    adr: docs/adr/0023-skills-only.md
+  - id: LF-36
+    ebene: scope
+    frage: Which language should the Factory use for work products and publications?
+    kritisch: true
+    runde: 1
+    status: entschieden
+    entscheidung: "Use English for all artifacts and publications. Private conversations may follow the user's preferred language."
+    adr: docs/adr/0023-skills-only.md

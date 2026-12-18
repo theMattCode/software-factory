@@ -22,7 +22,7 @@ profiles:
     allow_blocker_override: true   # nur mit Risikoakzeptanz + immer menschliche Freigabe
     require_ready_plan: true       # Code nur gegen Plan mit Status "ready"
     approvers: []               # GitHub-Logins: du und deine Vertretung, z. B. [dein-login, vertretung-login]
-    approval_marker: "Geprüft:" # Pflichtzeile im Approve-Kommentar (gegen Abnicken)
+    approval_marker: "Reviewed:" # Required line in the approving review
     escalation_after_hours: 24
     escalate_to: ""             # z. B. ein Team-Handle; leer = nur Kommentar ohne Erwähnung
     review_depth:
@@ -55,12 +55,12 @@ refinement:
 
 # Vorher/Nachher-Darstellung je Artefaktart im Dossier.
 differs:
-  - name: Diagramme
+  - name: Diagrams
     paths: ["docs/**/*.md", "README.md"]
     builtin: mermaid
   - name: API
     paths: ["**/openapi*.y*ml"]
     command: "oasdiff breaking {old} {new} --format markdown"
-  - name: Infrastruktur
+  - name: Infrastructure
     paths: ["**/*.tf"]
-    note: "terraform plan im Infrastruktur-Job erzeugen und als Artefakt anhängen"
+    note: "Run terraform plan in the infrastructure job and attach the resulting artifact."

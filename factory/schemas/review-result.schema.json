@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Review-Ergebnis eines Factory-Reviewers",
+  "title": "Software Factory review result",
   "type": "object",
   "required": ["reviewer", "stage", "verdict", "checked_scope", "findings"],
   "properties": {

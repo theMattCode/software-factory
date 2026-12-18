@@ -1,10 +1,4 @@
-"""Menschliche Freigabe prüfen (eigener Status-Check `factory-human-approval`).
-
-Gültig ist eine Freigabe nur, wenn sie
-- von einer berechtigten Person (approvers) stammt,
-- sich auf den aktuellen Commit bezieht,
-- eine Zeile mit dem Marker (Standard "Geprüft:") und echtem Inhalt enthält.
-"""
+"""Check the reviewer, current commit and required approval marker."""
 from __future__ import annotations
 
 import argparse
@@ -20,7 +14,7 @@ from risk import classify
 def evaluate_reviews(reviews: list[dict], head_sha: str, approvers: list[str], marker: str) -> tuple[bool, list[str]]:
     msgs = []
     if not approvers:
-        return False, ["Keine Freigabeberechtigten konfiguriert (profiles.yaml: approvers)"]
+        return False, ["No eligible reviewers configured (profiles.yaml: approvers)"]
     allowed = {a.lower() for a in approvers}
     latest: dict[str, dict] = {}
     for r in reviews:
@@ -34,19 +28,19 @@ def evaluate_reviews(reviews: list[dict], head_sha: str, approvers: list[str], m
         if user not in allowed:
             continue
         if r["state"] == "CHANGES_REQUESTED":
-            return False, [f"{user} hat Änderungen angefordert"]
+            return False, [f"{user} requested changes"]
         if r["state"] != "APPROVED":
             continue
         if r.get("commit_id") != head_sha:
-            msgs.append(f"Freigabe von {user} bezieht sich auf einen älteren Commit")
+            msgs.append(f"Approval by {user} refers to an older commit")
             continue
         if not marker_re.search(r.get("body") or ""):
-            msgs.append(f"Freigabe von {user} ohne Zeile '{marker} …' (mind. 10 Zeichen) – zählt nicht")
+            msgs.append(f"Approval by {user} is invalid without a '{marker} …' line (at least ten characters)")
             continue
         ok = True
-        msgs.append(f"Gültige Freigabe von {user}")
+        msgs.append(f"Valid approval by {user}")
     if not ok and not msgs:
-        msgs.append("Noch keine Freigabe einer berechtigten Person")
+        msgs.append("No approval from an eligible reviewer yet")
     return ok, msgs
 
 
@@ -64,14 +58,14 @@ def main() -> None:
     prof = active_profile(cfg, args.profile)
     risk = classify(changed_files(args.base, args.head), cfg, prof, [l for l in args.labels.split(",") if l])
     if not risk["human_review"]:
-        print(f"Menschliche Freigabe im Profil '{prof['name']}' für diese Änderung nicht erforderlich.")
+        print(f"Profile '{prof['name']}' requires no human approval for this change.")
         sys.exit(0)
 
     raw = subprocess.run(["gh", "api", f"repos/{args.repo}/pulls/{args.pr}/reviews?per_page=100"],
                          capture_output=True, text=True, check=True).stdout
     ok, msgs = evaluate_reviews(json.loads(raw), args.head, prof.get("approvers", []),
-                                prof.get("approval_marker", "Geprüft:"))
-    print("Gründe für Pflicht-Freigabe: " + "; ".join(risk["human_review_reasons"]))
+                                prof.get("approval_marker", "Reviewed:"))
+    print("Reasons for requiring approval: " + "; ".join(risk["human_review_reasons"]))
     for m in msgs:
         print(f"- {m}")
     sys.exit(0 if ok else 1)

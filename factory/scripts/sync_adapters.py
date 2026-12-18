@@ -1,10 +1,4 @@
-"""Erzeugt die werkzeugspezifischen Dateien aus den Rollen und Regeln in factory/.
-
-Claude:  CLAUDE.md, .claude/agents/<rolle>.md (Subagents)
-Codex:   AGENTS.md, .agents/skills/<rolle>/SKILL.md (Skills)
-
---check: prüft nur, ob die generierten Dateien aktuell sind (für die CI).
-"""
+"""Generate repository instructions and role adapters from factory/."""
 from __future__ import annotations
 
 import argparse
@@ -13,26 +7,28 @@ from pathlib import Path
 
 from common import FACTORY, ROOT, read_frontmatter
 
-NOTE = "<!-- Generiert von factory/scripts/sync_adapters.py aus factory/. Nicht von Hand ändern, sondern `make sync`. -->"
+NOTE = "<!-- Generated from factory/ by factory/scripts/sync_adapters.py. Run make sync to update. -->"
 
 CLAUDE_SECTION = """
-## Claude-spezifisch
+## Claude
 
-- Die Rollen sind Subagents in `.claude/agents/`: `planner`, `test-designer`, `implementer`, `reviewer-architecture`, `reviewer-security`, `reviewer-quality`.
-- Reviews laufen immer über den jeweiligen Reviewer-Subagent, nie im Hauptkontext. So sieht der Reviewer den Verlauf der Implementierung nicht.
-- Test-Design und Implementierung nie in derselben Session.
-- Planung: Subagent `planner`; offene Fragen beantwortest du (Mensch) in `docs/plan/offene-fragen.yaml`.
+- The six roles in `.claude/agents/` are planner, test-designer, implementer,
+  reviewer-architecture, reviewer-security and reviewer-quality.
+- Use the assigned independent reviewer for each review. Keep the implementation
+  conversation out of the review context. Separate test design and implementation.
+- Use the planner for planning. The user decides questions in `docs/plan/offene-fragen.yaml`.
 """
 
 CODEX_SECTION = """
-## Codex-spezifisch
+## Codex
 
-- Die Rollen sind Skills in `.agents/skills/`: `planner`, `test-designer`, `implementer`, `reviewer-architecture`, `reviewer-security`, `reviewer-quality`.
-- Reviews laufen in eigenen `codex exec`-Läufen mit Sandbox `read-only` (lokal `make review`, in der CI automatisch), nie in der Session der Implementierung.
-- Test-Design und Implementierung nie in derselben Session.
-- Planung: Skill `planner`; offene Fragen beantwortet der Mensch in `docs/plan/offene-fragen.yaml`.
+- The six skills in `.agents/skills/` are planner, test-designer, implementer,
+  reviewer-architecture, reviewer-security and reviewer-quality.
+- Reviews run in separate read-only `codex exec` sessions through `make review`
+  or CI. Never review in the implementation session.
+- Keep test design and implementation in separate sessions. Use the planner
+  for planning. The user decides questions in `docs/plan/offene-fragen.yaml`.
 """
-
 
 def roles() -> list[tuple[dict, str]]:
     out = []
@@ -45,7 +41,7 @@ def roles() -> list[tuple[dict, str]]:
 
 
 def role_body(meta: dict, body: str) -> str:
-    parts = [body, "", f"Verbindlicher Standard: `factory/standards/{meta['standard']}`. Lies ihn vor Beginn."]
+    parts = ["Use the user’s preferred language in private chat. Write all artifacts, handoffs and public content in English.", "", body, "", f"Read `factory/standards/{meta['standard']}` before starting."]
     if meta.get("kind") == "reviewer":
         parts += ["", (FACTORY / "roles" / "_ausgabevertrag.md").read_text(encoding="utf-8").strip()]
     return "\n".join(parts) + "\n"
@@ -76,16 +72,16 @@ def main() -> None:
     stale = [p for p, c in files.items() if not p.exists() or p.read_text(encoding="utf-8") != c]
     if args.check:
         for p in stale:
-            print(f"Veraltet oder fehlend: {p.relative_to(ROOT)}")
+            print(f"Stale or missing: {p.relative_to(ROOT)}")
         if stale:
-            print("Bitte `make sync` ausführen und committen.")
+            print("Run `make sync` and commit the updated files.")
         else:
-            print("Adapter sind aktuell.")
+            print("Adapters are up to date.")
         sys.exit(1 if stale else 0)
     for p, c in files.items():
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(c, encoding="utf-8")
-    print(f"{len(files)} Adapter-Dateien erzeugt ({len(stale)} geändert).")
+    print(f"{len(files)} adapter files generated ({len(stale)} changed).")
 
 
 if __name__ == "__main__":

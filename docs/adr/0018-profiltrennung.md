@@ -1,5 +1,8 @@
 # ADR-0018 · Chat-Ausgaben automatisch nach Profil trennen
 
+> [Current release](0023-skills-only.md) · Keep Codex on itdesign and Claude Code on themattcode. Never combine private details.
+> [ADR-0022](0022-skills-and-helpers.md) supersedes conflicting historical provisions below.
+
 ```mermaid
 flowchart TD
   source[Gemeinsame lokale Übersicht] --> available{Vermittler und aktueller Stand verlässlich?}

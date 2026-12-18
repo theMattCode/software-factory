@@ -1,4 +1,4 @@
-"""Erzeugt das Review-Dossier: Schaubild zuerst, Vorher/Nachher je Artefakt, Code-Diff zuletzt."""
+"""Build the review report with diagrams first and the diff summary last."""
 from __future__ import annotations
 
 import argparse
@@ -16,8 +16,8 @@ from mermaid_diff import diff_markdown
 
 ICON = {"pass": "✅", "fail": "❌", "missing": "⚠️"}
 SEV_ICON = {"blocker": "🛑", "major": "🟠", "minor": "🔹"}
-LEVEL_NAME = {"scope": "Ebene 1 · Ziel und Scope", "architektur": "Ebene 2 · Architektur",
-              "features": "Ebene 3 · Features", "tests": "Ebene 4 · Tests", "tasks": "Ebene 5 · Tasks"}
+LEVEL_NAME = {"scope": "Level 1 · Goals and scope", "architektur": "Level 2 · Architecture",
+              "features": "Level 3 · Features", "tests": "Level 4 · Tests", "tasks": "Level 5 · Tasks"}
 
 
 class GitSource:
@@ -57,30 +57,30 @@ class DirSource:
 
 
 def section_ampel(results: dict, reviewers: list[str], gate: dict, risk: dict, checks_ok: bool) -> list[str]:
-    lines = ["## Ampel", "", "| Station | Ergebnis | Blocker | Major | Minor |", "|---|---|---|---|---|"]
-    lines.append(f"| Deterministische Checks | {ICON['pass' if checks_ok else 'fail']} | | | |")
-    names = {"architecture": "Architektur-Review", "security": "Security-Review", "quality": "Qualitäts-Review"}
+    lines = ["## Review status", "", "| Check | Result | Blocker | Major | Minor |", "|---|---|---|---|---|"]
+    lines.append(f"| Automated checks | {ICON['pass' if checks_ok else 'fail']} | | | |")
+    names = {"architecture": "Architecture review", "security": "Security review", "quality": "Quality review"}
     for r in reviewers:
         res = results.get(r)
         if not res:
-            lines.append(f"| {names.get(r, r)} | {ICON['missing']} fehlt | | | |")
+            lines.append(f"| {names.get(r, r)} | {ICON['missing']} missing | | | |")
             continue
         counts = {s: sum(1 for f in res["findings"] if f["severity"] == s) for s in SEVERITIES}
-        mark = ICON[res["verdict"]] + (" ungültig" if res.get("invalid") else "")
+        mark = ICON[res["verdict"]] + (" invalid" if res.get("invalid") else "")
         lines.append(f"| {names.get(r, r)} | {mark} | {counts['blocker']} | {counts['major']} | {counts['minor']} |")
     status = gate.get("status", "fail")
-    lines += ["", f"**Maschinelles Gate:** {ICON[status]} {status.upper()}"]
+    lines += ["", f"**Automated gate:** {ICON[status]} {status.upper()}"]
     if risk:
-        human = "**Pflicht**" if risk.get("human_review") else "aus"
-        lines.append(f"**Prüftiefe:** {risk.get('depth', '?')} · **Risiko-Tags:** {', '.join(risk.get('tags', [])) or '–'}"
-                     f" · **Menschliche Freigabe:** {human}")
+        human = "**required**" if risk.get("human_review") else "off"
+        lines.append(f"**Review depth:** {risk.get('depth', '?')} · **Risk tags:** {', '.join(risk.get('tags', [])) or '–'}"
+                     f" · **Human approval:** {human}")
     for p in gate.get("problems", []):
         lines.append(f"- ⚠️ {p}")
     return lines + [""]
 
 
 def section_vorher_nachher(source, cfg: dict, full: bool) -> list[str]:
-    lines = ["## Vorher / Nachher", ""]
+    lines = ["## Before and after", ""]
     changed = source.changed()
     any_output = False
     for d in cfg.get("differs", []):
@@ -94,57 +94,57 @@ def section_vorher_nachher(source, cfg: dict, full: bool) -> list[str]:
                     any_output = True
                     if item["mode"] == "diff":
                         s = item["stats"]
-                        lines += [f"### {d['name']}: `{f}` (Diagramm {item['index'] + 1})",
-                                  f"Neu: {s['neu']} · Geändert: {s['geaendert']} · Entfernt: {s['entfernt']}", "",
+                        lines += [f"### {d['name']}: `{f}` (diagram {item['index'] + 1})",
+                                  f"Added: {s['neu']} · Changed: {s['geaendert']} · Removed: {s['entfernt']}", "",
                                   "```mermaid", item["diagram"], "```", ""]
                     else:
-                        lines += [f"### {d['name']}: `{f}` (Diagramm {item['index'] + 1})", "",
-                                  "**Vorher**", "", "```mermaid", item["old"] or "flowchart LR\n  leer[nicht vorhanden]",
-                                  "```", "", "**Nachher**", "", "```mermaid",
-                                  item["new"] or "flowchart LR\n  leer[entfernt]", "```", ""]
+                        lines += [f"### {d['name']}: `{f}` (diagram {item['index'] + 1})", "",
+                                  "**Before**", "", "```mermaid", item["old"] or "flowchart LR\n  empty[Not present]",
+                                  "```", "", "**After**", "", "```mermaid",
+                                  item["new"] or "flowchart LR\n  empty[Removed]", "```", ""]
         elif full and d.get("command"):
             for f in files:
                 any_output = True
                 lines += [f"### {d['name']}: `{f}`", "", run_external(d["command"], source, f), ""]
         elif full and d.get("note"):
             any_output = True
-            lines += [f"### {d['name']}", "", f"Geänderte Dateien: {', '.join(f'`{x}`' for x in files)}", "",
-                      f"Hinweis: {d['note']}", ""]
+            lines += [f"### {d['name']}", "", f"Changed files: {', '.join(f'`{x}`' for x in files)}", "",
+                      f"Note: {d['note']}", ""]
     if not any_output:
-        lines += ["Keine Änderungen an Artefakten mit Vorher/Nachher-Darstellung.", ""]
+        lines += ["No changes to artifacts with a before-and-after view.", ""]
     return lines
 
 
 def run_external(command: str, source, path: str) -> str:
     tool = shlex.split(command)[0]
     if not shutil.which(tool):
-        return f"_Werkzeug `{tool}` ist nicht installiert. Diff für diese Artefaktart übersprungen._"
+        return f"_Skipped this comparison because `{tool}` is not installed._"
     with tempfile.TemporaryDirectory() as tmp:
         old_p, new_p = Path(tmp) / "old", Path(tmp) / "new"
         old_p.write_text(source.read(path, "old") or "", encoding="utf-8")
         new_p.write_text(source.read(path, "new") or "", encoding="utf-8")
         cmd = command.format(old=shlex.quote(str(old_p)), new=shlex.quote(str(new_p)))
         res = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=120)
-        return (res.stdout or res.stderr or "(keine Ausgabe)")[:10_000]
+        return (res.stdout or res.stderr or "(no output)")[:10_000]
 
 
 def section_findings(results: dict, accepted_ids: set[str] | None = None) -> list[str]:
     accepted_ids = accepted_ids or set()
     all_f = [{**f, "reviewer": r} for r, res in results.items() for f in res.get("findings", [])]
     all_f.sort(key=lambda f: SEVERITIES.index(f["severity"]))
-    lines = ["## Befunde", ""]
+    lines = ["## Findings", ""]
     if not all_f:
-        return lines + ["Keine Befunde.", ""]
-    lines += ["| | ID | Reviewer | Regel | Stelle | Befund |", "|---|---|---|---|---|---|"]
+        return lines + ["No findings.", ""]
+    lines += ["| | ID | Reviewer | Rule | Location | Finding |", "|---|---|---|---|---|---|"]
     for f in all_f:
         where = f"`{f.get('file', '')}:{f.get('line', '')}`" if f.get("file") else "–"
-        title = f["title"] + (" _(akzeptiert)_" if f["id"] in accepted_ids else "")
+        title = f["title"] + (" _(accepted)_" if f["id"] in accepted_ids else "")
         lines.append(f"| {SEV_ICON[f['severity']]} {f['severity']} | {f['id']} | {f['reviewer']} | {f['rule']} | {where} | {title} |")
-    lines += ["", "<details><summary>Belege und Empfehlungen</summary>", ""]
+    lines += ["", "<details><summary>Evidence and recommendations</summary>", ""]
     for f in all_f:
-        lines += [f"**{f['id']}** – {f['title']}", f"- Beleg: {f['evidence']}"]
+        lines += [f"**{f['id']}** – {f['title']}", f"- Evidence: {f['evidence']}"]
         if f.get("recommendation"):
-            lines.append(f"- Empfehlung: {f['recommendation']}")
+            lines.append(f"- Recommendation: {f['recommendation']}")
         lines.append("")
     return lines + ["</details>", ""]
 
@@ -154,7 +154,7 @@ def section_plan_feedback(results: dict) -> list[str]:
             if f.get("plan_level") in LEVEL_NAME]
     if not back:
         return []
-    lines = ["## Zurück an die Planung", "", "Diese Befunde haben ihre Ursache im Plan. Erst den Plan korrigieren, dann den Code.", ""]
+    lines = ["## Planning feedback", "", "Resolve these findings in the plan before changing the implementation.", ""]
     for level, name in LEVEL_NAME.items():
         items = [f for f in back if f["plan_level"] == level]
         if items:
@@ -170,10 +170,10 @@ def section_open_questions(source) -> list[str]:
     open_q = [q for q in data.get("fragen") or [] if q.get("status", "offen") == "offen"]
     if not open_q:
         return []
-    lines = ["## Offene Fragen (Refinement)", ""]
+    lines = ["## Open questions", ""]
     for q in open_q:
-        flag = " 🛑 kritisch" if q.get("kritisch") else ""
-        lines.append(f"**{q.get('id')}** ({q.get('ebene')}, Runde {q.get('runde', 1)}){flag}: {q.get('frage')}")
+        flag = " 🛑 critical" if q.get("kritisch") else ""
+        lines.append(f"**{q.get('id')}** ({q.get('ebene')}, round {q.get('runde', 1)}){flag}: {q.get('frage')}")
         for o in q.get("optionen") or []:
             lines.append(f"- {o}")
         lines.append("")
@@ -181,9 +181,9 @@ def section_open_questions(source) -> list[str]:
 
 
 def section_scope(results: dict) -> list[str]:
-    lines = ["## Prüfumfang je Reviewer", "", "Auch ein grünes Ergebnis muss begründen, was geprüft wurde.", ""]
+    lines = ["## Scope by reviewer", "", "Each reviewer must explain what they checked, even on a pass.", ""]
     for r, res in results.items():
-        lines.append(f"**{r}** ({res.get('engine') or 'unbekannt'}):")
+        lines.append(f"**{r}** ({res.get('engine') or 'unknown'}):")
         lines += [f"- {s}" for s in res.get("checked_scope", [])]
         lines.append("")
     return lines
@@ -192,27 +192,27 @@ def section_scope(results: dict) -> list[str]:
 def section_accepted(gate: dict) -> list[str]:
     if not gate.get("accepted"):
         return []
-    lines = ["## Akzeptierte Risiken", ""]
+    lines = ["## Accepted risks", ""]
     for a in gate["accepted"]:
         acc = a["acceptance"]
-        lines.append(f"- **{a['id']}** ({a['severity']}): {acc['begruendung']} – akzeptiert von {acc['akzeptiert_von']}"
-                     + (f", gültig bis {acc['gueltig_bis']}" if acc.get("gueltig_bis") else ""))
+        lines.append(f"- **{a['id']}** ({a['severity']}): {acc['begruendung']} – accepted by {acc['akzeptiert_von']}"
+                     + (f", valid until {acc['gueltig_bis']}" if acc.get("gueltig_bis") else ""))
     return lines + [""]
 
 
 def section_approval(profile: dict) -> list[str]:
-    marker = profile.get("approval_marker", "Geprüft:")
-    return ["## Deine Freigabe", "",
-            "1. Kurz selbst in den Code-Diff schauen, **bevor** du die Befunde liest.",
-            "2. Schaubilder und Befunde oben prüfen.",
-            f"3. Pull Request mit **Approve** freigeben. Der Kommentar braucht eine Zeile `{marker} …` "
-            "mit dem, was du geprüft hast. Ohne diese Zeile zählt die Freigabe nicht.", ""]
+    marker = profile.get("approval_marker", "Reviewed:")
+    return ["## Your approval", "",
+            "1. Inspect the diff before reading the findings.",
+            "2. Review the diagrams and findings above.",
+            f"3. Choose **Approve** and include a separate line `{marker} …` "
+            "describing what you checked. This line is required for approval.", ""]
 
 
 def build(source, results: dict, gate: dict, risk: dict, cfg: dict, profile: dict,
           checks_ok: bool = True, checks_report: str = "") -> str:
     full = profile.get("dossier") == "full"
-    out = [f"# Review-Dossier · Profil `{profile['name']}` · Stufe `{risk.get('stage', '?')}`", ""]
+    out = [f"# Review report · Profile `{profile['name']}` · Stage `{risk.get('stage', '?')}`", ""]
     out += section_ampel(results, cfg["reviewers"], gate, risk, checks_ok)
     out += section_vorher_nachher(source, cfg, full)
     out += section_findings(results, {a["id"] for a in gate.get("accepted", [])})
@@ -224,9 +224,9 @@ def build(source, results: dict, gate: dict, risk: dict, cfg: dict, profile: dic
     if risk.get("human_review"):
         out += section_approval(profile)
     if checks_report:
-        out += ["<details><summary>Bericht der deterministischen Checks</summary>", "", checks_report[:15_000], "",
+        out += ["<details><summary>Automated check results</summary>", "", checks_report[:15_000], "",
                 "</details>", ""]
-    out += ["<details><summary>Code-Diff (Übersicht)</summary>", "", "```", source.stat().rstrip(), "```", "",
+    out += ["<details><summary>Diff summary</summary>", "", "```", source.stat().rstrip(), "```", "",
             "</details>", ""]
     return "\n".join(out)
 
@@ -258,11 +258,11 @@ def main() -> None:
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out).write_text(text, encoding="utf-8")
     if len(text) > args.max_chars:
-        short = text[: args.max_chars] + "\n\n_… gekürzt. Vollständiges Dossier im Workflow-Artefakt `dossier`._\n"
+        short = text[: args.max_chars] + "\n\n_… Truncated. See the full report in the `dossier` workflow artifact._\n"
         Path(args.out).with_name("dossier-kommentar.md").write_text(short, encoding="utf-8")
     else:
         Path(args.out).with_name("dossier-kommentar.md").write_text(text, encoding="utf-8")
-    print(f"Dossier geschrieben: {args.out} ({len(text)} Zeichen)")
+    print(f"Report written to {args.out} ({len(text)} characters)")
 
 
 if __name__ == "__main__":

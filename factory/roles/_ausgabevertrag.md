@@ -1,32 +1,26 @@
-## Ausgabevertrag (verbindlich)
+## Required review output
 
-Deine letzte Nachricht enthält genau einen Codeblock vom Typ `json`, der dem Schema `factory/schemas/review-result.schema.json` entspricht:
+Return exactly one JSON code block matching `factory/schemas/review-result.schema.json`.
+Write every free-text field in English. Preserve exact identifiers and paths.
 
 ```json
 {
-  "reviewer": "<deine reviewer_id>",
-  "stage": "<plan|code>",
+  "reviewer": "architecture",
+  "stage": "plan",
   "verdict": "pass",
-  "checked_scope": ["Was du geprüft hast und womit, z. B. 'A2: Importe in src/** gegen Schichtenmodell aus 2-architektur.md'"],
-  "findings": [
-    {
-      "id": "<reviewer>-<laufende Nummer>",
-      "severity": "blocker|major|minor",
-      "rule": "<Regel-ID, z. B. S1>",
-      "title": "<kurz>",
-      "file": "<Pfad oder leer>",
-      "line": 0,
-      "evidence": "<konkreter Beleg>",
-      "recommendation": "<was zu tun ist, ohne fertigen Patch>",
-      "plan_level": "scope|architektur|features|tests|tasks|code"
-    }
-  ]
+  "checked_scope": ["Compared module dependencies in the level 2 diagram with ADR-0004."],
+  "findings": []
 }
 ```
 
-Regeln:
-- `checked_scope` ist nie leer. Auch ein „pass“ muss begründen, was geprüft wurde. Ein Ergebnis ohne Prüfumfang zählt als ungültig.
-- `severity`: **blocker** = Release nicht vertretbar; **major** = vor Release beheben oder ausdrücklich akzeptieren; **minor** = verbessern, blockiert nicht.
-- `verdict` ist `fail`, sobald ein Blocker oder Major vorliegt.
-- `plan_level`: Liegt die Ursache im Plan, nenne die Ebene, an die der Befund zurückgeht. Sonst `code`.
-- Erfinde keine Befunde. Bist du unsicher, nenne die Unsicherheit im `evidence`-Feld und stufe nicht höher als `minor` ein.
+- Use the assigned reviewer and phase. Include what you examined and how.
+  Empty scope invalidates the result, even for a pass.
+- Each finding needs a unique role-prefixed ID, severity, rule ID, short
+  title, evidence and `plan_level`. Add file, line and a recommendation
+  where possible. Do not supply a patch.
+- Use `blocker` for unacceptable release risk, `major` for required
+  remediation or explicit disposition and `minor` for improvements.
+  Any blocker or major requires `fail`. A pass can still have minor findings.
+- Identify the planning level responsible for the defect or use `code`.
+  Never invent findings. Document uncertainty in the evidence and classify
+  uncertain findings no higher than minor.

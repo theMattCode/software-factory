@@ -3,6 +3,30 @@ ebene: 3
 status: ready
 ---
 ```mermaid
+flowchart LR
+  start[Request] --> mode{Intent} --> new[New work]
+  mode --> status[Read-only status]
+  mode --> resume[Resume matching run]
+  mode --> maintenance[One maintenance pass]
+```
+
+# Skills-only release · Features
+
+- AK-16 · Both apps expose the entry skill and six roles without runtime scripts.
+- AK-17 · Verify profile and run before resuming. Status has no side effects.
+  On request, check every tracked PR in the active profile once. Handle rework,
+  due reminders and safe cleanup under the existing approval rules.
+- AK-18 · A German request can receive a German private reply. All artifacts,
+  handoffs, commit messages, PR text, reminders and review reports use English.
+  Human approval uses the configured `Reviewed:` marker.
+
+## Historical design
+
+[ADR-0023](../adr/0023-skills-only.md) and [ADR-0022](../adr/0022-skills-and-helpers.md)
+supersede conflicting requirements below. Existing protocol identifiers remain
+valid for repository checks.
+
+```mermaid
 stateDiagram-v2
   [*] --> Auftrag
   Auftrag --> Klaerung: Ziel, Basis oder Profil unklar

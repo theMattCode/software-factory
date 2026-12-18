@@ -1,114 +1,104 @@
 # Software Factory
 
-Fließband für KI-gestützte Entwicklung mit getrennten Architektur-, Security- und Qualitätsreviews. Ein Kern, zwei Profile: **themattcode** mit Claude, **itdesign** mit Codex.
+Use Codex or Claude Code to take a GitHub change from a request through
+planning, test design, implementation and three independent reviews.
 
-## Lokale Factory in Entwicklung
+## Start in your project
 
-Die [Aufgaben des Piloten](docs/plan/5-tasks.md) beschreiben den Umbau.
-Die lokale Factory soll Zielprojekte ohne Änderung ihrer CI bearbeiten.
-Die technische [Versionsabfrage](docs/adr/0020-json.md) lässt sich aus
-dem Factory-Verzeichnis ausführen.
+Open the target repository in the appropriate app. Once the skills are installed,
+start a new chat and describe the change in your preferred language.
 
-```bash
-python3 -I factory/scripts/factory_cli.py --version
-```
+| App | Profile | Example |
+|---|---|---|
+| Codex | `itdesign` | `$software-factory Reject empty parser input and add a regression test.` |
+| Claude Code | `themattcode` | `/software-factory Reject empty parser input and add a regression test.` |
 
-Die Ausgabe `{"version":1}` bestätigt ausschließlich die Schnittstellenversion.
-Die Abfrage liest keinen Auftrag. Der Pilot ist noch nicht freigeschaltet.
-Nach [ADR-0021](docs/adr/0021-aktionsfreigaben.md) darf der Nutzer künftig
-auch im passenden Chat starten. Die Factory vertraut den nativen Freigaben,
-trennt Codex (`itdesign`) und Claude (`themattcode`) und prüft die Wirkung
-jeder eigenen Aktion. Direkte App-Zugriffe außerhalb der Factory sind durch
-diese Prüfung nicht abgedeckt.
+Use `Status <run>` for a read-only summary, `Resume <run>` to continue or
+`PR maintenance` for one pass over all tracked PRs in the active profile.
+When independent delegation is unavailable or not authorized, use the
+handoff in a fresh chat in the same app.
 
-`make test` prüft die internen Bausteine mit synthetischen Daten.
-Unter macOS lässt sich mit installierter Codex CLI zusätzlich die
-Dateitrennung und die Netzsperre der nativen Sandbox für Shell und Kindprozess testen.
+**Language policy.** Private conversation can be in any language. Write all
+work products and publications in English, including code, tests, diagrams,
+plans, reports, commits, issues and PR discussions. Preserve exact identifiers,
+protocol values and quoted evidence where necessary.
 
-```bash
-python3 -B factory/tests/native_codex_probe.py
-```
+The [entry skill](factory/skills/software-factory/SKILL.md) and six roles
+use the app's existing tools and the project's checks. No Factory runtime,
+additional API keys, scripts or target installation are required. Run
+records default to `~/.software-factory/<profile>/`. See the
+[operating limits](docs/adr/0023-skills-only.md) for permissions and concurrent work.
 
-Der Test verwendet ein temporäres Berechtigungsprofil und Testdateien.
-Er prüft den Lesezugriff auch über Git ohne Filter oder Schreibzugriffe.
-Dafür benötigt er Git aus den Apple Command Line Tools unter
-`/Library/Developer/CommandLineTools/usr/bin/git`.
-Ein Perl-Client prüft die Netzsperre ohne Freigabe ausschließlich gegen
-einen lokalen Listener auf `127.0.0.1`. Vor und nach dem Test prüft derselbe
-Client außerhalb der Sandbox die Erreichbarkeit. Der Test ändert keine
-App-Einstellungen und gibt keinen produktiven Zugriff frei.
-Die [Abnahme](docs/plan/4-tests.md) prüft zusätzlich die App-Zuordnung,
-die Aktionsfreigaben und die Grenzen genehmigter Netzwerkzugriffe.
+## Install the skills
 
-## Bestehendes Template für die Factory selbst
+Extract the seven folders in the appropriate archive directly into the
+user's skill directory. Preserve unrelated skills and local edits.
 
-```mermaid
-flowchart TB
-  intake[Intake] --> plan[Planung in 5 Ebenen]
-  plan --> refine{Unklar?}
-  refine -->|ja| fragen[Refinement: offene Fragen mit Optionen]
-  fragen --> plan
-  refine -->|nein| planrev[Plan-Reviews x3]
-  planrev --> impl[Implementierung]
-  impl --> checks[CI-Checks deterministisch]
-  checks --> rev[Code-Reviews x3, getrennte Sessions]
-  rev --> dossier[Review-Dossier: Vorher/Nachher]
-  dossier --> human{Profil}
-  human -->|themattcode| gate[Release-Gate]
-  human -->|itdesign| approve[Pflicht-Freigabe mit Geprüft-Zeile]
-  approve --> gate
-  gate --> betrieb[Betrieb]
-  betrieb -.->|Befunde zurück an die Ebene| plan
-```
+| Archive | Destination |
+|---|---|
+| `.factory/skills/codex.zip` | `~/.agents/skills/` |
+| `.factory/skills/claude.zip` | `~/.claude/skills/` |
 
-## Aufbau
+The archives contain Markdown and the JSON review schema. Open a fresh
+session if needed. Local Claude Code skills do not install automatically
+in Claude.ai or Cowork.
+
+## Develop the Factory
+
+Install the Python dependencies in `factory/requirements.txt` and run
+`make skills` to build both archives without installing them. Use
+`make sync` after changing the shared roles or project rules. It regenerates
+`AGENTS.md`, `CLAUDE.md`, `.agents/skills/` and `.claude/agents/`.
 
 ```mermaid
 flowchart LR
-  subgraph kern [factory/ - Quelle der Wahrheit]
-    std[standards/]
-    roles[roles/]
-    schemas[schemas/]
-    prof[profiles.yaml]
-    scripts[scripts/]
-  end
-  roles --> sync[make sync]
-  sync --> claude[CLAUDE.md + .claude/agents/]
-  sync --> codex[AGENTS.md + .agents/skills/]
-  scripts --> ci[.github/workflows/]
+  request[Request] --> plan[Five planning levels]
+  plan --> refine{Questions resolved?}
+  refine -->|No| options[Discuss options]
+  options --> plan
+  refine -->|Yes| planrev[Three plan reviews]
+  planrev --> impl[Implementation]
+  impl --> checks[Automated checks]
+  checks --> rev[Three independent code reviews]
+  rev --> dossier[Local review report]
+  dossier --> human{Profile}
+  human -->|themattcode| gate[Release gate]
+  human -->|itdesign| approve[Human approval for the current head]
+  approve --> gate
+  gate --> operations[Operations]
+  operations -.->|Feedback| plan
 ```
 
-| Ordner/Datei | Inhalt |
+| Path | Purpose |
 |---|---|
-| `factory/profiles.yaml` | Profile `themattcode`/`itdesign`, Risiko-Regeln, Diff-Arten |
-| `factory/standards/` | Regeln je Review (A1–A8, S1–S9, Q1–Q7), Planung, Schaubilder |
-| `factory/roles/` | Rollen: planner, test-designer, implementer, 3 Reviewer |
-| `factory/schemas/` | JSON-Schema für Review-Ergebnisse |
-| `factory/scripts/` | Risiko, Prompt, Ergebnisprüfung, Gate, Mermaid-Diff, Dossier, Freigabe, Eskalation |
-| `docs/plan/` | Die 5 Planungsebenen + `offene-fragen.yaml` |
-| `docs/adr/` | Architekturentscheidungen |
-| `docs/risikoakzeptanzen.yaml` | Bewusst akzeptierte Befunde mit Begründung |
-| `CLAUDE.md`, `AGENTS.md`, `.claude/`, `.agents/` | **Generiert** – nicht von Hand ändern |
+| `factory/profiles.yaml` | Profiles, risk rules and comparison tools |
+| `factory/standards/` | Planning, diagrams and review criteria |
+| `factory/roles/` | Shared role definitions and review output contract |
+| `factory/schemas/` | Review result schema |
+| `factory/scripts/` | Build tools, repository checks, reporting and deferred prototypes |
+| `docs/plan/`, `docs/adr/` | Plans, decisions and historical designs |
+| `docs/risikoakzeptanzen.yaml` | Explicitly accepted risks and rationale |
 
-## Schnellstart (themattcode, lokal)
+For the Factory repository itself, see [template setup](SETUP.md).
 
 ```bash
-make setup                      # Abhängigkeiten + Adapter
-claude                          # Planung mit dem Subagent "planner"
-make check-plan                 # Definition of Ready prüfen
-# ... implementieren, committen ...
-make review BASE=main           # Checks, 3 Reviews, Gate, Dossier
-open .factory/work/dossier.md
-make demo                       # Beispiel-Dossier ohne Agenten ansehen
+make setup
+make check-plan
+make test
+make review BASE=main
+make demo
 ```
 
-[SETUP.md](SETUP.md) beschreibt die Einrichtung der CI und des Profils `itdesign`.
+Reviewers work independently of authors and receive neither PR descriptions
+nor author history. Automated checks must pass before review. Missing or
+invalid reviews block progress. Every verdict includes its scope. A timeout
+can trigger a reminder but can never count as approval.
 
-## Prinzipien
+### Optional macOS sandbox probe
 
-1. **Wer erzeugt, prüft nicht.** Jede Rolle läuft in einer eigenen Session. Reviewer sehen keine PR-Beschreibung und keinen Autor-Verlauf.
-2. **Erst Maschinen, dann Urteil.** KI-Reviews starten nur, wenn die deterministischen Checks grün sind.
-3. **Fail-closed.** Fehlt eine Reviewer-Ausgabe oder ist sie ungültig, entsteht ein Blocker.
-4. **Auch Grün wird begründet.** Jedes Ergebnis enthält den Prüfumfang.
-5. **Schaubild zuerst.** Planung in Mermaid; das Dossier zeigt Vorher/Nachher farbig.
-6. **Kein Timeout gibt frei.** Wartende Freigaben werden eskaliert, nie automatisch erteilt.
+With the Codex CLI installed, run `python3 -B factory/tests/native_codex_probe.py`.
+This synthetic probe uses temporary files and a temporary permission profile,
+Git from `/Library/Developer/CommandLineTools/usr/bin/git` and a Perl loopback
+client. It checks read access without filters or writes and verifies the local
+listener before and after the network test. It changes no app settings and
+does not authorize production access.

@@ -1,8 +1,4 @@
-"""Baut den Prompt für einen Reviewer.
-
-Bewusst NICHT enthalten: PR-Beschreibung, Commit-Nachrichten, Verlauf des Autors.
-Der Reviewer sieht nur Änderung, Plan, Standards und Scanner-Bericht.
-"""
+"""Build a reviewer prompt without PR descriptions, commit messages or author history."""
 from __future__ import annotations
 
 import argparse
@@ -31,43 +27,41 @@ def build(reviewer: str, stage: str, base: str, head: str, checks_report: Path |
     rel_diff = diff_path.relative_to(ROOT)
 
     inline = diff if len(diff) <= MAX_INLINE_DIFF else diff[:MAX_INLINE_DIFF] + \
-        f"\n\n[... gekürzt. Vollständiger Diff: {rel_diff} ...]\n"
+        f"\n\n[... truncated. Full diff at {rel_diff} ...]\n"
 
     if stage == "plan":
-        task = ("Stufe **plan**: Prüfe die Planungsartefakte in `docs/plan/` und `docs/adr/`, bevor Code entsteht. "
-                "Fehler im Plan sind hier am billigsten zu beheben.")
+        task = "Review the plan in `docs/plan/` and decisions in `docs/adr/` before implementation."
     else:
-        task = ("Stufe **code**: Prüfe die Code-Änderung gegen den freigegebenen Plan in `docs/plan/` "
-                "und die ADRs in `docs/adr/`.")
+        task = "Review the code against the approved plan in `docs/plan/` and decisions in `docs/adr/`."
 
     depth_hint = {
-        "full": "Prüftiefe **vollständig**: risikoreiche Änderung, alle Regeln gründlich prüfen.",
-        "light": "Prüftiefe **leicht**: risikoarme Änderung, auf offensichtliche Probleme konzentrieren.",
-    }.get(depth, "Prüftiefe **standard**.")
+        "full": "High risk. Check every rule in detail.",
+        "light": "Low risk. Focus on clear defects.",
+    }.get(depth, "Use standard review depth.")
 
     checks = ""
     if checks_report and checks_report.exists():
-        checks = "\n## Bericht der deterministischen Checks\n\n" + checks_report.read_text(encoding="utf-8")[:20_000]
+        checks = "\n## Automated check results\n\n" + checks_report.read_text(encoding="utf-8")[:20_000]
 
-    return f"""# Auftrag: Review `{reviewer}`
+    return f"""# Review `{reviewer}`
 
 {body}
 
 {task}
 {depth_hint}
 
-Nutze nur lesende Werkzeuge. Lies bei Bedarf weitere Dateien im Repository.
+Use read-only tools. Read additional repository files as needed. Write the report in English.
 
-## Geänderte Dateien
-{chr(10).join('- ' + f for f in files) or '- (keine)'}
+## Changed files
+{chr(10).join('- ' + f for f in files) or '- (none)'}
 
-## Änderung (Diff)
+## Diff
 ```diff
 {inline}
 ```
 {checks}
 
-## Dein Standard
+## Review criteria
 {standard}
 
 {contract}
@@ -88,7 +82,7 @@ def main() -> None:
     prompt = build(args.reviewer, args.stage, args.base, args.head, Path(args.checks_report), args.depth)
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out).write_text(prompt, encoding="utf-8")
-    print(f"Prompt für {args.reviewer} geschrieben: {args.out} ({len(prompt)} Zeichen)")
+    print(f"Prompt for {args.reviewer} written to {args.out} ({len(prompt)} characters)")
 
 
 if __name__ == "__main__":

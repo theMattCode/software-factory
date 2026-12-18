@@ -1,5 +1,8 @@
 # ADR-0010 · Lokaler Hintergrunddienst für Review-Kommentare und Merges
 
+> [Current release](0023-skills-only.md) · Remove the background service, automatic polling and system notifications.
+> [ADR-0022](0022-skills-and-helpers.md) supersedes conflicting historical provisions below.
+
 ```mermaid
 flowchart TD
   chat[Gebundene App] -->|Geprüfte Anfrage| cli[Lokale Steuerung]

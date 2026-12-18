@@ -1,9 +1,9 @@
-# Standard: Schaubild zuerst
+# Diagrams first
 
-- Jedes Planungsartefakt beginnt mit einem Mermaid-Diagramm. Text ergänzt nur Begründungen und Entscheidungen.
-- Diagramme sind Code: versioniert, im Pull Request reviewt, nie als Bild-Datei ohne Quelle.
-- Bevorzugt `flowchart`, weil das Dossier dafür einen farbigen Vorher/Nachher-Diff erzeugt. Für andere Typen zeigt es Vorher und Nachher nebeneinander.
-- Stabile Knoten-IDs verwenden (`api`, `db`), damit der Diff Änderungen korrekt erkennt. Umbenennen nur über das Label.
-- Im Refinement werden Optionen als nebeneinanderliegende Skizzen vorgelegt.
+- Start every plan with a Mermaid diagram. Use prose for decisions and rationale.
+- Version the source and review it in the pull request. Never publish only a screenshot.
+- Prefer flowcharts for color-coded changes. Other diagrams appear side by side.
+- Keep node IDs stable when renaming labels.
+- Show alternatives side by side during refinement.
 
-Diff-Farben im Dossier: grün = neu, gelb = geändert, rot gestrichelt = entfernt.
+Use green for additions, yellow for changes and dashed red for removals.

@@ -1,7 +1,4 @@
-"""Eskalation: Pull Requests mit grünem Gate, die zu lange auf die menschliche Freigabe warten.
-
-Ein Timeout gibt nie automatisch frei. Er erzeugt einen Kommentar an die Vertretung.
-"""
+"""Remind the backup reviewer when human approval is overdue. Never approve automatically."""
 from __future__ import annotations
 
 import argparse
@@ -33,18 +30,18 @@ def main() -> None:
     args = ap.parse_args()
     prof = active_profile(load_config(), args.profile)
     if prof.get("human_review") == "off":
-        print("Profil ohne menschliche Freigabe – keine Eskalation.")
+        print("No escalation required for this profile.")
         return
     hours = int(prof.get("escalation_after_hours", 24))
     prs = json.loads(gh("pr", "list", "--state", "open", "--json", "number,updatedAt,statusCheckRollup"))
     now = datetime.now(timezone.utc)
     for pr in prs:
         if needs_escalation(pr, hours, now):
-            who = prof.get("escalate_to") or "Vertretung"
-            body = (f"{MARK}\n⏰ Dieser Pull Request wartet seit über {hours} h auf die menschliche Freigabe. "
-                    f"Bitte übernehmen: {who}. Eine automatische Freigabe gibt es nicht.")
+            who = prof.get("escalate_to") or "backup reviewer"
+            body = (f"{MARK}\n⏰ This pull request has been awaiting human approval for more than {hours} hours. "
+                    f"{who}, please review it. Approval is never automatic.")
             gh("pr", "comment", str(pr["number"]), "--body", body)
-            print(f"Eskaliert: #{pr['number']}")
+            print(f"Escalated: #{pr['number']}")
 
 
 if __name__ == "__main__":

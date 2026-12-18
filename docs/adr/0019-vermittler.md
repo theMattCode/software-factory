@@ -1,5 +1,8 @@
 # ADR-0019 · Native App-Berechtigungen und profilgebundener Zugriff
 
+> [Current release](0023-skills-only.md) · The app controls access. Future helpers must verify native evidence independently and use the same nonblocking OS lock for every access to a recipient journal, including within one process.
+> [ADR-0022](0022-skills-and-helpers.md) supersedes conflicting historical provisions below.
+
 ```mermaid
 flowchart TD
   codex[Codex App] --> native[App-Zugang und Auftrag zuordnen]

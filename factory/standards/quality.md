@@ -1,13 +1,14 @@
-# Standard: Qualitäts-Review
+# Quality review
 
-| ID | Regel |
+| ID | Rule |
 |---|---|
-| Q1 | Jedes Akzeptanzkriterium (`AK-<n>`) der betroffenen Features ist erfüllt und durch mindestens einen Test belegt. |
-| Q2 | Tests stammen aus dem Testplan (Ebene 4). Tests, die nachträglich an den Code angepasst wurden, statt das Kriterium zu prüfen, sind ein Befund. |
-| Q3 | Testgüte: Fehler- und Randfälle sind getestet; Tests würden bei falschem Verhalten wirklich fehlschlagen. |
-| Q4 | Lesbarkeit: verständliche Namen, keine überlangen Funktionen, keine unnötige Komplexität. |
-| Q5 | Kein toter, auskommentierter oder doppelter Code. |
-| Q6 | Doku und Schaubilder sind aktualisiert, wo sich Verhalten ändert. |
-| Q7 | Fehlermeldungen sind für Betrieb und Nutzer verständlich. |
+| Q1 | Each acceptance criterion is met and covered by at least one test. |
+| Q2 | Derive tests from the test plan. Report tests changed to fit the implementation. |
+| Q3 | Exercise errors and boundary conditions. Would the tests detect a real regression? |
+| Q4 | Use clear names and manageable functions. Avoid unnecessary complexity. |
+| Q5 | Remove dead, commented-out or duplicated code. |
+| Q6 | Update documentation and diagrams when behavior changes. |
+| Q7 | Make errors understandable and actionable for operators and users. |
 
-Im Plan-Review (Stufe `plan`) prüfst du: Sind die Akzeptanzkriterien eindeutig und testbar? Deckt der Testplan (Ebene 4) alle Kriterien ab, auch Fehlerfälle?
+During plan review, check Q1–Q3 against the acceptance criteria. Confirm
+they are unambiguous, testable and covered, including failure cases.

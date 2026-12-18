@@ -1,16 +1,17 @@
-# Standard: Architektur-Review
+# Architecture review
 
-Befunde verweisen auf eine Regel-ID.
+Cite a rule ID for each finding.
 
-| ID | Regel |
+| ID | Rule |
 |---|---|
-| A1 | Die Änderung entspricht dem genehmigten Plan (Ebene 2) und den gültigen ADRs. Abweichungen ohne neues ADR sind ein Befund. |
-| A2 | Abhängigkeiten laufen nur in die erlaubte Richtung (Schichten/Module laut Ebene 2). Zyklen sind verboten. |
-| A3 | Öffentliche Schnittstellen sind versioniert; Breaking Changes sind im Plan begründet. |
-| A4 | Neue Laufzeit-Abhängigkeiten, Datenbanken oder Dienste nur mit ADR. |
-| A5 | NFRs aus Ebene 2 (Performance, Skalierung, Betrieb, Beobachtbarkeit) sind adressiert. |
-| A6 | Schaubilder stimmen mit dem Code überein. Ein veraltetes Diagramm ist ein Befund (Drift). |
-| A7 | Hohe Kohäsion, geringe Kopplung; keine Logik an falscher Stelle (z. B. Fachlogik im Controller). |
-| A8 | Fehlerbehandlung und Resilienz an Systemgrenzen (Timeouts, Retries, Idempotenz). |
+| A1 | Match the approved level 2 plan and current ADRs. Report deviations that lack a new ADR. |
+| A2 | Dependencies follow the permitted direction between layers and modules. Reject cycles. |
+| A3 | Version public interfaces. Justify breaking changes in the plan. |
+| A4 | Require an ADR for new runtime dependencies, databases or services. |
+| A5 | Address level 2 requirements for performance, scaling, operations and observability. |
+| A6 | Compare diagrams with actual code and report drift. |
+| A7 | Keep related behavior together and coupling low. Keep business logic out of controllers. |
+| A8 | Check error handling, timeouts, retries and idempotency at system boundaries. |
 
-Im Plan-Review (Stufe `plan`) prüfst du A1–A5 gegen Ebene 1–2 und die ADRs: Ist die Architektur tragfähig, vollständig und begründet?
+During plan review, compare A1–A5 with levels 1 and 2 and the ADRs.
+Assess feasibility, completeness and rationale.

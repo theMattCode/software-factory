@@ -1,5 +1,8 @@
 # ADR-0017 · Laufzeit und Überwachung
 
+> [Current release](0023-skills-only.md) · Check the 24-hour reminder threshold during a requested pass. Time never grants approval.
+> [ADR-0022](0022-skills-and-helpers.md) supersedes conflicting historical provisions below.
+
 ```mermaid
 flowchart TD
   service[Laufender PR-Dienst] -->|Alle fünf Minuten| check{Abfrage für diesen PR aktiv?}

@@ -4,26 +4,30 @@ PY ?= python3
 
 .PHONY: setup sync check-plan review test demo
 
-setup:            ## Abhängigkeiten installieren und Adapter erzeugen
+setup:            ## Install dependencies and generate adapters
 	$(PY) -m pip install -r factory/requirements.txt
 	chmod +x factory/scripts/*.sh factory/project-checks.sh
 	$(PY) factory/scripts/sync_adapters.py
 
-sync:             ## CLAUDE.md, AGENTS.md, Subagents und Skills aus factory/ erzeugen
+sync:             ## Generate project instructions and role adapters
 	$(PY) factory/scripts/sync_adapters.py
 
-check-plan:       ## Planungsebenen gegen die Definition of Ready prüfen
+check-plan:       ## Check plan readiness
 	$(PY) factory/scripts/check_plan.py --stage plan
 
-review:           ## Lokales Fließband: Checks, 3 getrennte Reviews, Gate, Dossier
+review:           ## Run checks, three independent reviews, the gate and report
 	bash factory/scripts/local_review.sh $(BASE) $(HEAD)
 
-test:             ## Tests der Factory-Skripte
+test:             ## Test Factory scripts
 	$(PY) -m pytest -q factory/tests
 
-demo:             ## Beispiel-Dossier aus examples/demo erzeugen (ohne Agenten)
+demo:             ## Build a sample report without agents
 	$(PY) factory/scripts/gate.py --results examples/demo/results --profile itdesign \
 	  --acceptances examples/demo/risikoakzeptanzen.yaml --out examples/demo/out/gate.json || true
 	$(PY) factory/scripts/dossier.py --results examples/demo/results --gate examples/demo/out/gate.json \
 	  --risk examples/demo/risk.json --profile itdesign --old-dir examples/demo/vorher \
 	  --new-dir examples/demo/nachher --out examples/demo/out/dossier.md
+
+.PHONY: skills
+skills:           ## Build portable Codex and Claude skills without installing them
+	$(PY) factory/scripts/package_skills.py

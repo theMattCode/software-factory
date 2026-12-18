@@ -4,6 +4,25 @@ status: ready
 ---
 ```mermaid
 flowchart LR
+  chat[Private request] --> app[Codex or Claude Code] --> skills[Seven skills] --> outputs[English work products]
+```
+
+# Skills-only release · Scope
+
+Start the workflow in the matching app. Keep target repositories free of
+Factory installations. Deliver one entry skill and six independent roles per
+app. Use English for all work products, including local records, diagrams,
+code, tests, documentation and messages sent to others. Private discussion
+may use the user's preferred language. Preserve exact evidence and identifiers.
+
+## Historical design
+
+[ADR-0023](../adr/0023-skills-only.md) and [ADR-0022](../adr/0022-skills-and-helpers.md)
+supersede conflicting requirements below. Existing protocol identifiers remain
+valid for repository checks.
+
+```mermaid
+flowchart LR
   user([Entwickler]) -->|Terminal oder Skill| factory[Lokale Software Factory]
   factory -->|Getrennte Rollen| models[[Codex oder Claude]]
   factory -->|Auftragsbranch| checkout[[Lokales Zielprojekt]]

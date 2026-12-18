@@ -1,5 +1,8 @@
 # ADR-0007 · Lokale Profile für Repositories und GitHub-Organisationen
 
+> [Current release](0023-skills-only.md) · Use the matching app and profile. A path or argument cannot switch profiles.
+> [ADR-0022](0022-skills-and-helpers.md) supersedes conflicting historical provisions below.
+
 ```mermaid
 flowchart TD
   target[Ziel des Pull Requests ermitteln] --> lookup[Lokale Regeln für Repository und Organisation lesen]

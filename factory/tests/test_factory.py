@@ -208,8 +208,8 @@ def test_open_critical_question_and_escalation(tmp_path):
         "fragen:\n- id: F-1\n  ebene: architektur\n  frage: x\n  kritisch: true\n  runde: 4\n  status: offen\n",
         encoding="utf-8")
     errors, _ = check(tmp_path, "code", False, 3)
-    assert any("kritische Frage" in e for e in errors)
-    assert any("eskalieren" in e for e in errors)
+    assert any("critical question" in e for e in errors)
+    assert any("Escalate" in e for e in errors)
 
 
 def test_missing_test_coverage(tmp_path):
@@ -222,27 +222,35 @@ def test_missing_test_coverage(tmp_path):
 
 
 # ---------- Freigabe ----------
-def review(user, state, sha="abc", body="Geprüft: Datenfluss und Tests T-1 bis T-3"):
+def review(user, state, sha="abc", body="Reviewed: Data flow and tests T-1 to T-3"):
     return {"user": {"login": user}, "state": state, "commit_id": sha, "body": body}
 
 
+def test_english_approval_marker():
+    marker = ITDESIGN["approval_marker"]
+    assert marker == "Reviewed:"
+    assert evaluate_reviews([review("owner", "APPROVED")], "abc", ["owner"], marker)[0]
+    previous = review("owner", "APPROVED", body="Geprüft: Data flow and validation")
+    assert not evaluate_reviews([previous], "abc", ["owner"], marker)[0]
+
+
 def test_valid_approval():
-    ok, _ = evaluate_reviews([review("chef", "APPROVED")], "abc", ["chef"], "Geprüft:")
+    ok, _ = evaluate_reviews([review("chef", "APPROVED")], "abc", ["chef"], "Reviewed:")
     assert ok
 
 
 def test_approval_without_marker_does_not_count():
-    ok, msgs = evaluate_reviews([review("chef", "APPROVED", body="lgtm")], "abc", ["chef"], "Geprüft:")
-    assert not ok and any("zählt nicht" in m for m in msgs)
+    ok, msgs = evaluate_reviews([review("chef", "APPROVED", body="lgtm")], "abc", ["chef"], "Reviewed:")
+    assert not ok and any("is invalid" in m for m in msgs)
 
 
 def test_stale_or_unauthorized_approval():
-    assert not evaluate_reviews([review("chef", "APPROVED", sha="old")], "abc", ["chef"], "Geprüft:")[0]
-    assert not evaluate_reviews([review("fremd", "APPROVED")], "abc", ["chef"], "Geprüft:")[0]
+    assert not evaluate_reviews([review("chef", "APPROVED", sha="old")], "abc", ["chef"], "Reviewed:")[0]
+    assert not evaluate_reviews([review("fremd", "APPROVED")], "abc", ["chef"], "Reviewed:")[0]
 
 
 def test_no_approvers_configured():
-    assert not evaluate_reviews([review("chef", "APPROVED")], "abc", [], "Geprüft:")[0]
+    assert not evaluate_reviews([review("chef", "APPROVED")], "abc", [], "Reviewed:")[0]
 
 
 # ---------- Eskalation ----------

@@ -1,5 +1,8 @@
 # ADR-0008 · Eigener Branch je Auftrag und Worktrees bei Parallelbetrieb oder lokalen Änderungen
 
+> [Current release](0023-skills-only.md) · Reserve a separate checkout for each run. Recheck ownership before cleanup.
+> [ADR-0022](0022-skills-and-helpers.md) supersedes conflicting historical provisions below.
+
 ```mermaid
 flowchart TD
   start[Auftrag] --> reserve{Läuft bereits ein Auftrag im selben Repository?}

@@ -1,5 +1,8 @@
 # ADR-0004 · Lokale Factory für bestehende GitHub-Projekte
 
+> [Current release](0023-skills-only.md) · Run locally through the app. Existing target CI remains unchanged.
+> [ADR-0022](0022-skills-and-helpers.md) supersedes conflicting historical provisions below.
+
 ```mermaid
 flowchart LR
   subgraph local [Rechner des Entwicklers]

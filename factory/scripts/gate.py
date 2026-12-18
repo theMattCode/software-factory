@@ -1,7 +1,4 @@
-"""Maschinelles Release-Gate: wertet Review-Ergebnisse gegen das Profil aus.
-
-Die menschliche Freigabe ist ein eigener Check (check_approval.py).
-"""
+"""Evaluate the automated gate. Human approval is checked separately."""
 from __future__ import annotations
 
 import argparse
@@ -19,22 +16,22 @@ def evaluate(results: dict, profile: dict, reviewers: list[str], acceptances: li
     blocker_override = False
 
     if not checks_ok:
-        problems.append("Deterministische Checks sind rot")
+        problems.append("Automated checks failed")
 
     for r in reviewers:
         res = results.get(r)
         if res is None:
-            problems.append(f"Ergebnis von Reviewer '{r}' fehlt")
+            problems.append(f"Missing review from '{r}'")
             continue
         if res.get("invalid"):
-            problems.append(f"Ausgabe von Reviewer '{r}' ist ungültig")
+            problems.append(f"Invalid review from '{r}'")
         for f in res.get("findings", []):
             if f["severity"] not in profile["block_on"]:
                 continue
             if f["id"] in accepted and not res.get("invalid"):
                 if f["severity"] == "blocker":
                     if not profile.get("allow_blocker_override", False):
-                        blocking.append({**f, "reviewer": r, "note": "Blocker-Akzeptanz im Profil nicht erlaubt"})
+                        blocking.append({**f, "reviewer": r, "note": "This profile prohibits accepting blockers"})
                         continue
                     blocker_override = True
                 accepted_hits.append({**f, "reviewer": r, "acceptance": accepted[f["id"]]})
@@ -57,7 +54,7 @@ def main() -> None:
     ap.add_argument("--results", required=True)
     ap.add_argument("--profile")
     ap.add_argument("--acceptances")
-    ap.add_argument("--checks-status", default="success", help="Ergebnis des Checks-Jobs")
+    ap.add_argument("--checks-status", default="success", help="Checks job result")
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
 

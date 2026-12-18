@@ -1,60 +1,53 @@
-# Einrichtung
+# Repository template setup
 
-## 1. Repository
+For the current skills, follow [Install the skills](README.md#install-the-skills).
+The instructions below apply only to repositories maintaining the legacy template.
 
-1. Inhalt dieses Templates in dein Repository kopieren.
-2. `make setup` ausführen und alles committen (auch die generierten Adapter).
-3. `factory/project-checks.sh` an deinen Stack anpassen (Tests, ArchUnit/dependency-cruiser, Linter).
+## Repository
 
-## 2. Profil wählen
+Copy the template into the repository, run `make setup`, commit the generated
+adapters and adjust `factory/project-checks.sh` to run the project's tests,
+architecture checks and linters.
 
-Standard ist `active_profile: themattcode` in `factory/profiles.yaml`. In GitHub kannst du es pro Repository überschreiben:
-**Settings → Secrets and variables → Actions → Variables → `FACTORY_PROFILE`** = `themattcode` oder `itdesign`.
+## Profiles and secrets
 
-### Umstieg auf Profilwahl v2
+The default profile in `factory/profiles.yaml` is `themattcode`.
+To override it, set the GitHub Actions repository variable `FACTORY_PROFILE`.
 
-Ersetze vor dem ersten Lauf `privat` durch `themattcode` und `firma` durch
-`itdesign`. Prüfe dafür die lokale Umgebungsvariable und die GitHub-Variable
-`FACTORY_PROFILE` sowie Skripte mit `--profile`. Bei eigenen Kopien von
-`profiles.yaml` auch `active_profile` und die Schlüssel unter `profiles` anpassen.
-Veraltete Namen stoppen den Lauf. Ohne eigene Einstellungen ist nichts zu tun.
+| Profile | CI secret | Required branch checks |
+|---|---|---|
+| themattcode | `ANTHROPIC_API_KEY` | `factory-gate` |
+| itdesign | `OPENAI_API_KEY` | `factory-gate`, `factory-human-approval` |
 
-## 3. Secrets
+For profile version 2, replace the legacy values `privat` and `firma` with
+`themattcode` and `itdesign` respectively. Check the local and GitHub variables,
+`--profile`, `active_profile` and custom profile keys. Unknown names stop the run.
 
-| Profil | Secret |
-|---|---|
-| themattcode (Claude) | `ANTHROPIC_API_KEY` |
-| itdesign (Codex) | `OPENAI_API_KEY` |
+For `itdesign`, configure the GitHub logins of the reviewer and backup in
+`profiles.itdesign.approvers`. Set `escalate_to` and enable dismissal of
+stale approvals when a new commit is pushed. Submit **Approve** with a
+separate line describing what you verified, for example:
 
-## 4. Branch Protection (Settings → Branches bzw. Rulesets)
-
-| Profil | Pflicht-Status-Checks |
-|---|---|
-| themattcode | `factory-gate` |
-| itdesign | `factory-gate`, `factory-human-approval` |
-
-Zusätzlich für **itdesign**:
-- In `profiles.yaml` unter `profiles.itdesign.approvers` deinen GitHub-Login und den deiner Vertretung eintragen.
-- `escalate_to` setzen (z. B. ein Team-Handle), damit die Eskalation jemanden erreicht.
-- „Dismiss stale pull request approvals when new commits are pushed“ aktivieren.
-
-Eine Freigabe zählt nur mit **Approve** und einer Zeile wie:
-
-```
-Geprüft: Auth-Flow und neue Trust Boundary im Datenflussdiagramm, Testfälle T-3/T-4 gelesen
+```text
+Reviewed: Checked the authentication flow, the new trust boundary and tests T-3 and T-4.
 ```
 
-## 5. Ablauf im Alltag
+The English marker replaces the previous German marker. Existing approvals
+using the old marker do not satisfy the updated check.
 
-1. **Planung:** Planer-Rolle (Claude: Subagent `planner`, Codex: Skill `planner`) füllt `docs/plan/`. Offene Fragen beantwortest du in `docs/plan/offene-fragen.yaml`.
-2. **Plan-PR:** Ein PR, der nur `docs/` ändert, läuft als Stufe `plan` durch die drei Reviews.
-3. **Test-Design:** Rolle `test-designer` in einer neuen Session.
-4. **Implementierung:** Rolle `implementer`, dann PR. Die CI erledigt Checks, Reviews, Dossier und Gate.
-5. **Befund akzeptieren statt beheben:** Eintrag in `docs/risikoakzeptanzen.yaml` mit Begründung und Namen. Das erzwingt im Opt-in-Modus ein menschliches Review.
+## Workflow
 
-## GitLab statt GitHub
+1. Use the planner to populate `docs/plan/`. Record the user's answers in
+   `docs/plan/offene-fragen.yaml`. Use a separate test design session.
+2. A PR limited to `docs/` triggers three plan reviews.
+3. Use a separate implementation session. CI runs checks, reviews, reporting and gating.
+4. To record a risk acceptance, include the rationale and responsible person in
+   `docs/risikoakzeptanzen.yaml`. In opt-in mode this triggers human review.
 
-Kern und Skripte sind plattformneutral. Für GitLab CI:
-- Jobs aus `factory.yml` 1:1 als Stages nachbauen (`setup`, `checks`, `review` als `parallel:matrix`, `dossier`, `factory-gate`).
-- Reviewer direkt mit `factory/scripts/run_agent.sh` aufrufen (Codex: `codex exec --sandbox read-only`), API-Key als maskierte CI-Variable.
-- `check_approval.py` und `escalate.py` nutzen die GitHub-CLI. Für GitLab auf Merge-Request-Approvals umstellen (`glab` bzw. API `/merge_requests/:iid/approvals`).
+## Porting the template to GitLab
+
+The skills target GitHub. For a separate template port, map the setup, checks,
+parallel reviews, report and gate jobs to GitLab stages. Use masked credentials
+and read-only reviewer sessions via `factory/scripts/run_agent.sh`. Replace
+GitHub calls in `check_approval.py` and `escalate.py` with the merge request
+approval API or equivalent GitLab tools.

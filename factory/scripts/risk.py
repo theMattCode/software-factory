@@ -1,4 +1,4 @@
-"""Bestimmt Risiko-Tags, Prüftiefe, Stufe (plan/code) und ob ein menschliches Review nötig ist."""
+"""Determine risk, review depth, phase and human approval requirements."""
 from __future__ import annotations
 
 import argparse
@@ -37,14 +37,14 @@ def classify(files: list[str], cfg: dict, profile: dict, labels: list[str] | Non
     mode = profile.get("human_review", "off")
     if mode == "required":
         human = True
-        reasons.append("Profil verlangt immer eine menschliche Freigabe")
+        reasons.append("Profile always requires human approval")
     elif mode == "opt-in":
         triggers = sorted(tags & set(cfg.get("mandatory_human_review", [])))
         human = "factory:human-review" in labels or bool(triggers)
         if "factory:human-review" in labels:
-            reasons.append("Opt-in per Label")
+            reasons.append("Requested by label")
         if triggers:
-            reasons.append("Pflicht-Trigger: " + ", ".join(triggers))
+            reasons.append("Required by: " + ", ".join(triggers))
     else:
         human = False
 
@@ -65,7 +65,7 @@ def main() -> None:
     ap.add_argument("--base", required=True)
     ap.add_argument("--head", default="HEAD")
     ap.add_argument("--profile")
-    ap.add_argument("--labels", default="", help="Kommagetrennte PR-Labels")
+    ap.add_argument("--labels", default="", help="Comma-separated PR labels")
     ap.add_argument("--out", required=True)
     ap.add_argument("--github-output")
     args = ap.parse_args()

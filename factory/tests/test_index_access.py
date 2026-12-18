@@ -100,7 +100,7 @@ def preopened(store, key):
 @pytest.mark.parametrize("kind,key", [
     ("profile", PROFILE), ("project", PROJECT), ("both", PROFILE), ("both", PROJECT),
 ])
-def test_preopened_descriptor_excludes_during_check_and_action_and_after_restart(store, kind, key):
+def test_preopened_descriptor_excludes_during_check_action_and_retry(store, kind, key):
     assert issubclass(IndexBusy, IndexErrorBase)
     access = IndexAccess(*store, lambda *_: True)
     events = []
@@ -137,6 +137,52 @@ def test_preopened_descriptor_excludes_during_check_and_action_and_after_restart
         assert execute(IndexAccess(*store, lambda *_: True), kind) == "ok"
         probe("try", "held")
         assert trusted_id(store[0] / key) == store[2][key]
+
+
+def _index_controller(store, kind, pipe):
+    access = IndexAccess(*store, lambda *_: True)
+    with pytest.raises(IndexBusy):
+        execute(access, kind)
+    pipe.send("busy")
+    assert pipe.poll(5) and pipe.recv() == "retry"
+
+    def hold(scope):
+        pipe.send("held")
+        assert pipe.poll(5) and pipe.recv() == "release"
+
+    execute(access, kind, perform=hold)
+
+
+@pytest.mark.parametrize("kind,key", [("profile", PROFILE), ("project", PROJECT)])
+def test_controller_restart_preserves_exclusion_on_original_descriptor(store, kind, key):
+    ctx = get_context("spawn")
+    path = store[0] / key
+    with path.open("rb+") as original:
+        initial = os.fstat(original.fileno())
+        for _ in range(2):
+            fcntl.flock(original, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            local, remote = ctx.Pipe()
+            child = ctx.Process(target=_index_controller, args=(store, kind, remote))
+            child.start()
+            try:
+                assert local.poll(5) and local.recv() == "busy"
+                fcntl.flock(original, fcntl.LOCK_UN)
+                local.send("retry")
+                assert local.poll(5) and local.recv() == "held"
+                assert os.path.samestat(initial, path.stat())
+                with pytest.raises(BlockingIOError):
+                    fcntl.flock(original, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                local.send("release")
+                child.join(5)
+                assert child.exitcode == 0
+            finally:
+                if child.is_alive():
+                    child.kill()
+                    child.join()
+                local.close()
+                remote.close()
+            assert os.path.samestat(initial, path.stat())
+            assert trusted_id(path) == store[2][key]
 
 
 def test_host_named_index_lock_is_independent_of_profile_lock(store):
@@ -216,6 +262,32 @@ def test_callback_error_releases_both_locks_without_disclosing_details(store, st
     check.assert_called_once_with(SCOPE)
     assert perform.call_count == int(stage == "perform")
     assert execute(access, "both") == "ok"
+
+
+@pytest.mark.parametrize("key", [PROFILE, PROJECT])
+def test_replacement_during_second_verification_blocks_check_and_releases_both(store, key):
+    path = store[0] / key
+    check, perform = Mock(return_value=True), Mock()
+    with (store[0] / PROFILE).open("rb+") as profile, (store[0] / PROJECT).open("rb+") as project:
+        def verify(evidence, scope):
+            if native.call_count == 2:
+                for original in (profile, project):
+                    with pytest.raises(BlockingIOError):
+                        fcntl.flock(original, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                path.rename(path.with_suffix(".old"))
+                path.touch(mode=0o600)
+            return True
+
+        native = Mock(side_effect=verify)
+        with pytest.raises(IndexErrorBase) as failure:
+            execute(IndexAccess(*store, native), "both", check=check, perform=perform)
+        assert not isinstance(failure.value, IndexBusy)
+        assert trusted_id(path) != store[2][key]
+        check.assert_not_called()
+        perform.assert_not_called()
+        assert native.call_count == 2
+        for original in (profile, project):
+            fcntl.flock(original, fcntl.LOCK_EX | fcntl.LOCK_NB)
 
 
 @pytest.mark.parametrize("key", [PROFILE, PROJECT])

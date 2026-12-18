@@ -1,10 +1,12 @@
 """T-02 / ADR-0019: the trusted local controller serializes rule decisions."""
 from contextlib import contextmanager
 from dataclasses import replace
+import errno
 import fcntl
 from multiprocessing import get_context
 import os
 import sys
+from unittest.mock import Mock
 
 import pytest
 
@@ -116,6 +118,32 @@ def test_preopened_lock_excludes_readers_and_writers_across_restarts(provisioned
     assert fresh.lookup(TARGET, run="run-2").profile is None
 
 
+def snapshot(directory):
+    return {p: (p.lstat().st_ino, p.lstat().st_mode, p.read_bytes() if p.is_file() else None)
+            for p in directory.rglob("*")}
+
+
+@pytest.mark.parametrize("operation", ["lookup", "add"])
+def test_flock_failure_is_not_contention_and_allows_later_access(provisioned, monkeypatch, operation):
+    access = RuleAccess(*provisioned)
+    access.add(TARGET, "repo", "itdesign")
+    before = snapshot(provisioned[0])
+    failure = Mock(side_effect=OSError(errno.ENOLCK, "No locks available"))
+    with monkeypatch.context() as patch:
+        patch.setattr(fcntl, "flock", failure)
+        with pytest.raises(MappingError) as error:
+            if operation == "lookup":
+                access.lookup(TARGET)
+            else:
+                access.add(OTHER, "repo", "themattcode")
+    failure.assert_called_once()
+    assert not isinstance(error.value, RuleBusy)
+    assert snapshot(provisioned[0]) == before
+    assert access.lookup(TARGET).profile == "itdesign"
+    access.add(OTHER, "repo", "themattcode")
+    assert access.lookup(OTHER).profile == "themattcode"
+
+
 @pytest.mark.parametrize("part", [".", "rules.lock", "mappings"])
 @pytest.mark.parametrize("damage", ["missing", "replacement", "exposed", "symlink"])
 def test_unsafe_or_missing_store_is_never_repaired(provisioned, part, damage):
@@ -138,13 +166,9 @@ def test_unsafe_or_missing_store_is_never_repaired(provisioned, part, damage):
         elif damage == "symlink":
             path.symlink_to(displaced, target_is_directory=displaced.is_dir())
 
-    def snapshot():
-        return {p: (p.lstat().st_ino, p.lstat().st_mode, p.read_bytes() if p.is_file() else None)
-                for p in root.parent.rglob("*")}
-
-    before = snapshot()
+    before = snapshot(root.parent)
     for operation in (lambda: access.lookup(TARGET), lambda: access.add(TARGET, "repo", "itdesign")):
         with pytest.raises(MappingError) as error:
             operation()
         assert not isinstance(error.value, RuleBusy)
-        assert snapshot() == before
+        assert snapshot(root.parent) == before

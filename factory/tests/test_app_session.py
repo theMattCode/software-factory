@@ -1,8 +1,10 @@
 """T-01/T-08: synthetic subprocesses, not a native authorization or app acceptance."""
 from dataclasses import replace
+import fcntl
 import json
 import os
 from pathlib import Path
+import signal
 import subprocess
 import sys
 import time
@@ -20,6 +22,22 @@ RIGHTS = b"a" * 32
 PAYLOAD = "Auftrag für den Parser\n".encode() + b"\x00"
 PYTHON = (sys.executable, "-I", "-S", "-B", "-c")
 WAIT = PYTHON + ("import sys; sys.stdin.buffer.read()",)
+
+
+def synthetic_end(pid, evidence, scope):
+    return True
+
+
+def current_journal():
+    return True
+
+
+@pytest.fixture
+def no_writes(monkeypatch):
+    write = Mock(wraps=os.write)
+    monkeypatch.setattr(os, "write", write)
+    yield
+    write.assert_not_called()
 
 
 def proof(scope=SCOPE, recipient="codex"):
@@ -98,24 +116,24 @@ def test_private_channels_exact_payload_and_no_inherited_authority(
             protected.append([info.st_dev, info.st_ino])
         args = (str(record.fileno()), str(journal.fileno()), REPORT + "print(json.dumps(report))",
                 "literal $(touch unexpected)")
-        session = AppSession(scope, evidence, PYTHON + (APP, *args), work, home, observe)
+        session = AppSession(scope, evidence, PYTHON + (APP, *args), work, home, observe, confirm_end=synthetic_end)
         assert session.verify_native(evidence, scope) is False
         with pytest.raises(PermissionError):
-            session.send(PAYLOAD)
+            session.send(PAYLOAD, check=current_journal)
         with session:
             pid = observe.call_args.args[0]
             assert pid > 0 and pid != os.getpid()
             observe.assert_called_once_with(pid, evidence, scope)
-            execute(scope, evidence, lambda: True, lambda _: session.send(PAYLOAD),
+            execute(scope, evidence, lambda: True, lambda _: session.send(PAYLOAD, check=current_journal),
                     verify_native=session.verify_native)
-            assert observe.call_args_list == [call(pid, evidence, scope)] * 4
+            assert observe.call_args_list == [call(pid, evidence, scope)] * 5
             wait_for((work / "ready").exists)
             with pytest.raises(PermissionError):
-                session.send(b"again")
+                session.send(b"again", check=current_journal)
         assert_reaped(pid)
         assert session.verify_native(evidence, scope) is False
         with pytest.raises(PermissionError):
-            session.send(PAYLOAD)
+            session.send(PAYLOAD, check=current_journal)
         with pytest.raises(PermissionError):
             with session:
                 pytest.fail("session reused")
@@ -142,10 +160,10 @@ def test_private_channels_exact_payload_and_no_inherited_authority(
 
 @pytest.mark.parametrize("bad", [None, True, "a" * 32, b"a" * 31, b"a" * 33,
                                  bytearray(RIGHTS), OSError("private-control")])
-def test_invalid_initial_observation_reaps_process(dirs, bad):
+def test_invalid_initial_observation_reaps_process(dirs, bad, no_writes):
     observe = Mock(side_effect=[bad])
     with pytest.raises(PermissionError) as error:
-        with AppSession(SCOPE, proof(), WAIT, *dirs, observe):
+        with AppSession(SCOPE, proof(), WAIT, *dirs, observe, confirm_end=synthetic_end):
             pytest.fail("invalid native observation accepted")
     assert "private-control" not in str(error.value)
     assert_reaped(observe.call_args.args[0])
@@ -153,19 +171,19 @@ def test_invalid_initial_observation_reaps_process(dirs, bad):
 
 @pytest.mark.parametrize("failure", [None, b"b" * 32, RuntimeError("private-control")])
 @pytest.mark.parametrize("operation", ["verify", "send"])
-def test_failed_recheck_permanently_revokes_session(dirs, operation, failure):
+def test_failed_recheck_permanently_revokes_session(dirs, operation, failure, no_writes):
     observe = Mock(side_effect=[RIGHTS, failure, RIGHTS, RIGHTS])
-    with AppSession(SCOPE, proof(), WAIT, *dirs, observe) as session:
+    with AppSession(SCOPE, proof(), WAIT, *dirs, observe, confirm_end=synthetic_end) as session:
         if operation == "verify":
             assert session.verify_native(proof(), SCOPE) is False
         else:
             with pytest.raises(PermissionError) as error:
-                session.send(PAYLOAD)
+                session.send(PAYLOAD, check=current_journal)
             assert "private-control" not in str(error.value)
         assert observe.call_count == 2
         assert session.verify_native(proof(), SCOPE) is False
         with pytest.raises(PermissionError):
-            session.send(PAYLOAD)
+            session.send(PAYLOAD, check=current_journal)
     assert_reaped(observe.call_args.args[0])
 
 
@@ -174,25 +192,25 @@ def test_failed_recheck_permanently_revokes_session(dirs, operation, failure):
     (replace(SCOPE, run="cd" * 16), proof()),
     (SCOPE, replace(proof(), grant=replace(SCOPE, repo_id=202))),
 ])
-def test_live_session_is_bound_to_original_evidence_and_scope(dirs, scope, evidence):
-    with AppSession(SCOPE, proof(), WAIT, *dirs, lambda *_: RIGHTS) as session:
+def test_live_session_is_bound_to_original_evidence_and_scope(dirs, scope, evidence, no_writes):
+    with AppSession(SCOPE, proof(), WAIT, *dirs, lambda *_: RIGHTS, confirm_end=synthetic_end) as session:
         assert session.verify_native(evidence, scope) is False
 
 
-def test_controller_pid_change_invalidates_session(dirs, monkeypatch):
-    with AppSession(SCOPE, proof(), WAIT, *dirs, lambda *_: RIGHTS) as session:
+def test_controller_pid_change_invalidates_session(dirs, monkeypatch, no_writes):
+    with AppSession(SCOPE, proof(), WAIT, *dirs, lambda *_: RIGHTS, confirm_end=synthetic_end) as session:
         other = os.getpid() + 1
         with monkeypatch.context() as patch:
             patch.setattr(os, "getpid", lambda: other)
             assert session.verify_native(proof(), SCOPE) is False
             with pytest.raises(PermissionError):
-                session.send(PAYLOAD)
+                session.send(PAYLOAD, check=current_journal)
 
 
 def test_exited_process_cannot_authorize_work(dirs):
     observe = Mock(return_value=RIGHTS)
-    with AppSession(SCOPE, proof(), WAIT, *dirs, observe) as session:
-        session.send(PAYLOAD)
+    with AppSession(SCOPE, proof(), WAIT, *dirs, observe, confirm_end=synthetic_end) as session:
+        session.send(PAYLOAD, check=current_journal)
         wait_for(lambda: not session.verify_native(proof(), SCOPE))
         assert session.verify_native(proof(), SCOPE) is False
     assert_reaped(observe.call_args.args[0])
@@ -201,14 +219,16 @@ def test_exited_process_cannot_authorize_work(dirs):
 @pytest.mark.parametrize("case", [
     "local", "service", "initialize", "wrong-profile", "grant", "unverified",
     "relative-program", "relative-work", "alias", "symlink", "exposed", "missing",
-    "nonempty-work", "nonempty-home",
+    "nonempty-work", "nonempty-home", "no-lock", "nonbool-lock",
 ])
-def test_rejected_before_spawn(dirs, case, monkeypatch):
+def test_rejected_before_spawn(dirs, case, monkeypatch, no_writes):
     work, home = dirs
     scope, evidence, command = SCOPE, proof(), WAIT
     if case in ("service", "initialize"):
         scope = replace(scope, **({"client": "service"} if case == "service" else {"action": case}))
         evidence = proof(scope, "service" if case == "service" else "codex")
+    elif case in ("no-lock", "nonbool-lock"):
+        evidence = replace(evidence, lock_held=False if case == "no-lock" else 1)
     elif case == "local":
         evidence = proof(recipient="local")
     elif case == "wrong-profile":
@@ -236,7 +256,7 @@ def test_rejected_before_spawn(dirs, case, monkeypatch):
     monkeypatch.setattr(subprocess, "Popen", spawn)
     observe = Mock(return_value=RIGHTS)
     with pytest.raises(PermissionError):
-        with AppSession(scope, evidence, command, work, home, observe):
+        with AppSession(scope, evidence, command, work, home, observe, confirm_end=synthetic_end):
             pytest.fail("invalid context")
     spawn.assert_not_called()
     observe.assert_not_called()
@@ -246,7 +266,7 @@ def test_rejected_before_spawn(dirs, case, monkeypatch):
 @pytest.mark.parametrize("operation", ["send", "verify"])
 def test_directory_replacement_revokes_live_session(dirs, index, operation, monkeypatch):
     directory = dirs[index]
-    with AppSession(SCOPE, proof(), WAIT, *dirs, lambda *_: RIGHTS) as session:
+    with AppSession(SCOPE, proof(), WAIT, *dirs, lambda *_: RIGHTS, confirm_end=synthetic_end) as session:
         assert session.verify_native(proof(), SCOPE) is True
         original = directory.rename(directory.with_name("original"))
         directory.mkdir(mode=0o700)
@@ -257,17 +277,17 @@ def test_directory_replacement_revokes_live_session(dirs, index, operation, monk
                 assert session.verify_native(proof(), SCOPE) is False
             else:
                 with pytest.raises(PermissionError):
-                    session.send(PAYLOAD)
+                    session.send(PAYLOAD, check=current_journal)
             directory.rmdir()
             original.rename(directory)
             assert session.verify_native(proof(), SCOPE) is False
             with pytest.raises(PermissionError):
-                session.send(PAYLOAD)
+                session.send(PAYLOAD, check=current_journal)
             write.assert_not_called()
 
 
 @pytest.mark.parametrize("operation", ["send", "verify"])
-def test_cleanup_failure_cannot_disclose_command_or_restore_access(dirs, operation, monkeypatch):
+def test_cleanup_failure_cannot_disclose_command_or_restore_access(dirs, operation, monkeypatch, no_writes):
     observe = Mock(side_effect=[RIGHTS, None, RIGHTS])
     real_wait = subprocess.Popen.wait
     reaped = []
@@ -281,18 +301,18 @@ def test_cleanup_failure_cannot_disclose_command_or_restore_access(dirs, operati
 
     completed = Mock()
     with pytest.raises(PermissionError) as aborted:
-        with AppSession(SCOPE, proof(), WAIT, *dirs, observe) as session:
+        with AppSession(SCOPE, proof(), WAIT, *dirs, observe, confirm_end=synthetic_end) as session:
             pid = observe.call_args.args[0]
             monkeypatch.setattr(subprocess.Popen, "wait", fail_after_wait)
             if operation == "verify":
                 assert session.verify_native(proof(), SCOPE) is False
             else:
                 with pytest.raises(PermissionError) as error:
-                    session.send(PAYLOAD)
+                    session.send(PAYLOAD, check=current_journal)
                 assert "private-control" not in "".join(traceback.format_exception(error.value))
             assert session.verify_native(proof(), SCOPE) is False
             with pytest.raises(PermissionError):
-                session.send(PAYLOAD)
+                session.send(PAYLOAD, check=current_journal)
             completed()
     completed.assert_called_once_with()
     assert "private-control" not in "".join(traceback.format_exception(aborted.value))
@@ -315,17 +335,176 @@ def test_atomic_pipe_limit_or_no_delivery(dirs, extra, monkeypatch):
     command = PYTHON + ("import sys, pathlib; pathlib.Path('received').write_bytes(sys.stdin.buffer.read())",)
     write = Mock(wraps=os.write)
     received = dirs[0] / "received"
-    with AppSession(SCOPE, proof(), command, *dirs, lambda *_: RIGHTS) as session:
+    with AppSession(SCOPE, proof(), command, *dirs, lambda *_: RIGHTS, confirm_end=synthetic_end) as session:
         with monkeypatch.context() as patch:
             patch.setattr(os, "write", write)
             if extra:
                 with pytest.raises(PermissionError):
-                    session.send(payload)
+                    session.send(payload, check=current_journal)
                 write.assert_not_called()
             else:
-                session.send(payload)
+                session.send(payload, check=current_journal)
                 write.assert_called_once()
                 assert bytes(write.call_args.args[1]) == payload
                 wait_for(lambda: received.exists() and received.read_bytes() == payload)
     if extra:
         assert not received.exists() or received.read_bytes() == b""
+
+
+@pytest.mark.parametrize("options", [{}, {"confirm_end": None}, {"confirm_end": True}])
+def test_end_verifier_is_mandatory_before_spawn(dirs, monkeypatch, options, no_writes):
+    spawn = Mock(side_effect=AssertionError("unexpected spawn"))
+    monkeypatch.setattr(subprocess, "Popen", spawn)
+    with pytest.raises(PermissionError if options else (TypeError, PermissionError)):
+        with AppSession(SCOPE, proof(), WAIT, *dirs, lambda *_: RIGHTS, **options):
+            pytest.fail("no trusted end verifier")
+    spawn.assert_not_called()
+
+
+@pytest.mark.parametrize("result", [None, False, 1, "true", RuntimeError("private-control")])
+def test_unconfirmed_end_is_reported_after_reaping(dirs, result):
+    observe = Mock(return_value=RIGHTS)
+    confirm = Mock(side_effect=[result])
+    with pytest.raises(PermissionError) as error:
+        with AppSession(SCOPE, proof(), WAIT, *dirs, observe, confirm_end=confirm):
+            confirm.assert_not_called()
+            pid = observe.call_args.args[0]
+    confirm.assert_called_once_with(pid, proof(), SCOPE)
+    assert_reaped(pid)
+    assert "private-control" not in "".join(traceback.format_exception(error.value))
+
+
+@pytest.mark.parametrize("result", [False, None, 1, "true", OSError("private-control")])
+def test_send_needs_positive_journal_check(dirs, result, no_writes):
+    check = Mock(side_effect=[result])
+    with AppSession(SCOPE, proof(), WAIT, *dirs, lambda *_: RIGHTS, confirm_end=synthetic_end) as session:
+        with pytest.raises(PermissionError) as error:
+            session.send(PAYLOAD, check=check)
+        check.assert_called_once_with()
+        assert "private-control" not in "".join(traceback.format_exception(error.value))
+
+
+@pytest.mark.parametrize("options", [{}, {"check": None}])
+def test_send_cannot_skip_journal(dirs, options, no_writes):
+    with AppSession(SCOPE, proof(), WAIT, *dirs, lambda *_: RIGHTS, confirm_end=synthetic_end) as session:
+        with pytest.raises(PermissionError if options else (TypeError, PermissionError)):
+            session.send(PAYLOAD, **options)
+
+
+@pytest.mark.parametrize("revoked", [False, True])
+def test_final_observation_after_check_precedes_any_write(dirs, monkeypatch, revoked):
+    events = []
+    original = os.write
+
+    def observe(*args):
+        events.append("observe")
+        return None if revoked and "check" in events else RIGHTS
+
+    def write(fd, data):
+        events.append("write")
+        return original(fd, data)
+
+    def check():
+        events.append("check")
+        return True
+
+    with AppSession(SCOPE, proof(), WAIT, *dirs, observe, confirm_end=synthetic_end) as session:
+        monkeypatch.setattr(os, "write", write)
+        if revoked:
+            with pytest.raises(PermissionError):
+                session.send(PAYLOAD, check=check)
+        else:
+            session.send(PAYLOAD, check=check)
+    assert events == ["observe", "observe", "check", "observe"] + ([] if revoked else ["write"])
+
+
+# The live child holds a kernel lock until exit, including if its parent exits first.
+WORKER = """
+import fcntl, os, time
+from pathlib import Path
+with open("alive", "w") as marker:
+    fcntl.flock(marker, fcntl.LOCK_EX)
+    path = Path("starting")
+    path.write_text(str(os.getpid()))
+    path.rename("running")
+    time.sleep(20)
+"""
+LEADER = """
+import subprocess, sys, time
+from pathlib import Path
+subprocess.Popen([sys.executable, "-I", "-S", "-c", sys.argv[1]],
+                 start_new_session=sys.argv[2] == "separate")
+if sys.argv[2] == "exited":
+    while not Path("exit").exists():
+        time.sleep(0.01)
+else:
+    time.sleep(20)
+"""
+
+
+def child_stopped(work):
+    with (work / "alive").open("rb") as marker:
+        try:
+            fcntl.flock(marker, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return False
+    return True
+
+
+@pytest.mark.parametrize("mode", ["normal", "revoked", "exited", "separate"])
+def test_end_covers_live_descendants_and_reports_unconfirmed_group(dirs, mode, no_writes):
+    work, _ = dirs
+    command = PYTHON + (LEADER, WORKER, mode)
+    observe = Mock(return_value=RIGHTS)
+    confirmations = []
+
+    def confirm(pid, evidence, scope):
+        assert_reaped(pid)
+        if mode != "separate":
+            wait_for(lambda: child_stopped(work))
+        confirmations.append((pid, evidence, scope, child_stopped(work)))
+        return confirmations[-1][-1]
+
+    def exercise():
+        with AppSession(SCOPE, proof(), command, *dirs, observe, confirm_end=confirm) as session:
+            wait_for((work / "running").exists)
+            leader = observe.call_args.args[0]
+            child = int((work / "running").read_text())
+            assert (os.getpgid(child) == os.getpgid(leader)) == (mode != "separate")
+            assert not child_stopped(work)
+            if mode == "exited":
+                (work / "exit").touch()
+                wait_for(lambda: not session.verify_native(proof(), SCOPE))
+            elif mode == "revoked":
+                observe.return_value = None
+                assert session.verify_native(proof(), SCOPE) is False
+
+    try:
+        if mode == "separate":
+            with pytest.raises(PermissionError) as error:
+                exercise()
+            assert str(work) not in str(error.value)
+        else:
+            exercise()
+        assert confirmations == [(observe.call_args.args[0], proof(), SCOPE, mode != "separate")]
+    finally:
+        if (work / "running").exists() and not child_stopped(work):
+            pid = int((work / "running").read_text())
+            try:
+                os.kill(pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            wait_for(lambda: child_stopped(work))
+
+
+def test_nested_send_from_journal_check_aborts_both_writes(dirs, no_writes):
+    with AppSession(SCOPE, proof(), WAIT, *dirs, lambda *_: RIGHTS, confirm_end=synthetic_end) as session:
+        def nested():
+            with pytest.raises(PermissionError):
+                session.send(b"nested", check=current_journal)
+            return True
+
+        check = Mock(side_effect=nested)
+        with pytest.raises(PermissionError):
+            session.send(PAYLOAD, check=check)
+        check.assert_called_once_with()

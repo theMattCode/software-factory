@@ -1,0 +1,190 @@
+"""Interne, einmalige App-Sitzung der vertrauenswürdigen lokalen Steuerung.
+
+Die Steuerung liefert einen festen Startbefehl und zwei frische private Verzeichnisse.
+observe muss für die überwachte PID Prozess, Sitzung, Auftrag, Konfiguration, Werkzeuge
+und effektive Rechte einschließlich Netzwerk unabhängig prüfen. Der Rückgabewert ist
+ein 32-Byte-Fingerabdruck aller bestätigten Eigenschaften, sonst None. App-Ausgaben
+sind kein Nachweis. Das Modul stellt weder native Isolation noch deren Abnahme bereit.
+"""
+
+import os
+import signal
+import subprocess
+from pathlib import Path
+from threading import Lock
+from typing import Callable
+
+from broker_access import Evidence, Scope, verify_access
+from broker_storage import identity, open_directory
+
+_DENIED = "App-Sitzung nicht bestätigt."
+
+
+def _directory(path: Path, *, fresh: bool = False) -> str:
+    fd = open_directory(path)
+    try:
+        result = identity(fd)
+        if fresh and os.listdir(fd):
+            raise PermissionError(_DENIED)
+        return result
+    finally:
+        os.close(fd)
+
+
+def _app_grant(evidence: Evidence, scope: Scope) -> bool:
+    # Vor dem Start nur den Auftrag prüfen. Erst die unabhängige Beobachtung
+    # des tatsächlich gestarteten Prozesses kann die Sitzung freigeben.
+    return (scope.action != "initialize" and evidence.recipient in ("codex", "claude")
+            and type(evidence.lock_held) is bool)
+
+
+def _exited(pid: int) -> bool:
+    # Den Prozess bis zum Beenden der Gruppe nicht abholen, damit die PID gebunden bleibt.
+    return os.waitid(os.P_PID, pid, os.WEXITED | os.WNOHANG | os.WNOWAIT) is not None
+
+
+def _check_monitor() -> None:
+    # Verfügbarkeit und Flags vor dem Start testen, ohne fremde Kinder abzuholen.
+    # Der eigene Prozess kann kein Kind seiner selbst sein.
+    try:
+        _exited(os.getpid())
+    except ChildProcessError:
+        return
+    raise PermissionError(_DENIED)
+
+
+class AppSession:
+    def __init__(self, scope: Scope, evidence: Evidence, command: tuple[str, ...],
+                 workdir: Path, home: Path, observe: Callable[[int, Evidence, Scope], bytes | None]):
+        self._scope = scope
+        self._evidence = evidence
+        self._command = command
+        self._workdir = workdir
+        self._home = home
+        self._observe = observe
+        self._owner = os.getpid()
+        self._mutex = Lock()
+        self._used = False
+        self._cleanup_failed = False
+        self._process: subprocess.Popen | None = None
+        self._rights: bytes | None = None
+
+    def _directories(self, *, fresh: bool = False) -> tuple[str, str]:
+        work = _directory(self._workdir, fresh=fresh)
+        home = _directory(self._home, fresh=fresh)
+        if work == home:
+            raise PermissionError(_DENIED)
+        return work, home
+
+    def __enter__(self) -> "AppSession":
+        if self._owner != os.getpid():
+            raise PermissionError(_DENIED)
+        with self._mutex:
+            if self._used:
+                raise PermissionError(_DENIED)
+            self._used = True
+            try:
+                verify_access(self._scope, self._evidence, _app_grant)
+                command = self._command
+                if (type(command) is not tuple or not command or not callable(self._observe)
+                        or any(type(arg) is not str or "\0" in arg for arg in command)
+                        or not os.path.isabs(command[0])):
+                    raise PermissionError(_DENIED)
+                self._ids = self._directories(fresh=True)
+                _check_monitor()
+                self._process = subprocess.Popen(
+                    command, cwd=self._workdir, shell=False, close_fds=True, start_new_session=True,
+                    stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                    env={"HOME": str(self._home), "PATH": "/usr/bin:/bin", "LC_ALL": "C"},
+                    bufsize=0, umask=0o077,
+                )
+                os.set_blocking(self._process.stdin.fileno(), False)
+                self._check(self._evidence, self._scope)
+                return self
+            except BaseException as exc:
+                self._stop()
+                if not isinstance(exc, Exception):
+                    raise
+                raise PermissionError(_DENIED) from None
+
+    def _check(self, evidence: Evidence, scope: Scope) -> None:
+        verify_access(scope, evidence, _app_grant)
+        process = self._process
+        if (process is None or evidence != self._evidence or scope != self._scope
+                or _exited(process.pid)):
+            raise PermissionError(_DENIED)
+        rights = self._observe(process.pid, evidence, scope)
+        if (type(rights) is not bytes or len(rights) != 32
+                or (self._rights is not None and rights != self._rights)
+                or self._ids != self._directories() or _exited(process.pid)):
+            raise PermissionError(_DENIED)
+        self._rights = rights
+
+    def verify_native(self, evidence: Evidence, scope: Scope) -> bool:
+        """Broker-Callback. Eine gescheiterte Prüfung entzieht die Freigabe endgültig."""
+        if self._owner != os.getpid():
+            return False
+        with self._mutex:
+            try:
+                self._check(evidence, scope)
+                return True
+            except Exception:
+                self._stop()
+                return False
+
+    def send(self, payload: bytes) -> None:
+        """Einmalig bereits minimierte Bytes bis PC_PIPE_BUF atomar an stdin übergeben."""
+        if self._owner != os.getpid():
+            raise PermissionError(_DENIED)
+        with self._mutex:
+            try:
+                if type(payload) is not bytes or self._process is None:
+                    raise PermissionError(_DENIED)
+                stream = self._process.stdin
+                fd = stream.fileno()
+                if len(payload) > os.fpathconf(fd, "PC_PIPE_BUF"):
+                    raise PermissionError(_DENIED)
+                self._check(self._evidence, self._scope)
+                if os.write(fd, payload) != len(payload):
+                    raise PermissionError(_DENIED)
+                stream.close()
+            except Exception:
+                self._stop()
+                raise PermissionError(_DENIED) from None
+
+    def _stop(self) -> None:
+        process, self._process = self._process, None
+        self._rights = None
+        if process is None:
+            return
+        try:
+            self._terminate(process)
+        except Exception:
+            # verify_native muss auch bei einem Aufräumfehler False liefern.
+            self._cleanup_failed = True
+
+    @staticmethod
+    def _terminate(process: subprocess.Popen) -> None:
+        try:
+            # Auch nach Ende des Gruppenleiters können noch Kindprozesse leben.
+            _exited(process.pid)
+            os.killpg(process.pid, signal.SIGKILL)
+        except (ProcessLookupError, ChildProcessError):
+            pass
+        except PermissionError:
+            # macOS meldet für eine Gruppe mit nur einem Zombie auch EPERM.
+            if not _exited(process.pid):
+                raise
+        finally:
+            try:
+                process.stdin.close()
+            finally:
+                process.wait(timeout=2)
+
+    def __exit__(self, exc_type, exc, tb) -> None:
+        if self._owner != os.getpid():
+            raise PermissionError(_DENIED)
+        with self._mutex:
+            self._stop()
+            if self._cleanup_failed:
+                raise PermissionError(_DENIED)

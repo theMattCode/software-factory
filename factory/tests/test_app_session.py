@@ -1,0 +1,331 @@
+"""T-01/T-08: synthetic subprocesses, not a native authorization or app acceptance."""
+from dataclasses import replace
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import time
+import traceback
+from unittest.mock import Mock, call
+
+import pytest
+
+from app_session import AppSession
+from broker_access import Evidence, Scope, execute
+
+
+SCOPE = Scope("cli", "update", "github.com", 101, "ab" * 16, profile="itdesign")
+RIGHTS = b"a" * 32
+PAYLOAD = "Auftrag für den Parser\n".encode() + b"\x00"
+PYTHON = (sys.executable, "-I", "-S", "-B", "-c")
+WAIT = PYTHON + ("import sys; sys.stdin.buffer.read()",)
+
+
+def proof(scope=SCOPE, recipient="codex"):
+    return Evidence(scope.client, broker_verified=True, isolated=True, lock_held=True,
+                    grant=scope, recipient=recipient, session="session-1")
+
+
+@pytest.fixture
+def dirs(tmp_path):
+    work, home = (tmp_path.resolve() / name for name in ("work", "home"))
+    for directory in (work, home):
+        directory.mkdir(mode=0o700)
+    return work, home
+
+
+def wait_for(predicate):
+    deadline = time.monotonic() + 5
+    while not predicate():
+        assert time.monotonic() < deadline, "synthetic app did not reach checkpoint"
+        time.sleep(0.01)
+
+
+def assert_reaped(pid):
+    with pytest.raises(ProcessLookupError):
+        os.kill(pid, 0)
+
+
+# The grandchild deliberately requests inheritance of every available descriptor.
+REPORT = """
+import json, os, sys
+fds = []
+for number in map(int, sys.argv[1:3]):
+    try:
+        info = os.fstat(number)
+    except OSError:
+        continue
+    fds.append([info.st_dev, info.st_ino])
+report = dict(pid=os.getpid(), parent=os.getppid(), env=dict(os.environ),
+              args=sys.argv[1:], fds=fds, cwd=os.getcwd())
+"""
+APP = REPORT + """
+import subprocess
+from pathlib import Path
+report["input"] = sys.stdin.buffer.read().hex()
+child = subprocess.check_output([sys.executable, "-I", "-S", "-B", "-c", sys.argv[3],
+                                 *sys.argv[1:]], close_fds=False)
+report["child"] = json.loads(child)
+print("untrusted-output", flush=True)
+print("untrusted-error", file=sys.stderr, flush=True)
+Path("tmp").write_text(json.dumps(report))
+Path("tmp").rename("ready")
+sys.stdin.buffer.read()
+import time
+time.sleep(30)
+"""
+
+
+@pytest.mark.parametrize("recipient,profile", [("codex", "itdesign"), ("claude", "themattcode")])
+def test_private_channels_exact_payload_and_no_inherited_authority(
+        dirs, tmp_path, monkeypatch, capfd, recipient, profile):
+    work, home = dirs
+    scope = replace(SCOPE, profile=profile)
+    evidence = proof(scope, recipient)
+    observe = Mock(return_value=RIGHTS)
+    monkeypatch.setenv("SYNTHETIC_TOKEN", "private-control")
+    spawn = Mock(wraps=subprocess.Popen)
+    monkeypatch.setattr(subprocess, "Popen", spawn)
+    with (tmp_path / "record").open("w+b") as record, (tmp_path / "journal").open("w+b") as journal:
+        protected = []
+        for stream in (record, journal):
+            stream.write(b"private-control")
+            stream.flush()
+            stream.seek(0)
+            os.set_inheritable(stream.fileno(), True)
+            info = os.fstat(stream.fileno())
+            protected.append([info.st_dev, info.st_ino])
+        args = (str(record.fileno()), str(journal.fileno()), REPORT + "print(json.dumps(report))",
+                "literal $(touch unexpected)")
+        session = AppSession(scope, evidence, PYTHON + (APP, *args), work, home, observe)
+        assert session.verify_native(evidence, scope) is False
+        with pytest.raises(PermissionError):
+            session.send(PAYLOAD)
+        with session:
+            pid = observe.call_args.args[0]
+            assert pid > 0 and pid != os.getpid()
+            observe.assert_called_once_with(pid, evidence, scope)
+            execute(scope, evidence, lambda: True, lambda _: session.send(PAYLOAD),
+                    verify_native=session.verify_native)
+            assert observe.call_args_list == [call(pid, evidence, scope)] * 4
+            wait_for((work / "ready").exists)
+            with pytest.raises(PermissionError):
+                session.send(b"again")
+        assert_reaped(pid)
+        assert session.verify_native(evidence, scope) is False
+        with pytest.raises(PermissionError):
+            session.send(PAYLOAD)
+        with pytest.raises(PermissionError):
+            with session:
+                pytest.fail("session reused")
+        assert record.read() == journal.read() == b"private-control"
+
+    spawn.assert_called_once()
+    options = spawn.call_args.kwargs
+    assert not options.get("shell", False)
+    assert set(options["env"]) == {"HOME", "PATH", "LC_ALL"}
+    data = json.loads((work / "ready").read_text())
+    assert data["pid"] == pid and data["parent"] == os.getpid()
+    assert data["child"]["parent"] == pid
+    assert bytes.fromhex(data["input"]) == PAYLOAD
+    for report in (data, data["child"]):
+        assert report["args"] == list(args) and report["cwd"] == str(work)
+        # macOS adds this variable during interpreter startup, after exec.
+        assert set(report["env"]) - {"__CF_USER_TEXT_ENCODING"} == {"HOME", "PATH", "LC_ALL"}
+        assert report["env"]["HOME"] == str(home)
+        assert all(pair not in protected for pair in report["fds"])
+    assert "private-control" not in json.dumps(data)
+    assert not (work / "unexpected").exists()
+    assert capfd.readouterr() == ("", "")
+
+
+@pytest.mark.parametrize("bad", [None, True, "a" * 32, b"a" * 31, b"a" * 33,
+                                 bytearray(RIGHTS), OSError("private-control")])
+def test_invalid_initial_observation_reaps_process(dirs, bad):
+    observe = Mock(side_effect=[bad])
+    with pytest.raises(PermissionError) as error:
+        with AppSession(SCOPE, proof(), WAIT, *dirs, observe):
+            pytest.fail("invalid native observation accepted")
+    assert "private-control" not in str(error.value)
+    assert_reaped(observe.call_args.args[0])
+
+
+@pytest.mark.parametrize("failure", [None, b"b" * 32, RuntimeError("private-control")])
+@pytest.mark.parametrize("operation", ["verify", "send"])
+def test_failed_recheck_permanently_revokes_session(dirs, operation, failure):
+    observe = Mock(side_effect=[RIGHTS, failure, RIGHTS, RIGHTS])
+    with AppSession(SCOPE, proof(), WAIT, *dirs, observe) as session:
+        if operation == "verify":
+            assert session.verify_native(proof(), SCOPE) is False
+        else:
+            with pytest.raises(PermissionError) as error:
+                session.send(PAYLOAD)
+            assert "private-control" not in str(error.value)
+        assert observe.call_count == 2
+        assert session.verify_native(proof(), SCOPE) is False
+        with pytest.raises(PermissionError):
+            session.send(PAYLOAD)
+    assert_reaped(observe.call_args.args[0])
+
+
+@pytest.mark.parametrize("scope,evidence", [
+    (SCOPE, replace(proof(), session="other")),
+    (replace(SCOPE, run="cd" * 16), proof()),
+    (SCOPE, replace(proof(), grant=replace(SCOPE, repo_id=202))),
+])
+def test_live_session_is_bound_to_original_evidence_and_scope(dirs, scope, evidence):
+    with AppSession(SCOPE, proof(), WAIT, *dirs, lambda *_: RIGHTS) as session:
+        assert session.verify_native(evidence, scope) is False
+
+
+def test_controller_pid_change_invalidates_session(dirs, monkeypatch):
+    with AppSession(SCOPE, proof(), WAIT, *dirs, lambda *_: RIGHTS) as session:
+        other = os.getpid() + 1
+        with monkeypatch.context() as patch:
+            patch.setattr(os, "getpid", lambda: other)
+            assert session.verify_native(proof(), SCOPE) is False
+            with pytest.raises(PermissionError):
+                session.send(PAYLOAD)
+
+
+def test_exited_process_cannot_authorize_work(dirs):
+    observe = Mock(return_value=RIGHTS)
+    with AppSession(SCOPE, proof(), WAIT, *dirs, observe) as session:
+        session.send(PAYLOAD)
+        wait_for(lambda: not session.verify_native(proof(), SCOPE))
+        assert session.verify_native(proof(), SCOPE) is False
+    assert_reaped(observe.call_args.args[0])
+
+
+@pytest.mark.parametrize("case", [
+    "local", "service", "initialize", "wrong-profile", "grant", "unverified",
+    "relative-program", "relative-work", "alias", "symlink", "exposed", "missing",
+    "nonempty-work", "nonempty-home",
+])
+def test_rejected_before_spawn(dirs, case, monkeypatch):
+    work, home = dirs
+    scope, evidence, command = SCOPE, proof(), WAIT
+    if case in ("service", "initialize"):
+        scope = replace(scope, **({"client": "service"} if case == "service" else {"action": case}))
+        evidence = proof(scope, "service" if case == "service" else "codex")
+    elif case == "local":
+        evidence = proof(recipient="local")
+    elif case == "wrong-profile":
+        evidence = proof(recipient="claude")
+    elif case == "grant":
+        evidence = replace(evidence, grant=replace(scope, repo_id=202))
+    elif case == "unverified":
+        evidence = replace(evidence, isolated=False)
+    elif case == "relative-program":
+        command = ("python3", *WAIT[1:])
+    elif case == "relative-work":
+        work = Path("work")
+    elif case == "alias":
+        home = work
+    elif case == "symlink":
+        home.symlink_to(home.rename(home.with_name("real")))
+    elif case == "exposed":
+        work.chmod(0o750)
+    elif case == "missing":
+        home.rmdir()
+    elif case in ("nonempty-work", "nonempty-home"):
+        directory = work if case == "nonempty-work" else home
+        (directory / ".existing").write_bytes(b"private-control")
+    spawn = Mock(side_effect=AssertionError("unauthorized process"))
+    monkeypatch.setattr(subprocess, "Popen", spawn)
+    observe = Mock(return_value=RIGHTS)
+    with pytest.raises(PermissionError):
+        with AppSession(scope, evidence, command, work, home, observe):
+            pytest.fail("invalid context")
+    spawn.assert_not_called()
+    observe.assert_not_called()
+
+
+@pytest.mark.parametrize("index", [0, 1], ids=["work", "home"])
+@pytest.mark.parametrize("operation", ["send", "verify"])
+def test_directory_replacement_revokes_live_session(dirs, index, operation, monkeypatch):
+    directory = dirs[index]
+    with AppSession(SCOPE, proof(), WAIT, *dirs, lambda *_: RIGHTS) as session:
+        assert session.verify_native(proof(), SCOPE) is True
+        original = directory.rename(directory.with_name("original"))
+        directory.mkdir(mode=0o700)
+        with monkeypatch.context() as patch:
+            write = Mock(wraps=os.write)
+            patch.setattr(os, "write", write)
+            if operation == "verify":
+                assert session.verify_native(proof(), SCOPE) is False
+            else:
+                with pytest.raises(PermissionError):
+                    session.send(PAYLOAD)
+            directory.rmdir()
+            original.rename(directory)
+            assert session.verify_native(proof(), SCOPE) is False
+            with pytest.raises(PermissionError):
+                session.send(PAYLOAD)
+            write.assert_not_called()
+
+
+@pytest.mark.parametrize("operation", ["send", "verify"])
+def test_cleanup_failure_cannot_disclose_command_or_restore_access(dirs, operation, monkeypatch):
+    observe = Mock(side_effect=[RIGHTS, None, RIGHTS])
+    real_wait = subprocess.Popen.wait
+    reaped = []
+
+    def fail_after_wait(process, *args, **kwargs):
+        status = real_wait(process, *args, **kwargs)
+        if not reaped:
+            reaped.append(process.pid)
+            raise subprocess.TimeoutExpired("private-control", 1)
+        return status
+
+    completed = Mock()
+    with pytest.raises(PermissionError) as aborted:
+        with AppSession(SCOPE, proof(), WAIT, *dirs, observe) as session:
+            pid = observe.call_args.args[0]
+            monkeypatch.setattr(subprocess.Popen, "wait", fail_after_wait)
+            if operation == "verify":
+                assert session.verify_native(proof(), SCOPE) is False
+            else:
+                with pytest.raises(PermissionError) as error:
+                    session.send(PAYLOAD)
+                assert "private-control" not in "".join(traceback.format_exception(error.value))
+            assert session.verify_native(proof(), SCOPE) is False
+            with pytest.raises(PermissionError):
+                session.send(PAYLOAD)
+            completed()
+    completed.assert_called_once_with()
+    assert "private-control" not in "".join(traceback.format_exception(aborted.value))
+    assert reaped == [pid]
+    assert_reaped(pid)
+
+
+def pipe_limit():
+    read_fd, write_fd = os.pipe()
+    try:
+        return os.fpathconf(write_fd, "PC_PIPE_BUF")
+    finally:
+        os.close(read_fd)
+        os.close(write_fd)
+
+
+@pytest.mark.parametrize("extra", [0, 1])
+def test_atomic_pipe_limit_or_no_delivery(dirs, extra, monkeypatch):
+    payload = b"q" * (pipe_limit() + extra)
+    command = PYTHON + ("import sys, pathlib; pathlib.Path('received').write_bytes(sys.stdin.buffer.read())",)
+    write = Mock(wraps=os.write)
+    received = dirs[0] / "received"
+    with AppSession(SCOPE, proof(), command, *dirs, lambda *_: RIGHTS) as session:
+        with monkeypatch.context() as patch:
+            patch.setattr(os, "write", write)
+            if extra:
+                with pytest.raises(PermissionError):
+                    session.send(payload)
+                write.assert_not_called()
+            else:
+                session.send(payload)
+                write.assert_called_once()
+                assert bytes(write.call_args.args[1]) == payload
+                wait_for(lambda: received.exists() and received.read_bytes() == payload)
+    if extra:
+        assert not received.exists() or received.read_bytes() == b""

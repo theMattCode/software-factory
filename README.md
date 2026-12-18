@@ -23,16 +23,22 @@ Sandbox, ein zusätzlicher Dienstnutzer und eine VM entfallen.
 
 `make test` prüft die internen Bausteine mit synthetischen Daten.
 Unter macOS lässt sich mit installierter Codex CLI zusätzlich die
-Dateitrennung der nativen Sandbox für Shell und Kindprozess testen.
+Dateitrennung und die Netzsperre der nativen Sandbox für Shell und Kindprozess testen.
 
 ```bash
 python3 -B factory/tests/native_codex_probe.py
 ```
 
 Der Test verwendet ein temporäres Berechtigungsprofil und Testdateien.
-Er ändert keine App-Einstellungen und gibt keinen produktiven Zugriff frei.
+Er prüft den Lesezugriff auch über Git ohne Filter oder Schreibzugriffe.
+Dafür benötigt er Git aus den Apple Command Line Tools unter
+`/Library/Developer/CommandLineTools/usr/bin/git`.
+Ein Perl-Client prüft die Netzsperre ohne Freigabe ausschließlich gegen
+einen lokalen Listener auf `127.0.0.1`. Vor und nach dem Test prüft derselbe
+Client außerhalb der Sandbox die Erreichbarkeit. Der Test ändert keine
+App-Einstellungen und gibt keinen produktiven Zugriff frei.
 Die [Abnahme pro App](docs/plan/4-tests.md) erfordert zusätzlich den
-Nachweis für die tatsächliche Sitzung, alle Werkzeuge und das Netzwerk.
+Nachweis für die tatsächliche Sitzung, alle Werkzeuge und gezielte Netzfreigaben.
 
 ## Bestehendes Template für die Factory selbst
 

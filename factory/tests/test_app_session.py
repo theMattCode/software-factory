@@ -19,6 +19,7 @@ from broker_access import Evidence, Scope, execute
 
 SCOPE = Scope("cli", "update", "github.com", 101, "ab" * 16, profile="itdesign")
 RIGHTS = b"a" * 32
+UNCLEAR_END = "Ende der App-Sitzung nicht bestätigt."
 PAYLOAD = "Auftrag für den Parser\n".encode() + b"\x00"
 PYTHON = (sys.executable, "-I", "-S", "-B", "-c")
 WAIT = PYTHON + ("import sys; sys.stdin.buffer.read()",)
@@ -315,6 +316,7 @@ def test_cleanup_failure_cannot_disclose_command_or_restore_access(dirs, operati
                 session.send(PAYLOAD, check=current_journal)
             completed()
     completed.assert_called_once_with()
+    assert str(aborted.value) == UNCLEAR_END
     assert "private-control" not in "".join(traceback.format_exception(aborted.value))
     assert reaped == [pid]
     assert_reaped(pid)
@@ -371,7 +373,43 @@ def test_unconfirmed_end_is_reported_after_reaping(dirs, result):
             pid = observe.call_args.args[0]
     confirm.assert_called_once_with(pid, proof(), SCOPE)
     assert_reaped(pid)
+    assert str(error.value) == UNCLEAR_END
     assert "private-control" not in "".join(traceback.format_exception(error.value))
+
+
+@pytest.mark.parametrize("stage", ["wait", "confirm_end"])
+def test_handled_interrupt_during_revocation_still_reports_unclear_end(
+        dirs, monkeypatch, no_writes, stage):
+    observe = Mock(side_effect=[RIGHTS, None])
+    real_wait = subprocess.Popen.wait
+    interrupted = []
+
+    def interrupt_wait(process, *args, **kwargs):
+        status = real_wait(process, *args, **kwargs)
+        if not interrupted:
+            interrupted.append(process.pid)
+            raise KeyboardInterrupt
+        return status
+
+    def confirm(pid, evidence, scope):
+        assert_reaped(pid)
+        if stage == "confirm_end":
+            interrupted.append(pid)
+            raise KeyboardInterrupt
+        return True
+
+    handled = False
+    with pytest.raises(PermissionError) as error:
+        with AppSession(SCOPE, proof(), WAIT, *dirs, observe, confirm_end=confirm) as session:
+            pid = observe.call_args.args[0]
+            if stage == "wait":
+                monkeypatch.setattr(subprocess.Popen, "wait", interrupt_wait)
+            with pytest.raises(KeyboardInterrupt):
+                session.verify_native(proof(), SCOPE)
+            handled = True
+    assert handled and interrupted == [pid]
+    assert_reaped(pid)
+    assert str(error.value) == UNCLEAR_END
 
 
 @pytest.mark.parametrize("result", [False, None, 1, "true", OSError("private-control")])
@@ -483,6 +521,7 @@ def test_end_covers_live_descendants_and_reports_unconfirmed_group(dirs, mode, n
         if mode == "separate":
             with pytest.raises(PermissionError) as error:
                 exercise()
+            assert str(error.value) == UNCLEAR_END
             assert str(work) not in str(error.value)
         else:
             exercise()

@@ -176,20 +176,26 @@ class AppSession:
                 raise PermissionError(_DENIED) from None
 
     def _stop(self) -> None:
-        process, self._process = self._process, None
-        self._rights = None
+        process = self._process
         if process is None:
             return
+        # Auch eine abgefangene Unterbrechung darf beim späteren Kontextende
+        # nicht wie eine erfolgreiche Bereinigung aussehen.
+        self._cleanup_failed = True
+        self._process = None
+        self._rights = None
         try:
             self._terminate(process)
         except Exception:
-            # verify_native muss auch bei einem Aufräumfehler False liefern.
-            self._cleanup_failed = True
+            terminated = False
+        else:
+            terminated = True
         try:
-            if self._confirm_end(process.pid, self._evidence, self._scope) is not True:
-                self._cleanup_failed = True
+            confirmed = self._confirm_end(process.pid, self._evidence, self._scope)
         except Exception:
-            self._cleanup_failed = True
+            return
+        if terminated and confirmed is True:
+            self._cleanup_failed = False
 
     @staticmethod
     def _terminate(process: subprocess.Popen) -> None:

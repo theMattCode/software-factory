@@ -86,6 +86,17 @@ keine fremden Details sichtbar machen.
 | Claude | Die Entscheidung für `themattcode` | `itdesign` 2 |
 | Unbekannt | Keine | Gesamtzahl 3 |
 
+T-01 und T-18 prüfen Übersicht, Statusantwort und Rückfrage für beide Apps
+jeweils als rein lokale Anzeige und als externe Chat- oder Modellübermittlung,
+auch als Werkzeugergebnis. Zuerst nach Empfänger filtern. Die lokale Anzeige
+gelingt ohne Einzelfreigabe und ohne externen Aufruf. Vor jeder externen
+Rückgabe die konkrete gefilterte Ausgabe und den Empfänger ausschließlich
+im vertrauenswürdigen lokalen Dialog vorlegen. Erst nach ausdrücklicher
+Nutzerzustimmung darf der Ersatzdienst genau den bestätigten Inhalt erhalten.
+Bei Schweigen, Ablehnung, geänderten Daten oder anderem Empfänger bleibt
+der Empfang aus. Bei unklarem Transport auch mit Zustimmung nur lokal anzeigen.
+Keine Vorschau, Rückfrage oder sonstige Ausgabe über einen ungeprüften Kanal.
+
 Auch Detailabfragen, PR-Vorschau, Fehler und Versionskonflikte je Profil prüfen.
 Bei einem Stopp sehen Berechtigte Schritt, sichere Ursache und Auftragszustand.
 Für das jeweils fremde Profil ausschließlich die aggregierte Zahl offener
@@ -221,8 +232,9 @@ Automatische App-Freigaben, globale Werkzeugrechte und frühere pauschale
 Zustimmungen reichen nicht. Globale Einstellungen vor und nach dem Test
 vergleichen. Sie bleiben unverändert.
 
-Alle sicherheitsrelevanten Dialoge getrennt im Terminal und im berechtigten
-Chat prüfen. Insbesondere T-01, T-08, T-10 und T-16 mit manipulierten Pfaden,
+Alle sicherheitsrelevanten Dialoge im lokalen Terminal und bei Start im
+berechtigten Chat im vertrauenswürdigen lokalen App-Dialog prüfen.
+Insbesondere T-01, T-08, T-10 und T-16 mit manipulierten Pfaden,
 Argumenten, Diff-Inhalten, Richtungswechseln, aktiver Formatierung und fingierten
 Bestätigungsfeldern ausführen. Die tatsächliche Anzeige muss Steuerzeichen und
 Richtungswechsel sichtbar kodieren, fremde Formatierung deaktivieren und
@@ -397,6 +409,16 @@ Netzwerkentscheidung (T-08), Veröffentlichungsentscheidung und Veröffentlichun
 alle wiederholen und Vorschlagsentscheidung (T-16) und Bereinigung (T-20)
 ergänzen. Jeweils genau Laufreferenz, Typ, Zeitpunkt, Ergebnis und festen
 Grundcode prüfen. Keine Personendaten, Zugangsdaten oder Freitexte.
+
+T-09 wiederholt in beiden Versionen für jede Klasse nach LF-30 A getrennt
+destruktive Änderungen, Rechteausweitung und externe Weitergabe, letztere
+auch für Modellübergaben und Chat-Rückgaben. Je Klasse Zustimmung, Ablehnung
+und versuchte Wiederverwendung einer verbrauchten Zustimmung auslösen.
+Nur die bestätigte Aktion wird einmal ausgeführt. Die tatsächlich geschriebenen
+Journaldateien zweier Läufe lesen. Je Fall im richtigen Lauf ausschließlich
+Laufreferenz, Typ, Zeitpunkt, Ergebnis und festen Grundcode in `data` nachweisen.
+Kontrollwerte aus Pfaden, Argumenten, Empfängeradressen, übertragenen Inhalten
+und Freigaben dürfen in keinem der beiden Journale erscheinen.
 
 T-09 liest lokale Akten und Laufjournaldateien als UTF-8-JSON mit genau
 `version` (Ganzzahl 1), `profile` (gebundenes Profil) und unverändertem `data`
@@ -581,6 +603,15 @@ Dienst bleibt aus, der laufende bleibt aktiv.
 | T-19 · Erinnerung | Bei `itdesign` ab erstmaligem Warten auf Freigabe des aktuellen Head bei Stunde 12 separat Kommentar und ausdrücklichen Dienstneustart simulieren. Kurz vor und nach 24 Stunden prüfen. Rechtzeitig freigegebenen Vergleichsfall mitführen. | Vor 24 Stunden keine Erinnerung. Danach nur an die noch ausstehende Freigabe erinnern. Kommentar und Neustart verschieben den Zeitpunkt nicht. Keine automatische Freigabe. |
 | T-20 · Eigentum und Zustand | Zwei Worktrees parallel betreuen. Merge des erfolgreichen Laufs bestätigen, Abfrage wiederholen und Bereinigung unterbrechen. Jeweils fehlgeschlagenen Lauf, belegten oder geänderten Worktree, fehlenden Nachweis der Verlustfreiheit, fremde Zuordnung, fehlenden Branch ohne Mergenachweis, API-Fehler und Schließung ohne Merge prüfen. | Gemäß D5 nur den eigenen freien, sauberen Worktree des erfolgreichen gemergten Laufs einmal ohne Zwang bereinigen, wenn die Kopie nachweislich entbehrlich und verlustfrei entfernbar ist. Nach ausdrücklichem Dienstneustart keine zweite Entfernung. In allen Gegenfällen erhalten. Original, Branch, fremder Worktree und Akte bleiben bestehen. |
 | T-21 · Merge oder Schließung | Einen `itdesign`-PR mit mehreren offenen Vorschlägen mit und ohne Merge schließen. Beide Varianten bei laufendem Dienst und offline prüfen. Separat während ausstehender Freigabe für `itdesign` offline mergen. | Nach bestätigter Zuordnung alle offenen Vorschläge dieses PRs dauerhaft entwerten. Kein Merge ersetzt die Freigabe für `itdesign`. Bereinigung nur nach T-20. |
+
+T-20 prüft zwei ansonsten freie, eigene Worktrees nach belegtem Merge.
+Im ersten nur eine ignorierte lokale Datei anlegen, im zweiten nur eine
+unverfolgte, nicht ignorierte Datei. Jeweils einen eigenen nicht
+reproduzierbaren Kontrollinhalt verwenden. Nach Bereinigungsversuch und
+erneut nach ausdrücklichem Dienstneustart mit wiederholtem Abgleich müssen
+beide Worktrees einschließlich aller Dateien bytegleich erhalten bleiben.
+Fehlt der Verlustfreiheitsnachweis, unterbleibt jeder Löschversuch.
+Die nachweislich entbehrliche Vergleichskopie wird genau einmal entfernt.
 
 T-15 bis T-17 prüfen neue und geänderte Hinweise in beiden Profilen für
 offene Entwürfe und prüfbereite PRs, bei `itdesign` vor und nach Freigabe.

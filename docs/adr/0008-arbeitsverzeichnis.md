@@ -16,7 +16,9 @@ flowchart TD
   merged -->|Nein oder unbekannt| keep
   merged -->|Ja| safe{Eigener Worktree, unbenutzt und ohne lokale Änderungen?}
   safe -->|Nein oder unklar| keep
-  safe -->|Ja| remove[Nur diesen Worktree entfernen]
+  safe -->|Ja| loss{Verlustfreiheit auch für ignorierte und unverfolgte Daten belegt?}
+  loss -->|Nein oder unklar| keep
+  loss -->|Ja| remove[Nur diesen Worktree entfernen]
 ```
 
 Am 16.12.2026 vom Auftraggeber entschieden. Siehe [LF-7 bis LF-9](../plan/offene-fragen.yaml).
@@ -53,7 +55,11 @@ dafür nicht aus. Bei fehlgeschlagenen Aufträgen bleibt der Worktree erhalten.
 
 Die Bereinigung betrifft ausschließlich den von der Factory für diesen Auftrag
 angelegten Worktree. Bei unklarer Zuordnung, laufender Nutzung oder lokalen
-Änderungen bleibt er erhalten. Die Factory erzwingt keine Entfernung.
+Änderungen bleibt er erhalten. Zusätzlich unmittelbar vor dem Entfernen
+die Verlustfreiheit auch für ignorierte und unverfolgte Dateien prüfen.
+Ein sauberer Git-Status genügt nicht. Bei fehlendem Nachweis oder lokalen
+Daten mit möglichem Verlust bleibt der Worktree auch nach Neustart erhalten.
+Die Factory erzwingt keine Entfernung.
 Der ursprüngliche Checkout, der Branch und die lokalen Prüfunterlagen bleiben
 von der Bereinigung unberührt.
 

@@ -159,8 +159,11 @@ Die folgenden Anforderungen präzisieren die Abnahme.
   inkompatibler Version ohne Seiteneffekt stoppen. Innerhalb einer Hauptversion
   nur optionale Felder ergänzen. Unbekannte Zustände erlauben keine Aktion.
   Fehler zeigen Schritt, sichere Ursache und Auftragsstatus im erlaubten Kontext.
-- **LF-14 und LF-21** · Rückgaben an Chats sind eigene Datenübermittlungen,
-  auch bei Statusabfragen. Der lokale Vermittler prüft Empfänger und Felder pro
+- **LF-14, LF-21 und LF-30** · Die lokale Anzeige einer gefilterten Sicht
+  braucht keine zusätzliche Zustimmung. Bei externer Übermittlung von
+  Chat-Antworten einschließlich Werkzeugergebnissen vorab Empfänger und
+  Inhalt rein lokal bestätigen lassen. Bei unklarem Transport keine
+  Chat-Ausgabe, auch bei Statusabfragen. Der lokale Vermittler prüft Empfänger und Felder pro
   Projekt vor Ausgabe. Die Ausfallregel unten hat Vorrang vor allen
   profilabhängigen Ausgaben. Die vollständige Übersicht bleibt lokal.
   Bei Dateioperationen über die Factory gilt dieselbe Filterung.

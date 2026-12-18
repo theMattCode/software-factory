@@ -9,6 +9,14 @@ flowchart TD
   filter -->|Codex| codex[itdesign · Details und Anzahl für themattcode]
   filter -->|Claude| claude[themattcode · Details und Anzahl für itdesign]
   filter -->|Unklar| count[Nur Gesamtzahl offener Entscheidungen]
+  codex --> transport{Rein lokale Anzeige?}
+  claude --> transport
+  count --> transport
+  transport -->|Ja| view[Gefiltert anzeigen]
+  transport -->|Nein| consent{Externer Empfänger bekannt und Übermittlung bestätigt?}
+  transport -->|Unklar| stop[Keine Chat-Ausgabe]
+  consent -->|Nein| stop
+  consent -->|Ja| send[Nur bestätigten Inhalt senden]
 ```
 
 Am 17.12.2026 vom Auftraggeber entschieden. Siehe [LF-21](../plan/offene-fragen.yaml).
@@ -20,7 +28,14 @@ und prüft vor jeder Ausgabe, wer sie erhält. Die lokale CLI zeigt dem
 interaktiven Nutzer die vollständige Übersicht. Codex erhält Details aus
 dem Profil `itdesign`, Claude aus `themattcode`. Vom jeweils anderen Profil erscheint
 ausschließlich die Anzahl offener Entscheidungen über alle Projekte hinweg.
-Eine Einzelfreigabe im Chat ist nicht vorgesehen.
+Diese Tabelle begrenzt den Inhalt vor jedem Transport. Kein Dialog darf
+sie erweitern. Ein rein lokales Anzeigen der gefilterten Sicht erfordert
+keine zusätzliche Zustimmung. Vor der Weitergabe an einen externen Chat-
+oder Modelldienst gilt [LF-30 A](0021-aktionsfreigaben.md), einschließlich
+Zahlen, Status, Rückfragen, Vorschauen und Werkzeugergebnissen.
+Die Vorschau zur Freigabe bleibt lokal. Bei unklarem Transport keine
+Ausgabe an den Chat, auch keine Zahl. Die lokale CLI bleibt verfügbar,
+soweit die Verfügbarkeitsprüfung erfolgreich ist.
 
 Diese Sichten setzen einen erreichbaren, authentischen Vermittler mit
 verlässlichem aktuellem Stand voraus. Bei [Ausfall](0019-vermittler.md)

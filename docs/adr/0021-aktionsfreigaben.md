@@ -113,6 +113,14 @@ nach Neustart. Die Sonderregeln zur Netzfreigabe und PR-Nacharbeit bleiben
 unverändert. Wenn eine Aktion weitere kritische Folgen hat, brauchen diese
 eine eigene Entscheidung.
 
+Für [Chat-Antworten](0018-profiltrennung.md) zuerst die Verfügbarkeit
+und die profilgerechte Sicht prüfen. Eine rein lokale Anzeige erfordert
+keine weitere Zustimmung. Vor jeder externen Chat- oder Modellübertragung
+auch von Status, Übersicht, Rückfrage oder Tool-Ergebnis Empfänger und
+gefilterten Inhalt in einem rein lokalen Dialog der App oder CLI bestätigen
+lassen. Ohne bekannten Transportweg oder Freigabe nichts an den Chat senden.
+Die Vorschau selbst darf keine unbestätigte Übertragung auslösen.
+
 Die geplante automatische Bereinigung nach [ADR-0008](0008-arbeitsverzeichnis.md)
 gilt nur für eine nachweislich entbehrliche, verlustfrei entfernbare eigene
 Arbeitskopie nach Merge. Auch ignorierte oder unverfolgte lokale Daten prüfen.

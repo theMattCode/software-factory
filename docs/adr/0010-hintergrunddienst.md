@@ -14,7 +14,9 @@ flowchart TD
   pending -->|Auf Abruf| overview[Gemeinsame Übersicht in CLI, Codex und Claude]
   status -->|Schließung bestätigt| expire[Offene Vorschläge dieses PRs entwerten]
   expire -->|Mit Merge| safe{Auftrag erfolgreich und eigener Worktree sauber und frei?}
-  safe -->|Ja| remove[Nur zugehörigen Worktree entfernen]
+  safe -->|Ja| loss{Verlustfreiheit auch für ignorierte und unverfolgte Daten belegt?}
+  loss -->|Ja| remove[Nur zugehörigen Worktree entfernen]
+  loss -->|Nein oder unklar| keep
   safe -->|Nein oder unklar| keep[Worktree behalten]
   expire -->|Ohne Merge| closed[Geschlossen, Worktree behalten]
   closed -->|Wiederöffnung desselben PRs bestätigt| review

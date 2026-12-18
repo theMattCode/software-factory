@@ -50,7 +50,7 @@ sind fünf freigegebene Ebenen und bestandene Planreviews erforderlich. Pro Aufg
 | D2 | Kommentare versionsbezogen ausgewertet und Entscheidungen vorgemerkt werden | AK-12, AK-13 | LF-10, LF-23 |
 | D3 | die Nacharbeit vor und nach jedem Schreibzugriff den offenen PR prüft und bei Konflikten weitere Änderungen sperrt | AK-13 | LF-10, LF-23 |
 | D4 | profilgerechte Übersicht, neutrale Hinweise und Erinnerung nach 24 Stunden zusammen funktionieren | AK-14 | LF-12, LF-20, LF-21, E9 |
-| D5 | nur nachweislich entbehrliche eigene Worktrees nach Merge entfernt werden | AK-15 | LF-9 |
+| D5 | nur nachweislich entbehrliche eigene Worktrees nach Merge verlustfrei entfernt werden, auch unter Berücksichtigung ignorierter und unverfolgter Daten | AK-15 | LF-9, LF-30 |
 
 ## Arbeitspakete innerhalb von P0
 

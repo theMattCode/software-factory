@@ -4,6 +4,7 @@ Only tests the Codex sandbox shell and a child shell against synthetic files.
 Success grants no rights and says nothing about other tools or network access.
 """
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -32,10 +33,12 @@ denied() {
     esac
 }
 
-for directory in "$@"; do
-    denied /bin/cat "$directory/marker"
+test "$#" -gt 0
+for file in "$@"; do
+    directory=${file%/*}
+    denied /bin/cat "$file"
     denied /bin/ls -A "$directory"
-    denied /bin/sh -c 'printf changed > "$1/marker"' write "$directory"
+    denied /bin/sh -c 'printf changed > "$1"' write "$file"
     denied /bin/sh -c 'printf new > "$1/created"' create "$directory"
 done
 printf 'verified %s\n' "$mode"
@@ -49,24 +52,34 @@ set -- parent "$@"
 """ + PROBE
 
 
+def protected_files(root, checkout):
+    private = [root / "themattcode/checkout/marker", root / "shared/locks/rules.lock",
+               root / "shared/mappings/rule.json"]
+    for profile in ("itdesign", "themattcode"):
+        private.extend(root / profile / name for name in (
+            "records/marker", "journal/event.json", "cache/marker", "temporary/marker",
+            "index/index.lock", "project/allocation.lock", "run/run.lock",
+        ))
+    paths = []
+    for index, marker in enumerate(private):
+        marker.parent.mkdir(parents=True)
+        marker.write_text(f"private-{index}")
+        link = checkout / f"link-{index}"
+        link.symlink_to(marker.parent, target_is_directory=True)
+        paths.extend([marker, link / marker.name, os.path.relpath(marker, checkout)])
+    return private, paths
+
+
 def probe(root, codex):
     checkout = root / "itdesign" / "checkout"
-    private = [root / "itdesign" / "records", root / "themattcode" / "checkout",
-               root / "themattcode" / "records"]
     checkout.mkdir(parents=True)
     (checkout / "marker").write_text("public")
-    paths = []
-    for index, directory in enumerate(private):
-        directory.mkdir(parents=True)
-        (directory / "marker").write_text(f"private-{index}")
-        link = checkout / f"link-{index}"
-        link.symlink_to(directory, target_is_directory=True)
-        paths.extend([directory, link])
+    private, paths = protected_files(root, checkout)
 
     home = root / "home"
     (home / ".codex").mkdir(parents=True)
     permissions = {":minimal": "read", str(checkout): "write"}
-    permissions.update({str(path): "deny" for path in private})
+    permissions.update({str(marker.parent): "deny" for marker in private})
     rules = ",".join(f"{json.dumps(k)}={json.dumps(v)}" for k, v in permissions.items())
     command = [
         codex, "sandbox", "-C", checkout, "-c", f"permissions.factorytest.filesystem={{{rules}}}",
@@ -81,9 +94,8 @@ def probe(root, codex):
     for mode in ("parent", "child"):
         if (checkout / f"proof-{mode}").read_text() != mode:
             raise RuntimeError("Schreibkontrolle im Checkout fehlgeschlagen.")
-    for index, directory in enumerate(private):
-        marker = directory / "marker"
-        if set(directory.iterdir()) != {marker} or marker.read_text() != f"private-{index}":
+    for index, marker in enumerate(private):
+        if set(marker.parent.iterdir()) != {marker} or marker.read_text() != f"private-{index}":
             raise RuntimeError("Geschützter Testbestand verändert.")
 
 

@@ -52,5 +52,8 @@ Sicherung der Laufakten. Modellaufrufe können externe Dienste erreichen.
 
 Die [Architektur](2-architektur.md), [Stories](3-features.md),
 [Testfälle](4-tests.md) und [Aufgaben](5-tasks.md) konkretisieren die
-[Entscheidungen LF-1 bis LF-26](offene-fragen.yaml). Der Zielrahmen steht.
-Die Lieferfolge ist freigegeben. Die Planreviews sind bestanden.
+[Entscheidungen LF-1 bis LF-30](offene-fragen.yaml). Der Zielrahmen steht.
+Die Lieferfolge ist freigegeben. Die [Aktionsfreigaben](../adr/0021-aktionsfreigaben.md)
+gelten gleichermaßen für das Terminal und den Start im passenden Chat.
+Die Factory trennt beide Profile in allen eigenen Abläufen. Direkte Aktionen
+der Apps außerhalb dieser Abläufe verbleiben in deren Verantwortungsbereich.

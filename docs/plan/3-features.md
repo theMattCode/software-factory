@@ -76,7 +76,7 @@ Die Anfrage allein erteilt keine Freigabe.
 
 ## Als Entwickler möchte ich aus jedem Einstieg sicher starten
 
-- AK-1 · CLI und der jeweils zum Profil gehörige Skill liefern für dasselbe Ziel und denselben Auftrag dieselben Profilregeln, Statusarten und eine nach LF-21 gefilterte Sicht auf dieselbe Laufakte. Im Workspace mit mehreren Checkouts schlägt die CLI das zum Auftrag passende Repo lokal vor. Bei fehlenden oder widersprüchlichen Hinweisen fragt sie nach. Vor Bestätigung von Ziel und Standardbranch weder Factory-Modellaufruf noch Änderung am Projekt. Kein Einstieg umgeht ein Gate. Native Rechte müssen die Trennung von itdesign und themattcode über alle Zugriffswege erzwingen. Ungeprüfte oder unzureichende Rechte sperren den Zugriff. Inkompatible Versionen stoppen vor dem Start. Fehler nennen Schritt, Ursache und Status nur im berechtigten Kontext.
+- AK-1 · CLI und der jeweils zum Profil gehörige Skill liefern für dasselbe Ziel und denselben Auftrag dieselben Profilregeln, Statusarten und eine nach LF-21 gefilterte Sicht auf dieselbe Laufakte. Im Workspace mit mehreren Checkouts schlägt die CLI das zum Auftrag passende Repo lokal vor. Bei fehlenden oder widersprüchlichen Hinweisen fragt sie nach. Vor Bestätigung von Ziel und Standardbranch weder Factory-Modellaufruf noch Änderung am Projekt. Kein Einstieg umgeht ein Gate. Der passende Chat darf den Auftrag ohne Start der App durch die Factory auslösen. Die Factory vertraut nativen App-Freigaben, trennt alle eigenen Zugriffe strikt nach Profil und sperrt unklare oder fremde Aufträge. Ein Skill kann sich keine lokale Vollansicht erteilen. Inkompatible Versionen stoppen vor dem Start. Fehler nennen Schritt, Ursache und Status nur im berechtigten Kontext.
 - AK-2 · Vor dem ersten Factory-Modellaufruf greift eine eindeutige lokale Repo- oder Org-Zuordnung. Bei fehlender Zuordnung nachfragen und Auswahl speichern. Bei Konflikt beide anzeigen und nur für diesen Lauf entscheiden lassen. Bis zur Klärung kein Modellaufruf. themattcode nutzt Claude, itdesign Codex.
 - AK-3 · Drei autorisierte zeitgleiche Starts desselben Profils im selben sauberen Repo ergeben drei Branches ab vereinbarter Basis, einen bestehenden Checkout und zwei eigene Worktrees. Gleichnamige Repos verschiedener Eigentümer bleiben unabhängig. Bei gleichzeitigem Wiederanlauf setzt höchstens ein Prozess denselben Auftrag fort.
 - AK-4 · Bei vorgemerkten, weiteren oder neuen nicht ignorierten Änderungen einen eigenen Worktree anlegen. Branch, Index und Dateien des Originals bleiben unverändert, auch bei Fehler. Kein Stash, kein Sicherungscommit, kein Ausweichen bei Fehler.
@@ -92,7 +92,15 @@ Die Anfrage allein erteilt keine Freigabe.
   Korrekturrunden anhalten und den Nutzer im Einzelfall fragen, bei
   Unklarheit oder Unlösbarkeit früher.
   Ohne Entscheidung bleibt der Übergang gesperrt.
-- AK-7 · Die separate Umsetzung liefert ausschließlich Auftragsänderungen und zugehörige Tests. Fehlende oder fehlgeschlagene Pflichtchecks, fehlende Isolation, unzulässige Datenweitergabe oder ungültige, doppelte, fehlende oder fremde Reviews sperren den Push. Kein Schweregrad erlaubt eine automatische Ausnahme. Schon eine zusätzliche auftragsfremde Datei oder Änderung sperrt die Veröffentlichung. Die Factory setzt keine Zeitlimits. Laufende Schritte werden allein wegen ihrer Dauer weder beendet noch wiederholt oder als bestanden gewertet.
+- AK-7 · Die separate Umsetzung liefert ausschließlich Auftragsänderungen und zugehörige Tests. Fehlende oder fehlgeschlagene Pflichtchecks, fehlender Schutz von Projektprüfungen, unzulässige Datenweitergabe oder ungültige, doppelte, fehlende oder fremde Reviews sperren den Push. Kein Schweregrad erlaubt eine automatische Ausnahme. Schon eine zusätzliche auftragsfremde Datei oder Änderung sperrt die Veröffentlichung. Die Factory setzt keine Zeitlimits. Laufende Schritte werden allein wegen ihrer Dauer weder beendet noch wiederholt oder als bestanden gewertet.
+  Für jede Factory-Aktion gilt [ADR-0021](../adr/0021-aktionsfreigaben.md).
+  Gewöhnliche auftragsbezogene Werkzeuge dürfen innerhalb der Rolle arbeiten.
+  Destruktive Änderungen, zusätzliche Rechte und externe Weitergaben benötigen
+  jeweils ausdrückliche Zustimmung zur konkreten Wirkung. Ohne passende
+  Bestätigung keine Ausführung. Änderungen entwerten sie. Bei Verkettung
+  alle Teilwirkungen vor Beginn prüfen. Profilwechsel im Lauf, Weitergabe
+  von Geheimnissen und Umgehen von Schutzregeln immer sperren. Bestehende
+  PR- und Netzwerkverfahren gelten für ihren jeweiligen Umfang weiter.
   Projektprüfungen laufen standardmäßig ohne Netz in der lokalen Sandbox.
   Nur ausdrücklich genehmigte Verbindungen sind zulässig. Bei identischem
   Kommando, identischen Argumenten, Netzwerkziel, Zweck und Prüfstand entfällt

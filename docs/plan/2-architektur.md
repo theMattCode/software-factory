@@ -5,11 +5,11 @@ status: ready
 ```mermaid
 flowchart LR
   subgraph local [Lokaler Rechner]
-    cli[Lokale Factory-Steuerung] <-->|Nur geprüfte Sitzung und begrenzte Daten| skills[Codex oder Claude mit nativen Berechtigungen]
+    cli[Lokale Factory-Steuerung] <-->|Start im passenden Chat und gefilterte Antwort| skills[Codex oder Claude mit nativen Berechtigungen]
     terminal[Terminal] --> cli
     cli <-->|Anfrage und gefilterte Antwort| broker
-    subgraph protected [Interne Zugriffsprüfung mit nativen Rechten]
-      broker[Identität und Nutzerentscheidung prüfen]
+    subgraph protected [Interne Profil- und Aktionsprüfung]
+      broker[Zugang, Wirkung und Zustimmung prüfen]
       broker <--> rules[(Lokale Zuordnungen)]
       broker <-->|Nur itdesign| work[(Akten und Journal itdesign)]
       broker <-->|Nur themattcode| personal[(Akten und Journal themattcode)]
@@ -39,9 +39,15 @@ flowchart LR
 
 # Grenzen und Datenfluss
 
+[LF-29 A und LF-30 A](offene-fragen.yaml) legen die
+[Freigaben nach Wirkung](../adr/0021-aktionsfreigaben.md) fest. Codex und
+Claude samt ihren nativen Freigaben sind vertrauenswürdige Einstiege.
+Die Trennung gilt für alle Factory-Aktionen. Das Restrisiko direkter
+App-Zugriffe außerhalb dieser Abläufe wird akzeptiert.
+
 Die [ADRs 0004 bis 0018](../adr/0004-lokale-factory.md) bestimmen das Verhalten.
 [ADR-0019](../adr/0019-vermittler.md) beschreibt die interne Zugriffsprüfung
-unter den nativen Berechtigungen von Codex und Claude (LF-27 D).
+mit der durch LF-29 aktualisierten Grenze aus LF-27 D.
 [ADR-0020](../adr/0020-json.md) legt das JSON-Format fest.
 Die folgenden Bausteine beschreiben Verantwortlichkeiten. Die [Entscheidungen](offene-fragen.yaml) dokumentieren die gewählten Varianten.
 
@@ -157,7 +163,7 @@ Die folgenden Anforderungen präzisieren die Abnahme.
   auch bei Statusabfragen. Der lokale Vermittler prüft Empfänger und Felder pro
   Projekt vor Ausgabe. Die Ausfallregel unten hat Vorrang vor allen
   profilabhängigen Ausgaben. Die vollständige Übersicht bleibt lokal.
-  Ein Skill darf diese Sperre auch über direkte Dateizugriffe nicht umgehen.
+  Bei Dateioperationen über die Factory gilt dieselbe Filterung.
   Dienststart und -stopp, Profilwahl, Konfliktauflösung, Netzwerkfreigabe, Veröffentlichung und
   Vorschlagszustimmung für `itdesign` erfordern eine belegte Nutzerentscheidung
   zum konkreten Gegenstand. Ein Skill kann die Anfrage vermitteln. Seine eigene
@@ -247,8 +253,8 @@ Format Minor-Befunde enthalten. Auch diese erfordern Bearbeitung.
   jeder Ausgabe. Codex erhält Details zu `itdesign`, Claude zu `themattcode`. Vom
   jeweils anderen Profil bleibt nur die Anzahl offener Entscheidungen. Weder ein
   CLI-Schalter noch der lokale Prozessstart beweist eine menschliche Sitzung.
-  Der Vermittler muss den Benutzer technisch von aufrufenden Skills trennen,
-  auch bei direktem CLI- oder Dateizugriff. Ist allein die Empfängerzuordnung
+  Die Factory unterscheidet den bestätigten lokalen Nutzer und die
+  eingerichteten App-Zugänge bei jedem Zugriff. Ist allein die Empfängerzuordnung
   unklar, darf der verifizierte Vermittler nur die aktuelle Gesamtzahl liefern.
 - **Ausfallregel** · Fehlt der Nachweis der Vermittleridentität, fällt der
   Vermittler aus oder fehlt eine verlässliche aktuelle Anzahl, erscheint für
@@ -258,17 +264,21 @@ Format Minor-Befunde enthalten. Auch diese erfordern Bearbeitung.
 ## Abnahmekriterien für die lokalen Zugriffsgrenzen
 
 - **P0** · Der Vermittler ist eine interne Funktion der lokalen Steuerung.
-  Die Factory prüft effektive native Rechte, Empfänger, Profil, Ziel,
-  Auftrag und Sperre vor der Aktion. Ungeprüfte Anfragen oder Antworten
+  Die Factory prüft Zuordnung von App oder lokalem Nutzer, Sitzung, Empfänger,
+  Profil, Ziel, Auftrag, Rolle, Wirkung und Sperre vor jeder Aktion.
+  Die strengste Regel aus ADR-0021 hat Vorrang. Unzulässige Aktionen sperren,
+  unklare stoppen und kritische erst nach konkreter Zustimmung ausführen.
+  Profile bleiben auch bei Chat-Start strikt getrennt. Ungeprüfte Anfragen oder Antworten
   erlauben keinen Zugriff. Die Versionsabfrage öffnet keine Daten.
   Die von der Steuerung verwalteten Zuordnungen bleiben von den getrennten
   Profilablagen unabhängig. P2 verwendet die Prüfung für Zuordnungen,
   P3 für die Wiederaufnahme. Die Regeln in ADR-0019 gelten auch bei
   Verwendung derselben Repo-ID und Laufreferenz in beiden Profilen.
 - **P5 und P11** · Projektprozesse, Modellrollen und Skills erhalten nur
-  freigegebene Inhalte. Die nativen Rechte müssen direkten Zugriff auf
-  fremde Checkouts, interne Daten und Zugangsdaten über sämtliche Werkzeuge
-  unterbinden. Ohne belegte Durchsetzung bleibt die Aktion gesperrt.
+  freigegebene Inhalte. Die Factory darf auch über Werkzeuge
+  keine fremden Profildaten, internen Akten oder Geheimnisse weitergeben.
+  Kein privilegierter Aufruf aus Projektcode. Die Überprüfung eines Skills
+  erfordert keine unabhängige Analyse sämtlicher nativer App-Rechte.
   Für menschliche Aktionen eine authentische Interaktion zum konkreten
   Vorgang prüfen oder lokal beim Nutzer einholen.
   Ein früherer Dienststart autorisiert keinen weiteren Start oder Stopp.
@@ -277,7 +287,7 @@ Format Minor-Befunde enthalten. Auch diese erfordern Bearbeitung.
   die benötigten Ressourcen und Methoden erlauben. Keine frei wählbaren
   Nutzdaten, Header oder URL-Parameter aus dem Projektprozess durchreichen.
   Ohne durchsetzbare Begrenzung bleibt das Netz gesperrt.
-- **Alle Entscheidungsdialoge** · Auch bei Ziel- und Profilwahl, Netzwerkzugriff,
+- **Alle Entscheidungsdialoge** · Auch bei LF-30, Ziel- und Profilwahl, Netzwerkzugriff,
   Dienststeuerung, Konflikten, Veröffentlichung und Nacharbeit alle fremden
   Texte, Pfade, Argumente und Diffs in Terminal und Chat als Daten darstellen. Steuerzeichen und Richtungswechsel
   sichtbar kodieren, aktive Formatierung unterbinden und vertrauenswürdige

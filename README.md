@@ -14,12 +14,12 @@ python3 -I factory/scripts/factory_cli.py --version
 ```
 
 Die Ausgabe `{"version":1}` bestätigt ausschließlich die Schnittstellenversion.
-Die Abfrage liest keinen Auftrag. Für geschützte Aufträge gelten die
-[nativen App-Berechtigungen](docs/adr/0019-vermittler.md). Codex ist an
-`itdesign` gebunden, Claude an `themattcode`. Der Nutzer startet die
-lokale Steuerung unabhängig von der App. Ohne nachgewiesene Sitzung und
-wirksame Beschränkungen bleiben fachliche Aufrufe gesperrt. Eine eigene
-Sandbox, ein zusätzlicher Dienstnutzer und eine VM entfallen.
+Die Abfrage liest keinen Auftrag. Der Pilot ist noch nicht freigeschaltet.
+Nach [ADR-0021](docs/adr/0021-aktionsfreigaben.md) darf der Nutzer künftig
+auch im passenden Chat starten. Die Factory vertraut den nativen Freigaben,
+trennt Codex (`itdesign`) und Claude (`themattcode`) und prüft die Wirkung
+jeder eigenen Aktion. Direkte App-Zugriffe außerhalb der Factory sind durch
+diese Prüfung nicht abgedeckt.
 
 `make test` prüft die internen Bausteine mit synthetischen Daten.
 Unter macOS lässt sich mit installierter Codex CLI zusätzlich die
@@ -37,8 +37,8 @@ Ein Perl-Client prüft die Netzsperre ohne Freigabe ausschließlich gegen
 einen lokalen Listener auf `127.0.0.1`. Vor und nach dem Test prüft derselbe
 Client außerhalb der Sandbox die Erreichbarkeit. Der Test ändert keine
 App-Einstellungen und gibt keinen produktiven Zugriff frei.
-Die [Abnahme pro App](docs/plan/4-tests.md) erfordert zusätzlich den
-Nachweis für die tatsächliche Sitzung, alle Werkzeuge und gezielte Netzfreigaben.
+Die [Abnahme](docs/plan/4-tests.md) prüft zusätzlich die App-Zuordnung,
+die Aktionsfreigaben und die Grenzen genehmigter Netzwerkzugriffe.
 
 ## Bestehendes Template für die Factory selbst
 

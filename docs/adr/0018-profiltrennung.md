@@ -44,8 +44,9 @@ weiter aufschlüsseln. Ohne gesicherte Profilzuordnung bleiben die betroffenen
 Details lokal. Konflikte klärt der Nutzer in der CLI.
 
 Ein direkter CLI-Aufruf durch einen Skill begründet keinen interaktiven
-Nutzerzugriff. Die Umsetzung muss die Trennung auch bei direktem Dateizugriff
-nachweisen. Ist nur die Empfängerzuordnung unklar, darf der geprüfte Vermittler
+Nutzerzugriff. Die Trennung gilt für alle von der Factory gesteuerten
+Zugriffe einschließlich Dateioperationen. Für direkte App-Zugriffe außerhalb
+dieser Abläufe gilt das akzeptierte Restrisiko aus [ADR-0021](0021-aktionsfreigaben.md). Ist nur die Empfängerzuordnung unklar, darf der geprüfte Vermittler
 ausschließlich die aktuelle Gesamtzahl ausgeben. Ohne sichtbare Vorschau kann ein Chat die Veröffentlichung nicht
 bestätigen. Der Nutzer kann die Vorschau in der lokalen CLI aufrufen.
 

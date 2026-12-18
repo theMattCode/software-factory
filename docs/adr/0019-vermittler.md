@@ -2,10 +2,10 @@
 
 ```mermaid
 flowchart TD
-  codex[Codex App] --> native[Effektive native Rechte prüfen]
+  codex[Codex App] --> native[App-Zugang und Auftrag zuordnen]
   claude[Claude Code] --> native
   native -->|Unzureichend oder unklar| stop[Neutral anhalten]
-  native -->|Nachgewiesen| guard[Interne Zugriffsprüfung der Factory]
+  native -->|Passend| guard[Interne Zugriffsprüfung der Factory]
   local[Authentischer lokaler Nutzer] --> guard
   guard -->|Auftrag und Profil stimmen| select{Geprüftes Profil}
   select -->|itdesign| work[(Eigene Akten und Journal für itdesign)]
@@ -20,63 +20,40 @@ Factory betreibt weder eine eigene Sandbox noch eine VM und benötigt keinen
 zusätzlichen Systemnutzer. Der ab 0.2 manuell gestartete PR-Dienst bleibt
 eine eigene Komponente.
 
-## Sicherheitsgrenze
+## Sicherheitsgrenze seit LF-29 A
 
-Die native Umgebung muss die erforderlichen Beschränkungen tatsächlich
-erzwingen. Die interne Prüfung entscheidet vor jeder Aktion anhand aktueller,
-unabhängig belegter Rechte. Sie bindet Client und Sitzung an den konkreten
-Auftrag, die Aktion, das Projekt, den Lauf und das aus den Regeln ermittelte
-Profil. Codex darf ausschließlich mit `itdesign` arbeiten, Claude ausschließlich
-mit `themattcode`. Ein unpassender Client stoppt vor jedem Datenzugriff.
-Die lokale Vollansicht setzt einen unabhängig bestätigten interaktiven Nutzer
-voraus. Sie liest jede zulässige Sicht getrennt. Dienst und Ablaufsteuerung
-brauchen ebenfalls einen Beleg für genau ein Profil pro Zugriff.
-
-Argumente, Umgebungsvariablen, Arbeitsverzeichnis, Prozessname, TTY und
-Selbstauskünfte eines Skills sind keine Belege. Eine native Freigabe für
-eine einzelne Aktion ersetzt keine Auftragsprüfung. Die Freigabe erlischt
-bei geänderter Sitzung, Konfiguration, Zielzuordnung oder Rechteausweitung.
-Fehlende, veraltete oder widersprüchliche Nachweise sperren den Zugriff.
-Die reine Versionsabfrage bleibt davon unabhängig.
-
-Die Prüfung umfasst direkte Lese- und Schreibwege, Kindprozesse, alternative
-Werkzeuge und Netzwerk. Unbeschränkte Ausführung, Umgehung durch erneute
-Ausführung außerhalb des Schutzes und ungeprüfte Werkzeuge schließen einen
-geschützten Lauf aus. Eine gesperrte Shell alleine genügt nicht. Das gilt auch
-für [Codex](https://developers.openai.com/codex/agent-approvals-security/)
-und [Claude Code](https://code.claude.com/docs/en/sandboxing).
-Vor realer Nutzung für jeden Client die effektiven Grenzen mit T-01 und
-T-08 belegen. Ohne geeigneten Nachweis bleibt der Einstieg gesperrt.
+[ADR-0021](0021-aktionsfreigaben.md) ersetzt die ursprüngliche Vorgabe einer
+vom Betriebssystem unabhängig belegten App-Isolation. Die Factory vertraut
+Codex und Claude samt ihren nativen Freigaben. Sie kontrolliert die eigenen
+Aufträge, Datenflüsse und Werkzeugaufrufe. Das verbleibende Risiko direkter
+App-Zugriffe außerhalb des Factory-Ablaufs ist akzeptiert. Diese Ausnahme
+erstreckt sich nicht auf unvertrauenswürdigen Projektcode oder fremde Inhalte.
 
 ## Vertrauenswürdiger Einstieg
 
-Der lokale Nutzer startet die Steuerung aus einer vertrauenswürdigen
-Installation außerhalb des Projekt- und App-Kontexts. Sie ist der Elternprozess
-der von ihr gestarteten, nativ beschränkten Arbeitsschritte. Nur die Steuerung
-öffnet die internen Dateien. Sie vererbt keine offenen Akten, Berechtigungen
-oder Zugangsdaten an Kindprozesse. Eine im Chat aufgerufene Kopie der CLI
-hat ausschließlich die Rechte der aufrufenden App. Es gibt keinen
-privilegierten Rückkanal und keinen Rechtewechsel durch CLI-Argumente.
+Sowohl das Terminal als auch ein bereits geöffneter passender Chat dürfen
+über die lokale Steuerung starten. Der Start der App durch die Factory
+ist keine Voraussetzung. Die installierte Integration liefert den
+App- und Sitzungskontext getrennt von den Auftragsdaten. Jede Integration
+ist fest auf genau ihren Empfänger begrenzt. Die Factory vergleicht ihn
+vor jedem Zugriff mit der lokalen Zielzuordnung und dem Auftrag. Codex darf
+nur mit `itdesign` arbeiten, Claude nur mit `themattcode`. Lokale Vollansicht
+nur für den bestätigten interaktiven Nutzer. Dienst und Ablaufsteuerung
+brauchen ebenfalls eine eindeutige Profilbindung je Zugriff.
 
-Für Codex und Claude gilt je Sitzung: Die Steuerung muss vor Datenübergabe
-den tatsächlich gestarteten Client, die von der Plattform erzwungenen
-Berechtigungen und das verfügbare Werkzeugset unabhängig von dessen Angaben
-prüfen. Grundlage sind der von ihr überwachte Prozess und die effektive
-native Richtlinie einschließlich vererbter Rechte und Ausnahmen. Der
-Verifikator gleicht vor jedem geschützten Schritt den laufenden Prozess und
-dessen nachweislich unveränderte Grenzen mit der geprüften Sitzung ab.
-Die Steuerung übergibt nur den auf diesen Auftrag reduzierten Kontext und
-liest Antworten als nicht vertrauenswürdige Eingaben über die gebundenen Standardkanäle.
-Eine Antwort ist keine Autorisierung. Der Zugriff auf den Zielcheckout
-beschränkt sich auf das genehmigte Profil und die Rolle.
+Ein freies CLI-Argument, eine Umgebungsvariable, ein Projektpfad oder
+eine Modellantwort beweist weder App-Zuordnung noch Nutzerzustimmung.
+Ohne passenden Zugang gibt es keine geschützte Aktion. Die technische
+Versionsabfrage bleibt davon unabhängig. Die Steuerung prüft die Aktion
+nach LF-30 und bindet Freigaben an die aktuelle Sitzung. Änderungen an
+Konfiguration, Zielzuordnung oder Rechten erfordern eine erneute Prüfung.
+Fehlende, veraltete oder widersprüchliche Nachweise sperren den Schritt.
 
-Für unabhängig geöffnete App-Sitzungen fehlt ohne nachweisbare Zuordnung
-dieser Vertrauenspfad. Sie dürfen keine geschützte Anfrage starten.
-Die native Produktivabnahme bleibt für beide Apps offen. Lässt eine App
-die Prüfung ihrer effektiven Rechte oder den gebundenen Start nicht zu,
-bleibt dieser Einstieg gesperrt. Weder ein Konfigurationsfile noch ein
-bestandener Einzeltest ersetzt die Abnahme. Das betrifft auch eine CLI,
-deren Start durch den Nutzer außerhalb der App nicht belegt ist.
+Nur die Steuerung öffnet interne Dateien für den Auftrag. Sie vererbt
+weder offene Akten noch Zugangsdaten an Projektprozesse. Modellrollen
+erhalten freigegebene Ausschnitte. Antworten sind Daten. Verweigert die
+App eine Aktion, darf die Factory sie nicht auf einem anderen Weg ausführen.
+Bei unsicherem Prozessende bleibt die Reservierung nach ADR-0017 bestehen.
 
 ## Getrennte Daten und Lebensdauer
 
@@ -145,7 +122,7 @@ abgleichen. Keine automatische Wiederholung eines Steuerbefehls.
 
 ## Ausfall
 
-Bei unklarer Sperre, fehlender Isolation, nicht belegter Identität
+Bei unklarer Sperre, verletzter Profiltrennung, nicht belegter Identität
 oder Ausfall gibt es keinen direkten Ersatzweg zu den Dateien und keine
 geschützte Aktion. Ohne Vermittler ist auch keine verlässliche Anzahl
 verfügbar. Bei fehlender Authentizität der Zugriffsprüfung, Ausfall oder nicht verlässlich

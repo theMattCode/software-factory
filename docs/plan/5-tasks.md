@@ -28,23 +28,23 @@ Konfiguration, Fallback, Workflows, Demo und Dokumentation verwenden dieselben
 Namen. Die Regeln bleiben unverändert (AK-2, T-02). Diese Freigabe gilt
 ausschließlich für die Umbenennung.
 
-Die Entscheidungen LF-1 bis LF-28 sind dokumentiert. Die Planreviews sind bestanden und
-alle fünf Ebenen sind freigegeben. Pro Aufgabe gilt der zugehörige [Testfall](4-tests.md).
+Die Entscheidungen LF-1 bis LF-30 sind dokumentiert. Für die Umsetzung
+sind fünf freigegebene Ebenen und bestandene Planreviews erforderlich. Pro Aufgabe gilt der zugehörige [Testfall](4-tests.md).
 
 | ID | Abgeschlossen, sobald … | Abnahme | Grundlage |
 |---|---|---|---|
-| P0 | die [interne Zugriffsprüfung](../adr/0019-vermittler.md) die nativen Rechte und Auftragsbindung prüft, Ablagen und Sperren strikt pro Profil trennt und unzulässige Zugriffe sperrt | AK-1, AK-2, AK-8 | LF-5, LF-15, LF-21, LF-27, LF-28 |
+| P0 | die [interne Zugriffsprüfung](../adr/0019-vermittler.md) Auftrag, Profil und Wirkung prüft, Ablagen und Sperren strikt trennt und Aktionsfreigaben durchsetzt | AK-1, AK-2, AK-7, AK-8 | LF-5, LF-15, LF-21, LF-27, LF-28, LF-29, LF-30 |
 | P1 | die CLI das Ziel im Workspace aus dem Kontext ermittelt, bei Unklarheit fragt und Ziel und Standardbranch bestätigen lässt, bevor sie mit dem geprüften Konto startet | AK-1, AK-9 | LF-1, LF-4, LF-13 |
 | P2 | die CLI über P0 Profilzuordnungen liest und speichert und bei Konflikten vor jedem Modellzugriff anhält | AK-2, AK-8 | LF-5, LF-6 |
 | P3 | die Ablaufsteuerung über P0 Reservierungen und Journal abgleicht und unterbrochene Aufträge bei eindeutiger Zuordnung genau einmal fortsetzt | AK-3, AK-8 | LF-3, LF-15, LF-20 |
 | P4 | Branch und Arbeitsort ohne Verlust lokaler Änderungen vergeben werden | AK-3, AK-4 | LF-7, LF-8 |
-| P5 | Rollen nur bereinigten Kontext erhalten und die native Sandbox Netz nur nach ausdrücklicher Zustimmung im erlaubten Umfang zulässt und vor jeder Wiederholung die Freigabe für diesen Lauf abgleicht | AK-6, AK-7 | LF-14, LF-24 |
+| P5 | Rollen nur bereinigten Kontext erhalten und die native Sandbox Netz nur nach ausdrücklicher Zustimmung im erlaubten Umfang zulässt und vor jeder Wiederholung die Freigabe für diesen Lauf abgleicht | AK-6, AK-7 | LF-14, LF-24, LF-30 |
 | P6 | Planung, Testdesign und drei Planreviews offene Befunde zur Korrektur zurückgeben und den Plan erneut prüfen | AK-5, AK-6 | E1–E7, LF-19 |
 | P7 | die Umsetzung einen Auftrag committen kann und alle Pflichtchecks am Commit ohne Zeitlimit der Factory laufen | AK-7 | LF-1, LF-14, LF-20 |
 | P8 | drei Codeprüfungen, Korrekturrunden, Rückfrage im Einzelfall und Dossier auch nach Wiederaufnahme den Prüfstand erhalten | AK-6, AK-7, AK-8 | E5, E8, E10, LF-19 |
 | P9 | die bestätigte Vorschau einschließlich PR-Status den ersten Push und die PR-Anlage auf den geprüften Stand begrenzt und die Factory die Zielregeln ohne zusätzliche CI-Freigabe einhält | AK-9, AK-10 | LF-1, LF-2, LF-15, LF-16, LF-22, LF-25 |
 | P10 | die CLI Entwurf, Review-Anfrage, lokale Freigabe für itdesign und GitHub-Anforderungen für den aktuellen Stand unterscheidet | AK-11 | E4, E9, LF-17, LF-25, LF-26 |
-| P11 | der Vermittler beide Clients identifiziert und nur profilgerecht gefilterte Antworten ausgibt | AK-1 | LF-4, LF-21 |
+| P11 | die eingerichteten App-Zugänge Starts aus dem passenden Chat und konkrete Freigaben vermitteln und nur profilgerechte Antworten ausgeben | AK-1, AK-7 | LF-4, LF-21, LF-29, LF-30 |
 | P12 | der Pilot aus Ebene 1 über alle pro Profil autorisierten Einstiege und mit absichtlich fehlendem Review belegt ist | AK-1, AK-7, AK-9, AK-10 | LF-1 |
 | D1 | der Vermittler empfangene Steueranfragen protokolliert, die jeweils zugelassenen Einstiege denselben Dienst starten und stoppen und dieser bei jedem manuellen Start und danach alle fünf Minuten die erfassten PRs ohne Doppelabfragen abgleicht | AK-8, AK-12, AK-15 | LF-11, LF-15, LF-18, LF-20 |
 | D2 | Kommentare versionsbezogen ausgewertet und Entscheidungen vorgemerkt werden | AK-12, AK-13 | LF-10, LF-23 |
@@ -57,8 +57,12 @@ alle fünf Ebenen sind freigegeben. Pro Aufgabe gilt der zugehörige [Testfall](
 Die interne Zugriffsprüfung, die Empfängerfilterung und die Ablage lassen
 sich mit synthetischen Daten vor der App-Integration prüfen. Die technische
 Versionsabfrage benötigt keine Ablage. Für T-01 und T-09 gilt
-[LF-28](../adr/0020-json.md). Die reale Prüfung der App-Rechte nach LF-27 bleibt Voraussetzung
-für geschützte Aufträge und die Gesamtabnahme. Die arbeitsplatzbezogene Zielauswahl aus P1
+[LF-28](../adr/0020-json.md). P0 prüft die Zugriffswege und die
+Entscheidungen nach [ADR-0021](../adr/0021-aktionsfreigaben.md) mit
+synthetischen Aufträgen. P11 weist die echte Chat-Integration pro App nach,
+P12 den Gesamtweg. Vor Nutzung eines Einstiegs muss seine Zuordnung geprüft
+sein. Weder ein elterlicher Startprozess noch die unabhängige Attestierung
+aller App-Werkzeuge ist Voraussetzung. Die arbeitsplatzbezogene Zielauswahl aus P1
 und die Regelauswertung aus P2 können separat getestet werden. Der Start
 eines echten Auftrags bleibt von allen Vorgängern abhängig.
 

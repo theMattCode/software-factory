@@ -3,12 +3,10 @@
 ```mermaid
 flowchart LR
   terminal[Authentischer lokaler Start] --> cli[Factory-Steuerung]
-  cli <-->|Geprüfte Sitzung und begrenzte Daten| bound[Gebundener Skill]
-  app[Ungebundene App] --> direct[Direkter CLI-Aufruf]
-  direct --> blocked[Geschützten Zugriff ablehnen]
-  cli --> target[Ziel, Profil und effektive Rechte prüfen]
+  app[Passender Chat] -->|Skill mit App-Kontext| cli
+  cli --> target[Ziel, Profil und Wirkung prüfen]
+  target -->|Unklar oder fremd| blocked[Geschützten Zugriff ablehnen]
   target -->|Passender Skill oder lokaler Nutzer| run[Planung, Umsetzung und getrennte Reviews]
-  target -->|Unklar oder fremd| blocked
   run --> files[Lokale Prüfunterlagen]
   run --> gate{Lokales Gate}
   gate -->|grün| pr[PR im Zielrepository]
@@ -19,13 +17,12 @@ Am 16.12.2026 vom Auftraggeber entschieden. Siehe [LF-4](../plan/offene-fragen.y
 
 ## Zuständigkeiten
 
-Der Nutzer startet die lokale Steuerung unabhängig von der App.
-Die Steuerung bindet einen von ihr gestarteten Client an die geprüfte
-Sitzung. Der passende Skill übermittelt Aufträge nur über diesen Kanal
-und zeigt ausschließlich freigegebene Ergebnisse an. Ein direkter Aufruf
-der CLI aus einer ungeprüften App kann die technische Version lesen,
-aber keine geschützte Aktion auslösen. Das Zielrepository braucht
-keine Skill-Dateien.
+Nach [LF-29 A](0021-aktionsfreigaben.md) startet der Nutzer im Terminal
+oder über den passenden Skill in einem bestehenden Chat. Die lokale
+Steuerung prüft den zugeordneten App-Kontext und zeigt ausschließlich
+freigegebene Ergebnisse an. Ein Aufruf ohne bestätigten Kontext kann
+die technische Version lesen, aber keine geschützte Aktion auslösen.
+Das Zielrepository braucht keine Skill-Dateien.
 
 Die CLI prüft das Ziel und steuert den gemeinsamen Ablauf aus
 [ADR-0004](0004-lokale-factory.md). Die Skills treffen keine eigenen

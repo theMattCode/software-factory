@@ -319,3 +319,26 @@ fragen:
     status: entschieden
     entscheidung: "B – Versioniertes JSON für CLI und Akten, pro Ereignis eine separate Datei."
     adr: docs/adr/0020-json.md
+  - id: LF-29
+    ebene: architektur
+    frage: Welche Vertrauensgrenze gilt für die reguläre Nutzung von Codex und Claude?
+    kritisch: true
+    runde: 1
+    optionen:
+      - "A – Apps und ihren nativen Freigaben vertrauen, auch Starts im passenden Chat. Strikte Trennung aller Factory-Zugriffe. Direkte App-Zugriffe außerhalb der Factory sind nicht lückenlos abgesichert."
+      - "B – Apps vertrauen, Start nur über die lokale CLI. Weniger Einstiegspunkte, zusätzlicher Bedienaufwand, Restrisiko direkter App-Zugriffe bleibt."
+      - "C – Technische Isolation auch gegen direkte App-Zugriffe beibehalten. Stärkere Garantie, geschützte Aufträge bleiben ohne Nachweis gesperrt."
+    status: entschieden
+    entscheidung: "A – Codex und Claude samt nativen Freigaben vertrauen. Factory trennt Daten und Aufträge strikt. Starts aus dem passenden Chat sind erlaubt. Restrisiko direkter App-Zugriffe außerhalb der Factory akzeptiert."
+    adr: docs/adr/0021-aktionsfreigaben.md
+  - id: LF-30
+    ebene: architektur
+    frage: Wann darf eine kritische Aktion nach Freigabe ausgeführt werden?
+    kritisch: true
+    runde: 1
+    optionen:
+      - "A – Destruktive Änderungen, zusätzliche Rechte und externe Weitergaben einzeln bestätigen. Flexibel, erfordert Prüfung der Wirkung. Bisherige PR- und Netzwerkfreigaben beibehalten."
+      - "B – Destruktive Änderungen und Rechteausweitung sperren. Externe Weitergaben bestätigen. Weniger Risiko, mehr manuelle Arbeit."
+    status: entschieden
+    entscheidung: "A – Destruktive Änderungen, Rechteausweitung und externe Weitergabe pro Aktion bestätigen. Profilwechsel im Lauf, Geheimnisweitergabe und Umgehen von Schutzregeln immer sperren. Bestehende PR- und Netzwerkfreigaben beibehalten."
+    adr: docs/adr/0021-aktionsfreigaben.md

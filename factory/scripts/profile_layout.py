@@ -129,6 +129,9 @@ class ProfileLayout:
             if mode == "new":
                 raise LayoutError("Laufkennung bereits vergeben.")
             saved = read_message(proof, "identity.json", profile=scope.profile)
+            # Auch gemeinsam verschobene Nachweise und Laufverzeichnisse erkennen.
+            if saved.keys() != {"binding", "ids", "directories"} or saved["binding"] != key:
+                raise LayoutError("Laufbindung nicht bestätigt.")
 
         identities["proof"] = identity(proof)
         profile = _ancestor(stack, root, scope.profile, allow_create=saved is None)
@@ -149,10 +152,10 @@ class ProfileLayout:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             directories = _directories(fd, create=True)
             os.fsync(fd)
-            publish_message(proof, "identity.json", {"ids": identities, "directories": directories},
-                            profile=scope.profile)
+            proof_data = {"binding": key, "ids": identities, "directories": directories}
+            publish_message(proof, "identity.json", proof_data, profile=scope.profile)
         else:
-            if saved.keys() != {"ids", "directories"} or saved["ids"] != identities:
+            if saved["ids"] != identities:
                 raise LayoutError("Laufzuordnung nicht bestätigt.")
             directories = saved["directories"]
             if type(directories) is not dict or directories.keys() != set(_DIRECTORIES):

@@ -776,3 +776,83 @@ def test_project_journal_failure_requires_independent_checkpoint(tmp_path, monke
             assert reopened.check(expected_count=count, expected_run_ref=SCOPE.run) == expected
         reopened.close()
         assert snapshot(tmp_path) == after
+
+
+def swap_directories(left, right, staging):
+    left.rename(staging)
+    right.rename(left)
+    staging.rename(right)
+
+
+def assert_both_refused(root, scopes, count):
+    before = snapshot(root)
+    for scope in scopes:
+        perform = Mock()
+        with pytest.raises((PermissionError, LayoutError, BlockingIOError)):
+            RunAccess(root, lambda *_: True).execute(
+                scope, replace(PROOF, grant=scope), expected_count=count, perform=perform)
+        perform.assert_not_called()
+        assert snapshot(root) == before
+
+
+@pytest.mark.parametrize("change", [{"run": "cd" * 16}, {"repo_id": 202}, {"host": "github.example"}])
+def test_swapped_runs_and_proofs_cannot_rebind_live_or_released_lock(tmp_path, change):
+    scopes = [SCOPE, replace(SCOPE, **change)]
+    runs, proofs = [], []
+    for scope in scopes:
+        existing = set(tmp_path.glob(".layout-*"))
+        initialize(tmp_path, scope, replace(PROOF, grant=scope))
+        proof, = set(tmp_path.glob(".layout-*")) - existing
+        proofs.append(proof)
+        paths = ProfileLayout(tmp_path).for_run(scope)
+        assert not list(paths.journal.iterdir())
+        runs.append(paths.lock.parent)
+
+    with active_run(tmp_path, SCOPE):
+        swap_directories(*runs, tmp_path / "run-swap")
+        swap_directories(*proofs, tmp_path / "proof-swap")
+        assert_both_refused(tmp_path, scopes, 0)
+    assert_both_refused(tmp_path, scopes, 0)
+
+
+@pytest.mark.parametrize("damage", ["missing", "wrong"])
+def test_layout_requires_its_own_binding(tmp_path, damage):
+    initialize(tmp_path)
+    path, = tmp_path.glob(".layout-*/identity.json")
+    key = path.parent.name.removeprefix(".layout-")
+    envelope = json.loads(path.read_bytes())
+    assert envelope["data"]["binding"] == key
+    if damage == "missing":
+        del envelope["data"]["binding"]
+    else:
+        envelope["data"]["binding"] = ("1" if key[0] == "0" else "0") + key[1:]
+    mode = stat.S_IMODE(path.stat().st_mode)
+    path.chmod(mode | stat.S_IWUSR)
+    try:
+        path.write_text(json.dumps(envelope), encoding="utf-8")
+    finally:
+        path.chmod(mode)
+    assert_damaged_run_blocked(tmp_path, 0)
+
+
+def test_swapped_intact_slots_require_expected_run_reference(tmp_path):
+    scopes = [SCOPE, replace(SCOPE, run="cd" * 16)]
+    journals = []
+    for scope in scopes:
+        proof = replace(PROOF, grant=scope)
+        event = dict(EVENT, run_ref=scope.run)
+        access = initialize(tmp_path, scope, proof)
+        access.execute(scope, proof, expected_count=0, perform=lambda s, r, j: j.append(event))
+        assert access.execute(scope, proof, expected_count=1,
+                              perform=lambda s, r, j: j.check()) == [event]
+        journals.append(ProfileLayout(tmp_path).for_run(scope).journal)
+    identities = [path.stat() for path in journals]
+    left, right = [event_file(path) for path in journals]
+    assert left.parent.name == right.parent.name
+    originals = [left.read_bytes(), right.read_bytes()]
+    swap_directories(left.parent, right.parent, tmp_path / "slot-swap")
+    for path, info in zip(journals, identities):
+        assert os.path.samestat(path.stat(), info)
+    assert (left.parent / right.name).read_bytes() == originals[1]
+    assert (right.parent / left.name).read_bytes() == originals[0]
+    assert_both_refused(tmp_path, scopes, 1)

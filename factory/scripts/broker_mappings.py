@@ -3,7 +3,8 @@
 import hashlib
 import os
 import re
-from contextlib import contextmanager
+from abc import ABC, abstractmethod
+from contextlib import AbstractContextManager, contextmanager
 from pathlib import Path
 from typing import Iterator
 
@@ -44,23 +45,21 @@ def _rules(fd: int) -> tuple[dict, dict]:
     return repos, orgs
 
 
-class Mappings:
-    """Der Host hält während jedes Zugriffs die exklusive Ablagesperre."""
+class MappingAccess(ABC):
+    """Regeln bei jedem Zugriff unter derselben Sperre lesen und auswerten."""
 
-    def __init__(self, directory: Path):
-        self._directory = directory
+    @abstractmethod
+    def _directory_fd(self) -> AbstractContextManager[int]:
+        """Geprüftes Verzeichnis während der gesamten Operation offen halten."""
 
     @contextmanager
     def _open(self, target: Target) -> Iterator[tuple[int, dict, dict]]:
         if not valid_target(target):
             raise MappingError("Ungültiges Ziel.")
         try:
-            fd = open_directory(self._directory)
-            try:
+            with self._directory_fd() as fd:
                 repos, orgs = _rules(fd)
                 yield fd, repos, orgs
-            finally:
-                os.close(fd)
         except (ValueError, OSError):
             raise MappingError("Profilzuordnung nicht bestätigt.") from None
 
@@ -83,3 +82,18 @@ class Mappings:
                 raise MappingError("Ungültiges Profil.")
             data = dict(scope=scope, host=target.host, identity=identity, profile=profile)
             publish_message(fd, _name(scope, target.host, identity), data)
+
+
+class Mappings(MappingAccess):
+    """Der Host hält während jedes Zugriffs die exklusive Ablagesperre."""
+
+    def __init__(self, directory: Path):
+        self._directory = directory
+
+    @contextmanager
+    def _directory_fd(self) -> Iterator[int]:
+        fd = open_directory(self._directory)
+        try:
+            yield fd
+        finally:
+            os.close(fd)
